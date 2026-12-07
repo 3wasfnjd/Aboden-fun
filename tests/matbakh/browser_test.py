@@ -20,6 +20,9 @@ try:
         time.sleep(1.0)
         tv.screenshot(path=f'{OUT}/01_splash.png')
         time.sleep(3)
+        tv.keyboard.press('Enter')
+        time.sleep(0.5)
+        print('audio ready:', tv.evaluate('__audioReady()'), '|', tv.inner_text('#soundState'))
         code = tv.inner_text('#roomCode')
         assert len(code) == 4, code
         names = ['ناصر', 'جود', 'نجد']

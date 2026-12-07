@@ -25,6 +25,12 @@ jobs:
         run: |
           python3 -m pip install --quiet 'Pillow==11.3.0'
           python3 scripts/prepare-approved-assets.py
+      - name: Render Matbakh voice lines
+        continue-on-error: true
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          python3 -m pip install --quiet 'edge-tts>=7,<8'
+          python3 scripts/matbakh/make_voices.py public/games/matbakh/audio/voice
       - name: Test Matbakh game logic
         run: node tests/matbakh/sim.mjs
       - name: Validate approvals, test and build Astro
@@ -34,6 +40,7 @@ jobs:
       - name: Commit generated site and approved artwork
         run: |
           git add -- package-lock.json public/assets/projects
+          if [ -d public/games/matbakh/audio/voice ]; then git add -- public/games/matbakh/audio/voice; fi
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

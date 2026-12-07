@@ -1,110 +1,173 @@
-// أصوات مركّبة بالكود (بدون ملفات)
-let ctx = null, master = null, musicGain = null, musicTimer = null, sizzle = null;
+// الصوت: ملفات حقيقية (مؤثرات، موسيقى خليجية، أصوات أم ناصر والضيوف)
+// Web Audio إن توفر، وإلا عناصر <audio> عادية
 
-export function unlock() {
+const BASE = new URL('../audio/', import.meta.url).href;
+const SFX = ['sizzle', 'plop', 'burn', 'serve', 'coin', 'doorbell', 'angry', 'gas_off', 'lighter', 'ignite',
+  'meow', 'swoosh', 'knock', 'tap', 'tick', 'fanfare', 'fail', 'music_play', 'music_fast', 'music_lobby'];
+
+let ctx = null, master, musicBus, sfxBus, voiceBus;
+const buffers = new Map();     // name -> AudioBuffer
+const htmlPool = new Map();    // name -> HTMLAudioElement (fallback)
+let voiceLines = new Set();
+let started = false, loadedPromise = null;
+let musicSrc = null, musicName = null, sizzleSrc = null, sizzleGain = null;
+let voiceBusy = 0, voiceQueue = [];
+const listeners = new Set();
+
+export function onState(fn) { listeners.add(fn); }
+function fire() { listeners.forEach(f => { try { f(ready()); } catch (e) { /* */ } }); }
+
+function makeCtx() {
+  if (ctx) return ctx;
   try {
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain();
-      master.gain.value = 0.7;
-      master.connect(ctx.destination);
-      musicGain = ctx.createGain();
-      musicGain.gain.value = 0.0;
-      musicGain.connect(master);
-    }
-    if (ctx.state === 'suspended') ctx.resume();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.45; musicBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    voiceBus = ctx.createGain(); voiceBus.gain.value = 1.0; voiceBus.connect(master);
+    ctx.onstatechange = fire;
   } catch (e) { ctx = null; }
-  return !!ctx;
-}
-export const ready = () => !!ctx && ctx.state === 'running';
-
-function tone(freq, dur, { type = 'sine', vol = 0.3, at = 0, slide = 0, attack = 0.005, dest } = {}) {
-  if (!ctx) return;
-  const t = ctx.currentTime + at;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(dest || master);
-  o.start(t); o.stop(t + dur + 0.05);
+  return ctx;
 }
 
-function noise(dur, { vol = 0.2, at = 0, freq = 1200, q = 0.8, type = 'bandpass' } = {}) {
-  if (!ctx) return;
-  const t = ctx.currentTime + at;
-  const len = Math.floor(ctx.sampleRate * dur);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  const f = ctx.createBiquadFilter();
-  f.type = type; f.frequency.value = freq; f.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.value = vol;
-  src.connect(f); f.connect(g); g.connect(master);
-  src.start(t);
+async function fetchBuf(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status);
+  const ab = await r.arrayBuffer();
+  return await new Promise((res, rej) => {
+    const p = ctx.decodeAudioData(ab, res, rej);
+    if (p && p.then) p.then(res, rej);
+  });
 }
 
+export function load({ voices = true, only = null } = {}) {
+  if (loadedPromise) return loadedPromise;
+  makeCtx();
+  loadedPromise = (async () => {
+    const jobs = (only || SFX).map(n => loadOne(n, BASE + 'sfx/' + n + '.mp3'));
+    if (voices) {
+      try {
+        const m = await (await fetch(BASE + 'voice/manifest.json', { cache: 'no-cache' })).json();
+        (m.lines || []).forEach(id => jobs.push(loadOne('v:' + id, BASE + 'voice/' + id + '.mp3').then(ok => { if (ok) voiceLines.add(id); })));
+      } catch (e) { /* لا توجد أصوات بعد */ }
+    }
+    await Promise.all(jobs);
+  })();
+  return loadedPromise;
+}
+
+async function loadOne(name, url) {
+  try {
+    if (ctx) buffers.set(name, await fetchBuf(url));
+    else { const a = new Audio(url); a.preload = 'auto'; htmlPool.set(name, a); }
+    return true;
+  } catch (e) { return false; }
+}
+
+// يجب استدعاؤها من ضغطة/زر (ريموت أو لمس)
+export function unlock() {
+  makeCtx();
+  try {
+    if (ctx) {
+      if (ctx.state !== 'running') ctx.resume();
+      const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
+      s.buffer = b; s.connect(ctx.destination); s.start(0);
+    }
+    htmlPool.forEach(a => { if (!a._u) { a._u = 1; a.muted = true; a.play().then(() => { a.pause(); a.muted = false; a.currentTime = 0; }).catch(() => { a.muted = false; }); } });
+  } catch (e) { /* */ }
+  started = true;
+  setTimeout(fire, 100);
+  return true;
+}
+
+export function ready() {
+  if (ctx) return ctx.state === 'running';
+  return started && htmlPool.size > 0;
+}
+
+function play(name, { bus, vol = 1, rate = 1, loop = false, onend } = {}) {
+  if (ctx) {
+    const b = buffers.get(name);
+    if (!b || ctx.state !== 'running') { if (onend) onend(); return null; }
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = loop; s.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = vol;
+    s.connect(g); g.connect(bus || sfxBus);
+    if (onend) s.onended = onend;
+    s.start();
+    return { s, g };
+  }
+  const a0 = htmlPool.get(name);
+  if (!a0) { if (onend) onend(); return null; }
+  const a = loop ? a0 : a0.cloneNode();
+  a.loop = loop; a.volume = Math.min(1, vol * (bus === musicBus ? 0.45 : 0.85)); a.playbackRate = rate;
+  if (onend) a.onended = onend;
+  a.play().catch(() => onend && onend());
+  return { a };
+}
+function stop(h) { if (!h) return; try { h.s ? h.s.stop() : (h.a.pause(), h.a.currentTime = 0); } catch (e) { /* */ } }
+
+const vary = () => 0.94 + Math.random() * 0.12;
 export const sfx = {
-  pop() { tone(520, 0.12, { type: 'triangle', vol: 0.35, slide: 1.8 }); noise(0.08, { vol: 0.15, freq: 3000 }); },
-  wrong() { tone(140, 0.35, { type: 'sawtooth', vol: 0.18, slide: 0.6 }); noise(0.6, { vol: 0.25, freq: 600, q: 0.4 }); },
-  serve() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.22, at: i * 0.07 })); },
-  angry() { tone(220, 0.25, { type: 'square', vol: 0.12, slide: 0.7 }); tone(165, 0.4, { type: 'square', vol: 0.12, at: 0.22, slide: 0.6 }); },
-  order() { tone(1320, 0.09, { vol: 0.2 }); tone(1760, 0.14, { vol: 0.2, at: 0.1 }); },
-  gas() { noise(0.9, { vol: 0.35, freq: 400, type: 'lowpass' }); tone(300, 0.6, { type: 'sawtooth', vol: 0.1, slide: 0.3 }); },
-  gasOn() { noise(0.5, { vol: 0.3, freq: 900, q: 0.5 }); tone(400, 0.4, { type: 'triangle', vol: 0.2, slide: 2 }); },
-  tap() { tone(900 + Math.random() * 300, 0.05, { type: 'square', vol: 0.06 }); },
-  cat() { tone(700, 0.18, { type: 'triangle', vol: 0.2, slide: 1.4 }); tone(980, 0.45, { type: 'triangle', vol: 0.2, at: 0.17, slide: 0.55 }); },
-  rush() { [0, 0.18, 0.36].forEach(a => tone(660, 0.12, { type: 'square', vol: 0.12, at: a })); },
-  tick() { tone(1800, 0.03, { type: 'square', vol: 0.08 }); },
-  join() { tone(660, 0.1, { type: 'triangle', vol: 0.25 }); tone(990, 0.16, { type: 'triangle', vol: 0.25, at: 0.08 }); },
-  fanfare() {
-    const n = [523, 659, 784, 1047, 784, 1047];
-    n.forEach((f, i) => tone(f, i === 5 ? 0.9 : 0.2, { type: 'triangle', vol: 0.25, at: i * 0.13 }));
-  },
-  fail() { [392, 370, 349, 262].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.22, at: i * 0.25 })); },
+  pop: () => play('plop', { rate: vary() }),
+  wrong: () => play('burn'),
+  serve: () => play('serve'),
+  coin: () => play('coin'),
+  angry: () => play('angry'),
+  order: () => play('doorbell', { vol: 0.7 }),
+  gas: () => play('gas_off'),
+  gasOn: () => play('ignite'),
+  tap: () => play('lighter', { vol: 0.6, rate: vary() }),
+  cat: () => play('meow'),
+  rush: () => play('knock'),
+  shuffle: () => play('swoosh'),
+  tick: () => play('tick', { vol: 0.6 }),
+  join: () => play('tap', { vol: 0.9 }),
+  fanfare: () => play('fanfare'),
+  fail: () => play('fail'),
+  click: () => play('tap', { vol: 0.7, rate: vary() }),
 };
 
-// موسيقى خفيفة: نقرات على مقام الحجاز
-const HIJAZ = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33];
-const PATTERN = [0, 2, 4, 2, 3, 2, 1, 0, 4, 5, 4, 3, 2, 3, 1, 0];
-export function music(on, fast = false) {
-  if (!ctx) return;
-  clearInterval(musicTimer);
-  musicTimer = null;
-  musicGain.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.3);
-  if (!on) { stopSizzle(); return; }
-  let step = 0;
-  const beat = fast ? 170 : 230;
-  musicTimer = setInterval(() => {
-    const i = PATTERN[step % PATTERN.length];
-    const oct = step % 32 >= 16 ? 2 : 1;
-    tone(HIJAZ[i] * oct, 0.35, { type: 'triangle', vol: 0.11, dest: musicGain, attack: 0.003 });
-    if (step % 4 === 0) { tone(HIJAZ[0] / 2, 0.25, { type: 'sine', vol: 0.2, dest: musicGain }); }
-    if (step % 4 === 2) noise(0.05, { vol: 0.06, freq: 5000 });
-    step++;
-  }, beat);
-  startSizzle();
+export function music(which) { // 'lobby' | 'play' | 'fast' | null
+  const name = which ? 'music_' + which : null;
+  if (name === musicName) return;
+  if (musicSrc) {
+    const old = musicSrc;
+    if (old.g && ctx) { old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => stop(old), 900); }
+    else stop(old);
+  }
+  musicSrc = null; musicName = name;
+  if (name) musicSrc = play(name, { bus: musicBus, loop: true, vol: 1 });
+  if (which === 'play' || which === 'fast') startSizzle(); else stopSizzle();
 }
 
 function startSizzle() {
-  if (!ctx || sizzle) return;
-  const len = ctx.sampleRate * 2;
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.02 ? 1 : 0.25);
-  const src = ctx.createBufferSource();
-  src.buffer = buf; src.loop = true;
-  const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3500;
-  const g = ctx.createGain(); g.gain.value = 0.035;
-  src.connect(f); f.connect(g); g.connect(master);
-  src.start();
-  sizzle = { src, g };
+  if (sizzleSrc) return;
+  sizzleSrc = play('sizzle', { loop: true, vol: 0.15 });
 }
-function stopSizzle() { if (sizzle) { try { sizzle.src.stop(); } catch (e) { /* */ } sizzle = null; } }
-export function sizzleLevel(v) { if (sizzle) sizzle.g.gain.setTargetAtTime(v, ctx.currentTime, 0.2); }
+function stopSizzle() { stop(sizzleSrc); sizzleSrc = null; }
+export function sizzleLevel(v) {
+  if (sizzleSrc && sizzleSrc.g && ctx) sizzleSrc.g.gain.setTargetAtTime(v, ctx.currentTime, 0.2);
+  else if (sizzleSrc && sizzleSrc.a) sizzleSrc.a.volume = Math.min(1, v);
+}
+
+export const hasVoice = id => voiceLines.has(id);
+
+// صوت متكلم: واحد في نفس الوقت، مع خفض الموسيقى
+export function say(id, { priority = 1 } = {}) {
+  if (Array.isArray(id)) { const ok = id.filter(hasVoice); if (!ok.length) return; id = ok[Math.floor(Math.random() * ok.length)]; }
+  if (!hasVoice(id) || !ready()) return;
+  if (voiceBusy) {
+    if (priority >= 2) { voiceQueue = voiceQueue.filter(q => q.priority >= 2).slice(-1); voiceQueue.push({ id, priority }); }
+    return;
+  }
+  voiceBusy = 1;
+  if (ctx) musicBus.gain.setTargetAtTime(0.16, ctx.currentTime, 0.08);
+  play('v:' + id, { bus: voiceBus, onend: () => {
+    voiceBusy = 0;
+    const next = voiceQueue.shift();
+    if (next) say(next.id, next);
+    else if (ctx) musicBus.gain.setTargetAtTime(0.45, ctx.currentTime, 0.4);
+  } });
+}
