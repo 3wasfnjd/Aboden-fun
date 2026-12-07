@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1a1020">
+<title>استوديو أصوات مطبخ أم ناصر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--saffron:#f4b942;--terra:#c8553d;--paper:#fff8ea;--ink:#2b1a12;--palm:#3f8f6b}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Cairo',Tahoma,sans-serif;background:radial-gradient(circle at 50% 0,#4a2340,#1a1020 60%) fixed;color:#fff4df;
+    padding:max(16px,env(safe-area-inset-top)) 14px 120px}
+  h1{font-size:28px;font-weight:900;color:var(--saffron);text-align:center}
+  .intro{background:#0004;border-radius:16px;padding:12px 14px;margin:12px 0 18px;line-height:1.8;font-size:15px}
+  .intro b{color:var(--saffron)}
+  h2{font-size:22px;font-weight:900;margin:22px 4px 4px}
+  .hint{font-size:14px;opacity:.75;margin:0 4px 10px}
+  .line{background:var(--paper);color:var(--ink);border-radius:18px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px;
+    box-shadow:0 5px 0 #0003}
+  .line.done{outline:3px solid var(--palm)}
+  .line .txt{flex:1;font-size:19px;font-weight:700;line-height:1.5}
+  .line .txt small{display:block;font-size:12px;opacity:.5;font-weight:400;direction:ltr;text-align:right}
+  .btn{width:56px;height:56px;border-radius:50%;border:0;font-size:26px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:#0000000f;color:var(--ink)}
+  .rec{background:var(--terra);color:#fff}
+  .rec.on{background:#e01e1e;animation:pulse .6s infinite alternate}
+  .play:disabled{opacity:.25}
+  @keyframes pulse{to{transform:scale(1.12)}}
+  .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:#120a16f2;
+    display:flex;gap:10px;align-items:center;border-top:2px solid #ffffff1a}
+  .bar .count{flex:1;font-weight:900;font-size:18px}
+  .bar button{border:0;border-radius:16px;padding:14px 18px;font-family:inherit;font-size:18px;font-weight:900;
+    background:linear-gradient(#ffd166,#f4a531);color:#3a1d00}
+  .bar button:disabled{opacity:.4}
+  .err{background:#b33c2c;color:#fff;border-radius:14px;padding:12px;margin:10px 0;display:none;font-weight:700}
+</style>
+</head>
+<body>
+<h1>🎙️ استوديو أصوات مطبخ أم ناصر</h1>
+<div class="intro">
+  اضغط <b>🎙️</b> وقل الجملة، واضغط مرة ثانية عشان توقف. اسمعها بـ <b>▶️</b>، وإذا ما عجبتك سجلها من جديد.<br>
+  <b>نصايح:</b> سجّلوا في مكان هادي، الجوال على بعد شبر من الفم، وتكلموا بحماس وتمثيل (هذي لعبة 😄). لا تلتزمون بالكلام حرفيًا، قولوها بلهجتكم.<br>
+  لما تخلصون اضغطوا <b>«نزّل التسجيلات»</b>، وارفعوا الملف <b>matbakh-voices.zip</b> في المحادثة.
+</div>
+<div class="err" id="err"></div>
+<div id="list"></div>
+<div class="bar">
+  <div class="count" id="count">0 تسجيل</div>
+  <button id="dl" disabled>📦 نزّل التسجيلات</button>
+</div>
+<script type="module" src="js/studio.js"></script>
+</body>
+</html>
