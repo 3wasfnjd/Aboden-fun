@@ -7,7 +7,7 @@ const root = process.cwd();
 const dist = join(root, 'dist');
 const manifest = '.pages-files.json';
 const rootFiles = new Set(['index.html', '404.html', 'app.js', 'site.css', 'favicon.svg', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'sitemap-index.xml', 'build-info.json']);
-const assetDirs = new Set(['assets', 'images', 'projects', 'licenses', '_astro']);
+const assetDirs = new Set(['assets', 'images', 'projects', 'licenses', '_astro', 'games']);
 function safe(path) {
   if (typeof path !== 'string' || path.includes('\\')) throw new Error('Invalid Pages path');
   const parts = path.split('/');

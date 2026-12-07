@@ -1,0 +1,162 @@
+import { ING } from './game.js';
+import * as net from './net.js';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } },
+};
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* */ } };
+
+let client = null, view = null, ingSig = '', wakeLock = null;
+
+export function startPhone() {
+  $('phone').classList.remove('hidden');
+  const qs = new URLSearchParams(location.search);
+  $('inCode').value = (qs.get('room') || '').toUpperCase();
+  $('inName').value = store.get('mtb-name') || '';
+  if (!$('inCode').value) $('inCode').focus(); else if (!$('inName').value) $('inName').focus();
+  $('btnJoin').onclick = join;
+  $('inName').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+  $('btnStart').onclick = () => { send({ t: 'start' }); buzz(30); };
+  $('btnNext').onclick = () => { send({ t: 'next' }); buzz(30); };
+  const gas = $('gasBtn');
+  gas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    send({ t: 'gas' });
+    gas.classList.add('press'); buzz(15);
+    setTimeout(() => gas.classList.remove('press'), 80);
+  });
+}
+
+function send(m) { if (client) client.send(m); }
+
+async function join() {
+  const code = $('inCode').value.trim().toUpperCase();
+  const name = $('inName').value.trim();
+  $('joinErr').textContent = '';
+  if (!/^[A-Z]{4}$/.test(code)) { $('joinErr').textContent = 'الرمز ٤ حروف إنجليزية من التلفزيون'; return; }
+  if (!name) { $('joinErr').textContent = 'اكتب اسمك'; return; }
+  store.set('mtb-name', name);
+  let pid = net.isLocal() ? null : store.get('mtb-pid');
+  if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); store.set('mtb-pid', pid); }
+  window.__pid = pid;
+  $('btnJoin').disabled = true;
+  $('btnJoin').textContent = 'جاري الدخول…';
+  try {
+    client = await net.joinHost(code, pid, name);
+  } catch (e) {
+    $('btnJoin').disabled = false;
+    $('btnJoin').textContent = 'ادخل المطبخ';
+    $('joinErr').textContent = 'ما لقينا الغرفة. تأكد من الرمز وإن التلفزيون فاتح اللعبة.';
+    return;
+  }
+  client.on('data', onData);
+  client.on('lost', () => $('pLost').classList.remove('hidden'));
+  client.on('reopen', () => $('pLost').classList.add('hidden'));
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* */ }
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible' && navigator.wakeLock) {
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* */ }
+    }
+  });
+  $('pJoin').classList.add('hidden');
+  $('pWait').classList.remove('hidden');
+}
+
+function onData(m) {
+  if (!m) return;
+  $('pLost').classList.add('hidden');
+  if (m.t === 'view') { const prev = view; view = m.v; render(prev); }
+  else if (m.t === 'res') feedback(m.ing, m.r);
+  else if (m.t === 'full') { $('joinErr').textContent = 'المطبخ مليان (٨ طبّاخين)'; }
+}
+
+function chip(me) { return me ? `<i style="background:${me.color}"></i>${esc(me.name)}` : ''; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function only(id) {
+  ['pJoin', 'pWait', 'pPlay', 'pEnd'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+}
+
+function render(prev) {
+  const v = view;
+  if (v.phase === 'lobby') {
+    only('pWait');
+    $('pMe').innerHTML = chip(v.me);
+    return;
+  }
+  if (v.phase === 'intro' || v.phase === 'play') {
+    only('pPlay');
+    $('pMe2').innerHTML = chip(v.me);
+    renderIngs(v.ings);
+    // الوصفة
+    if (v.recipe) {
+      $('recipe').classList.remove('hidden');
+      $('noRecipe').classList.add('hidden');
+      $('rcDish').textContent = v.recipe.e + ' ' + v.recipe.n;
+      $('rcList').innerHTML = v.recipe.ing.map(x =>
+        `<span class="${v.recipe.pot.includes(x) ? 'got' : ''}">${ING[x].e} ${ING[x].n}</span>`).join('');
+      if (!prev || !prev.recipe || prev.recipe.n !== v.recipe.n) buzz([60, 40, 60]);
+    } else {
+      $('recipe').classList.add('hidden');
+      $('noRecipe').classList.toggle('hidden', !v.hasOrder);
+    }
+    let st = '';
+    if (v.phase === 'intro') st = 'استعدوا… ⏳';
+    else if (v.smoke) st = 'احترقت! استنوا ثانيتين 🔥';
+    else if (!v.hasOrder) st = 'بانتظار ضيف… 🚪';
+    $('pStatus').textContent = st;
+    $('pPlay').classList.toggle('blocked', v.phase === 'intro' || v.smoke);
+    const gasOn = v.phase === 'play' && v.gasOff;
+    $('gasBtn').classList.toggle('hidden', !gasOn);
+    if (gasOn) $('gbBar').style.width = (v.gasPct * 100) + '%';
+    if (gasOn && !(prev && prev.gasOff)) buzz([200, 80, 200]);
+    if (prev && prev.ings.join() !== v.ings.join() && prev.phase === 'play') buzz([40, 30, 40, 30, 40]);
+    return;
+  }
+  if (v.phase === 'dayEnd' || v.phase === 'final') {
+    only('pEnd');
+    const r = v.result;
+    if (v.phase === 'final') {
+      $('peTitle').textContent = 'خلّصتوا الأيام كلها! 🏆';
+      $('peStars').textContent = '🪙 ' + v.totalScore;
+      $('btnNext').textContent = 'من جديد 🔁';
+    } else {
+      $('peTitle').textContent = r.passed ? 'عدّى اليوم! 👏' : 'ما عدّى اليوم 😅';
+      $('peStars').textContent = r.stars ? '⭐'.repeat(r.stars) : '💔';
+      $('btnNext').textContent = r.passed ? (r.last ? 'النتيجة النهائية 🏆' : 'اليوم الجاي ⬅️') : 'عيد اليوم 🔁';
+    }
+  }
+}
+
+function renderIngs(ings) {
+  const sig = ings.join(',');
+  if (sig === ingSig) return;
+  ingSig = sig;
+  const g = $('ingGrid');
+  g.innerHTML = '';
+  ings.forEach(x => {
+    const b = document.createElement('button');
+    b.className = 'ing';
+    b.dataset.ing = x;
+    b.innerHTML = `<b>${ING[x].e}</b>${ING[x].n}`;
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      send({ t: 'add', ing: x });
+      b.classList.add('press');
+      buzz(12);
+      setTimeout(() => b.classList.remove('press'), 90);
+    });
+    g.appendChild(b);
+  });
+}
+
+function feedback(ing, r) {
+  const b = document.querySelector(`.ing[data-ing="${ing}"]`);
+  if (!b) return;
+  const cls = r === 'ok' ? 'ok' : (r === 'wrong' || r === 'dup') ? 'bad' : null;
+  if (!cls) return;
+  b.classList.remove('ok', 'bad'); void b.offsetWidth; b.classList.add(cls);
+  if (cls === 'bad') buzz([80, 40, 120]);
+}
