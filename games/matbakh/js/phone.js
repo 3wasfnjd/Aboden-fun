@@ -1,5 +1,6 @@
 import { ING } from './game.js';
 import * as net from './net.js';
+import { load as loadAudio, unlock, sfx } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -24,6 +25,7 @@ export function startPhone() {
   gas.addEventListener('pointerdown', e => {
     e.preventDefault();
     send({ t: 'gas' });
+    sfx.tap();
     gas.classList.add('press'); buzz(15);
     setTimeout(() => gas.classList.remove('press'), 80);
   });
@@ -32,6 +34,8 @@ export function startPhone() {
 function send(m) { if (client) client.send(m); }
 
 async function join() {
+  unlock();
+  loadAudio({ voices: false, only: ['tap', 'lighter', 'plop', 'burn'] });
   const code = $('inCode').value.trim().toUpperCase();
   const name = $('inName').value.trim();
   $('joinErr').textContent = '';
@@ -144,6 +148,7 @@ function renderIngs(ings) {
     b.addEventListener('pointerdown', e => {
       e.preventDefault();
       send({ t: 'add', ing: x });
+      sfx.click();
       b.classList.add('press');
       buzz(12);
       setTimeout(() => b.classList.remove('press'), 90);
@@ -158,5 +163,5 @@ function feedback(ing, r) {
   const cls = r === 'ok' ? 'ok' : (r === 'wrong' || r === 'dup') ? 'bad' : null;
   if (!cls) return;
   b.classList.remove('ok', 'bad'); void b.offsetWidth; b.classList.add(cls);
-  if (cls === 'bad') buzz([80, 40, 120]);
+  if (cls === 'bad') { buzz([80, 40, 120]); sfx.wrong(); } else sfx.pop();
 }

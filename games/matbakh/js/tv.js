@@ -1,6 +1,6 @@
 import { Kitchen, ING, DISHES, DAYS } from './game.js';
 import * as net from './net.js';
-import { unlock, ready as audioReady, sfx, music, sizzleLevel } from './audio.js';
+import { unlock, ready as audioReady, sfx, music, sizzleLevel, load as loadAudio, say, onState } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const DISH = Object.fromEntries(DISHES.map(d => [d.id, d]));
@@ -26,10 +26,13 @@ export async function startTv() {
   $('tv').classList.remove('hidden');
   fit();
   addEventListener('resize', fit);
+  loadAudio();
   unlock();
-  const tapAudio = () => { unlock(); $('tvTapAudio').classList.add('hidden'); };
+  const tapAudio = () => { unlock(); };
   addEventListener('pointerdown', tapAudio);
-  setTimeout(() => { if (!audioReady()) $('tvTapAudio').classList.remove('hidden'); }, 1500);
+  addEventListener('keydown', tapAudio);
+  onState(updateSoundUi);
+  setInterval(updateSoundUi, 1000);
 
   // الشعار مرة وحدة عند البداية
   setTimeout(() => {
@@ -80,6 +83,7 @@ export async function startTv() {
     last = now;
     k.tick(dt);
     k.takeFx().forEach(onFx);
+    watchVoiceCues();
     render();
     sendClock -= dt;
     if (sendClock <= 0) { broadcast(); sendClock = 0.08; }
@@ -87,6 +91,19 @@ export async function startTv() {
   };
   requestAnimationFrame(loop);
   window.__kitchen = k; // للاختبار
+  window.__audioReady = audioReady;
+}
+
+let welcomed = false;
+function updateSoundUi() {
+  const ok = audioReady();
+  const el = $('soundState');
+  if (el) {
+    el.classList.toggle('ok', ok);
+    el.innerHTML = ok ? '🔊 الصوت شغّال' : '🔇 الصوت مقفل — اضغط <b>OK</b> بالريموت أو المس الشاشة';
+  }
+  $('tvTapAudio').classList.toggle('hidden', ok || !k || k.phase === 'lobby');
+  if (ok && k && k.phase === 'lobby' && !document.getElementById('splash')) music('lobby');
 }
 
 function drawQR(url) {
@@ -110,34 +127,59 @@ function broadcast() {
 }
 
 // ---------------- المؤثرات ----------------
+const pick = a => a[Math.floor(Math.random() * a.length)];
 function onFx(f) {
   switch (f.k) {
-    case 'join': sfx.join(); break;
-    case 'order': if (k.phase === 'play') sfx.order(); break;
+    case 'join':
+      sfx.join();
+      if (!welcomed && k.phase === 'lobby') { welcomed = true; say('welcome', { priority: 2 }); }
+      break;
+    case 'order': {
+      if (k.phase !== 'play') break;
+      sfx.order();
+      const o = k.orders.find(x => x.id === f.id);
+      if (o) setTimeout(() => say('o_' + o.dish.id, { priority: 2 }), 500);
+      break;
+    }
     case 'add':
       fly(f.pid, f.ing, f.ok);
       if (f.ok) sfx.pop();
-      else { sfx.wrong(); bumpPlayer(f.pid, 'bad'); }
+      else bumpPlayer(f.pid, 'bad');
       break;
-    case 'dup': floatText('موجود! 😅', $('slots')); break;
-    case 'burn': $('potWrap').classList.add('wobble'); setTimeout(() => $('potWrap').classList.remove('wobble'), 450);
-      floatText('احترقت! 🔥', $('potWrap')); break;
-    case 'serve': pendingLeave = 'done'; sfx.serve();
+    case 'dup': floatText('موجود! 😅', $('slots')); sfx.click(); break;
+    case 'burn': sfx.wrong(); $('potWrap').classList.add('wobble'); setTimeout(() => $('potWrap').classList.remove('wobble'), 450);
+      floatText('احترقت! 🔥', $('potWrap')); say(['burn1', 'burn2', 'burn3'], { priority: 3 }); break;
+    case 'serve': pendingLeave = 'done'; sfx.serve(); setTimeout(sfx.coin, 250);
       floatText('+' + toAr(f.pts) + ' 🪙', $('potWrap'));
-      if (f.combo >= 3) banner('كومبو ×' + toAr(f.combo) + ' 🔥');
+      if (f.combo >= 3) { banner('كومبو ×' + toAr(f.combo) + ' 🔥'); if (f.combo === 3 || f.combo % 5 === 0) say('combo', { priority: 2 }); else say(['serve1', 'serve2', 'serve3', 'serve4']); }
+      else say(Math.random() < 0.35 ? ['g_thanks1', 'g_thanks2'] : ['serve1', 'serve2', 'serve3', 'serve4']);
       break;
-    case 'angry': pendingLeave = 'leave'; sfx.angry(); banner('ضيف زعلان وطلع 😠'); break;
-    case 'gas': sfx.gas(); break;
+    case 'angry': pendingLeave = 'leave'; sfx.angry(); banner('ضيف زعلان وطلع 😠');
+      say(Math.random() < 0.5 ? ['g_leave1', 'g_leave2'] : ['angry1', 'angry2'], { priority: 3 }); break;
+    case 'gas': sfx.gas(); say('gas', { priority: 3 }); break;
     case 'gasTap': sfx.tap(); bumpPlayer(f.pid, 'bump'); break;
-    case 'gasOn': sfx.gasOn(); banner('رجع الغاز! 🔥'); break;
-    case 'cat': sfx.cat(); runCat(); banner(f.ing ? 'القطوة سرقت ' + ING[f.ing].n + '! 🐈' : 'قطوة في المطبخ! 🐈'); break;
-    case 'rush': sfx.rush(); banner('ضيوف فجأة! 🚪'); break;
-    case 'shuffle': sfx.rush(); banner('تبدّلت المكونات! 🔀'); break;
-    case 'go': music(true, k.dayIndex >= 1); banner('يلا نطبخ! 🍳'); break;
-    case 'intro': music(false); break;
-    case 'dayEnd': music(false); f.passed ? sfx.fanfare() : sfx.fail(); break;
-    case 'final': sfx.fanfare(); break;
+    case 'gasOn': sfx.gasOn(); banner('رجع الغاز! 🔥'); say('gasOn', { priority: 2 }); break;
+    case 'cat': sfx.cat(); runCat(); banner(f.ing ? 'القطوة سرقت ' + ING[f.ing].n + '! 🐈' : 'قطوة في المطبخ! 🐈'); say('cat', { priority: 3 }); break;
+    case 'rush': sfx.rush(); banner('ضيوف فجأة! 🚪'); say('rush', { priority: 3 }); break;
+    case 'shuffle': sfx.shuffle(); banner('تبدّلت المكونات! 🔀'); say('shuffle', { priority: 3 }); break;
+    case 'go': music(k.dayIndex >= 1 ? 'fast' : 'play'); banner('يلا نطبخ! 🍳'); say('go', { priority: 2 }); break;
+    case 'intro': music(null); hurried.clear(); tenSaid = false;
+      setTimeout(() => say(k.dayIndex === 0 && !startedOnce ? 'start' : 'day' + (k.dayIndex + 1), { priority: 3 }), 400);
+      if (k.dayIndex === 0 && !startedOnce) { startedOnce = true; setTimeout(() => say('day1', { priority: 2 }), 600); }
+      break;
+    case 'dayEnd': music(null); f.passed ? sfx.fanfare() : sfx.fail();
+      setTimeout(() => say(f.passed ? (k.result && k.result.stars === 3 ? 'win3' : 'win') : 'fail', { priority: 3 }), 1300); break;
+    case 'final': sfx.fanfare(); setTimeout(() => say('final', { priority: 3 }), 900); break;
+    case 'lobby': music('lobby'); break;
   }
+}
+const hurried = new Set();
+let tenSaid = false, startedOnce = false;
+function watchVoiceCues() {
+  if (k.phase !== 'play') return;
+  const o = k.orders[0];
+  if (o && o.patience / o.max < 0.25 && !hurried.has(o.id)) { hurried.add(o.id); say('hurry', { priority: 2 }); }
+  if (!tenSaid && k.timeLeft <= 10.5) { tenSaid = true; say('tensec', { priority: 3 }); }
 }
 
 function playerChip(pid) { return document.querySelector(`.pc[data-pid="${CSS.escape(pid)}"]`); }
