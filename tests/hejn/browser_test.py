@@ -25,7 +25,11 @@ try:
             ph.on('pageerror', lambda e: errors.append('phone: ' + str(e)))
             ph.goto(f'http://localhost:8771/?room={code}&local=1')
             ph.fill('#inName', n); ph.click('#btnJoin'); phones.append(ph); time.sleep(0.3)
-        time.sleep(1.0)
+        time.sleep(0.8)
+        phones[1].click('.coat[data-coat="majhum"]'); phones[2].click('.coat[data-coat="wadha"]'); phones[0].click('.coat[data-coat="hamra"]')
+        time.sleep(0.8)
+        coats = tv.evaluate('__derby.players.map(p=>p.coat)'); print('coats:', coats)
+        assert coats == ['hamra', 'majhum', 'wadha'], coats
         tv.screenshot(path=f'{OUT}/02_lobby.png')
         phones[0].screenshot(path=f'{OUT}/03_phone_wait.png')
         print('audio ready:', tv.evaluate('__audioReady()'))

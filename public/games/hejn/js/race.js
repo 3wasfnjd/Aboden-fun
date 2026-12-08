@@ -9,6 +9,7 @@ export const RACES = [
 export const COLORS = ['#e63946', '#f4b400', '#2a9d8f', '#4361ee', '#f77f00', '#9b5de5', '#06d6a0', '#ff70a6'];
 export const POINTS = [10, 7, 5, 4, 3, 2, 1, 1];
 export const MAX_PLAYERS = 8;
+export const COAT_IDS = ['majhum', 'wadha', 'shagha', 'afra', 'shaala', 'safra', 'hamra'];
 
 const K = 0.03;          // دفعة كل ضغطة
 const VMAX = 0.13;       // السرعة القصوى (كل ما زادت السرعة قلّت فايدة الضغطة)
@@ -44,11 +45,18 @@ export class Derby {
         this.players.splice(this.players.indexOf(gone), 1);
       }
       const used = new Set(this.players.map(q => q.color));
-      p = { id, name, color: COLORS.find(c => !used.has(c)) || COLORS[0], connected: true, score: 0, wins: 0 };
+      p = { id, name, color: COLORS.find(c => !used.has(c)) || COLORS[0], connected: true, score: 0, wins: 0,
+        coat: COAT_IDS[(this.players.length * 3 + 4) % COAT_IDS.length], num: 0 };
       this.players.push(p);
     }
     this.emit({ k: 'join', pid: id });
     return p;
+  }
+  setCoat(id, coat) {
+    const p = this.player(id);
+    if (!p || !COAT_IDS.includes(coat) || (this.phase !== 'lobby' && this.phase !== 'final')) return;
+    p.coat = coat;
+    this.emit({ k: 'coat', pid: id });
   }
   setDisconnected(id) {
     const p = this.player(id);
@@ -61,7 +69,7 @@ export class Derby {
   startGame() {
     if (!this.connected().length) return false;
     this.players = this.players.filter(p => p.connected);
-    this.players.forEach(p => { p.score = 0; p.wins = 0; });
+    this.players.forEach((p, i) => { p.score = 0; p.wins = 0; p.num = i + 1; });
     this.startRace(0);
     return true;
   }
@@ -215,7 +223,7 @@ export class Derby {
   viewFor(pid) {
     const p = this.player(pid), r = this.runner(pid);
     const v = {
-      phase: this.phase, race: this.raceIdx, me: p ? { name: p.name, color: p.color, score: p.score } : null,
+      phase: this.phase, race: this.raceIdx, me: p ? { name: p.name, color: p.color, score: p.score, coat: p.coat } : null,
       count: this.phase === 'intro' ? Math.ceil(this.introT) : 0,
       stamina: this.race ? this.race.stamina : false, signals: this.race ? this.race.signals : false,
       signal: !!(this.signal && this.signal.on),
