@@ -26,7 +26,9 @@ function makeCtx() {
     master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0.45; musicBus.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
-    voiceBus = ctx.createGain(); voiceBus.gain.value = 1.0; voiceBus.connect(master);
+    voiceBus = ctx.createGain(); voiceBus.gain.value = 1.8;
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    voiceBus.connect(lim); lim.connect(master);
     ctx.onstatechange = fire;
   } catch (e) { ctx = null; }
   return ctx;
@@ -163,11 +165,11 @@ export function say(id, { priority = 1 } = {}) {
     return;
   }
   voiceBusy = 1;
-  if (ctx) musicBus.gain.setTargetAtTime(0.16, ctx.currentTime, 0.08);
+  if (ctx) musicBus.gain.setTargetAtTime(0.1, ctx.currentTime, 0.08); sfxBus.gain.setTargetAtTime(0.5, ctx.currentTime, 0.08);
   play('v:' + id, { bus: voiceBus, onend: () => {
     voiceBusy = 0;
     const next = voiceQueue.shift();
     if (next) say(next.id, next);
-    else if (ctx) musicBus.gain.setTargetAtTime(0.45, ctx.currentTime, 0.4);
+    else if (ctx) { musicBus.gain.setTargetAtTime(0.45, ctx.currentTime, 0.4); sfxBus.gain.setTargetAtTime(0.8, ctx.currentTime, 0.3); }
   } });
 }

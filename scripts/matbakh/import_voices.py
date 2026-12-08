@@ -12,7 +12,7 @@ os.makedirs(OUT, exist_ok=True)
 FILTER = ('highpass=f=90,afftdn=nf=-30,'
           'silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.05,areverse,'
           'silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,areverse,'
-          'acompressor=threshold=-20dB:ratio=3:attack=5:release=80,loudnorm=I=-15:TP=-1.5:LRA=7')
+          'acompressor=threshold=-24dB:ratio=4:attack=4:release=70:makeup=2,loudnorm=I=-11:TP=-0.8:LRA=6,volume=5dB,alimiter=limit=0.94:attack=3:release=60')
 
 done = []
 with tempfile.TemporaryDirectory() as tmp:
