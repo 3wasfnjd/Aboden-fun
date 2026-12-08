@@ -1,6 +1,7 @@
 import { Derby, RACES } from './race.js';
 import * as net from './net.js';
 import * as S from './scene.js';
+import { camel as drawCamel, coatById } from './camel.js';
 import { unlock, ready as audioReady, sfx, music, loop, load as loadAudio, onState } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -48,6 +49,7 @@ export async function startTv() {
       if (!m) return;
       if (m.t === 'tap') d.tap(pid, m.n);
       else if (m.t === 'grab') d.grab(pid);
+      else if (m.t === 'coat') d.setCoat(pid, m.coat);
       else if (m.t === 'start' && d.phase === 'lobby') d.startGame();
       else if (m.t === 'next' && d.phase === 'final') d.next();
     });
@@ -101,6 +103,7 @@ function caption(t, dur = 2.2) {
 function onFx(f) {
   switch (f.k) {
     case 'join': sfx.join(); break;
+    case 'coat': sfx.click(); break;
     case 'intro': music(null); loop('gallop', 0); loop('crowd', 0.22); vis.clear(); S.updateCamera(0, 0, true); break;
     case 'count': sfx.beep(); showCount(AR[f.n - 1] || f.n); break;
     case 'go': sfx.go(); showCount('انطلق!'); music('race'); caption('انطلقت الهجن! 🐪'); break;
@@ -130,7 +133,7 @@ function showCount(t) { const c = $('count'); c.textContent = t; c.classList.rem
 
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 
-let lobbySig = '';
+let lobbySig = '', miniT = 0;
 function render(dt) {
   const ph = d.phase;
   const splash = !!$('splash');
@@ -154,13 +157,20 @@ function render(dt) {
   if (ph === 'lobby') {
     S.drawIdle(dt, 3);
     const cp = d.connected();
-    const sig = cp.map(p => p.id + p.name).join('|');
+    const sig = cp.map(p => p.id + p.name + p.coat).join('|');
     if (sig !== lobbySig) {
       lobbySig = sig;
       $('pCount').textContent = cp.length;
-      $('lobbyList').innerHTML = cp.map(p => `<div class="rp" style="border-color:${p.color}">🐪 ${esc(p.name)}</div>`).join('');
-      $('lobbyHint').textContent = cp.length ? 'جاهزين؟ اضغطوا «ابدأ السباق» من أي جوال' : 'بانتظار أول هجّان…';
+      $('lobbyList').innerHTML = cp.map(p => `<div class="rp" style="border-color:${p.color}"><canvas class="mini" width="150" height="110" data-pid="${esc(p.id)}"></canvas>
+        <div><div>${esc(p.name)}</div><small>${coatById(p.coat).n}</small></div></div>`).join('');
+      $('lobbyHint').textContent = cp.length ? 'اختاروا لون الهجين من الجوال، وبعدين «ابدأ السباق»' : 'بانتظار أول هجّان…';
     }
+    miniT += dt;
+    document.querySelectorAll('canvas.mini').forEach((c, i) => {
+      const p = d.player(c.dataset.pid); if (!p) return;
+      const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+      drawCamel(g, 52, 104, 0.5, miniT * 5 + i, { coat: p.coat, color: p.color, time: miniT });
+    });
     return;
   }
   if (ph === 'final') { S.drawIdle(dt, 3); return; }
@@ -170,7 +180,7 @@ function render(dt) {
   const list = d.runners.map(r => {
     const p = d.player(r.pid) || {}; const v = V(r.pid);
     v.stunT = Math.max(0, v.stunT - dt); v.boostT = Math.max(0, v.boostT - dt);
-    return { lane: r.lane, x: r.x, v: r.v, gait: r.gait, color: p.color || '#fff', name: p.name || '', fin: r.fin !== null, place: r.place, stunT: v.stunT, boostT: v.boostT };
+    return { lane: r.lane, x: r.x, v: r.v, gait: r.gait, color: p.color || '#fff', coat: p.coat, num: p.num, name: p.name || '', fin: r.fin !== null, place: r.place, stunT: v.stunT, boostT: v.boostT };
   });
   const leadX = Math.max(...d.runners.map(r => r.x), 0);
   S.updateCamera(S.worldX(Math.min(1, leadX)), dt, false);

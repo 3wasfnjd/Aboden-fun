@@ -34,6 +34,7 @@
   "games/hejn/css/style.css",
   "games/hejn/index.html",
   "games/hejn/js/audio.js",
+  "games/hejn/js/camel.js",
   "games/hejn/js/main.js",
   "games/hejn/js/net.js",
   "games/hejn/js/phone.js",

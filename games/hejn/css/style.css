@@ -58,7 +58,7 @@ button{font-family:var(--font);border:0;cursor:pointer}
 .riders{width:640px;padding:30px 36px}
 .r-head{font-size:38px;font-weight:900;color:var(--gold-l);margin-bottom:16px}
 .r-list{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.rp{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:800;padding:10px 16px;border-radius:16px;background:#ffffff0d;
+.rp{display:flex;align-items:center;gap:10px;font-size:30px;font-weight:800;padding:4px 14px 4px 6px;border-radius:16px;background:#ffffff0d;
   border-inline-start:8px solid;animation:popIn .45s cubic-bezier(.3,1.6,.5,1)}
 .r-hint{margin-top:18px;font-size:26px;opacity:.75}
 .races-strip{position:absolute;bottom:54px;left:0;right:0;display:flex;justify-content:center;gap:26px}
@@ -179,3 +179,12 @@ button{font-family:var(--font);border:0;cursor:pointer}
 .pe-place{font-size:120px;line-height:1.1}
 .pe-pts{font-size:26px;font-weight:800;color:var(--gold-l)}
 .p-lost{position:fixed;left:12px;right:12px;bottom:12px;background:#a3222c;color:#fff;padding:14px;border-radius:14px;text-align:center;font-weight:800;z-index:30}
+
+.rp small{display:block;font-size:20px;color:var(--gold-l);font-weight:700}
+.rp canvas.mini{width:120px;height:88px;flex:none}
+.coat-title{font-size:20px;font-weight:900;color:var(--gold-l);margin:14px 0 8px}
+.coat-preview{width:100%;height:170px;display:block;margin:0 auto}
+.coat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.coat{background:#0005;border:3px solid transparent;border-radius:14px;padding:4px 2px 6px;color:var(--sand);font-weight:900;font-size:15px}
+.coat canvas{width:100%;height:56px;display:block}
+.coat.sel{border-color:var(--gold-l);background:#c9a24b33}

@@ -1,3 +1,4 @@
+import { camel } from './camel.js';
 // رسم ميدان السباق على Canvas: سماء الغروب، كثبان، مدرجات، هجن تركض، غبار
 const W = 1920, H = 1080;
 export const TRACK = 5600;           // طول المضمار بالبكسل
@@ -201,82 +202,6 @@ function roundRect(x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-// ---------------- الهجين ----------------
-function leg(x, y, ph, len, far) {
-  const a1 = Math.sin(ph) * 0.55;
-  const a2 = a1 - 0.25 - Math.max(0, Math.cos(ph)) * 0.9;
-  const kx = x + Math.sin(a1) * len * 0.52, ky = y + Math.cos(a1) * len * 0.52;
-  const fx = kx + Math.sin(a2) * len * 0.52, fy = ky + Math.cos(a2) * len * 0.52;
-  ctx.strokeStyle = far ? '#8a5a30' : '#b07a44';
-  ctx.lineWidth = 9; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(kx, ky); ctx.stroke();
-  ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
-  ctx.fillStyle = far ? '#5e3c20' : '#6e4626';
-  ctx.beginPath(); ctx.ellipse(fx + 3, fy + 2, 7, 3.5, 0, 0, 7); ctx.fill();
-  return { fx, fy };
-}
-
-export function camel(x, y, s, gait, color, opts = {}) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  if (opts.tilt) ctx.rotate(opts.tilt);
-  const bob = Math.abs(Math.sin(gait)) * 5;
-  // ظل
-  ctx.fillStyle = 'rgba(60,30,10,.28)'; ctx.beginPath(); ctx.ellipse(0, 4, 70, 11, 0, 0, 7); ctx.fill();
-  // الأرجل البعيدة (مشية الهجن: نفس الجهة مع بعض)
-  leg(-30, -60 - bob, gait + Math.PI, 66, true);
-  leg(28, -60 - bob, gait + Math.PI, 66, true);
-  ctx.translate(0, -bob);
-  // الذيل
-  ctx.strokeStyle = '#8a5a30'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-50, -78); ctx.quadraticCurveTo(-64, -66 + Math.sin(gait * 2) * 6, -60, -50); ctx.stroke();
-  // الجسم
-  const bg = ctx.createLinearGradient(0, -110, 0, -50);
-  bg.addColorStop(0, '#d9a868'); bg.addColorStop(1, '#a8723f');
-  ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.moveTo(-54, -72);
-  ctx.bezierCurveTo(-54, -96, -36, -104, -22, -106);
-  ctx.bezierCurveTo(-12, -140, 22, -140, 30, -104);
-  ctx.bezierCurveTo(46, -100, 56, -92, 56, -76);
-  ctx.bezierCurveTo(56, -58, 30, -52, 0, -54);
-  ctx.bezierCurveTo(-30, -54, -54, -56, -54, -72);
-  ctx.fill();
-  // الرقبة والراس
-  ctx.beginPath();
-  ctx.moveTo(44, -92);
-  ctx.bezierCurveTo(66, -96, 70, -120, 78, -140);
-  ctx.lineTo(92, -136);
-  ctx.bezierCurveTo(86, -112, 80, -86, 56, -72);
-  ctx.closePath(); ctx.fill();
-  ctx.save(); ctx.translate(90, -144); ctx.rotate(0.18 + Math.sin(gait) * 0.04);
-  ctx.beginPath(); ctx.ellipse(8, 0, 22, 10, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#7a4a26'; ctx.beginPath(); ctx.ellipse(-6, -9, 4, 6, -0.4, 0, 7); ctx.fill();
-  ctx.fillStyle = '#1b120c'; ctx.beginPath(); ctx.arc(4, -3, 2.4, 0, 7); ctx.fill();
-  // الرسن بلون اللاعب
-  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(10, 1, 9, -1, 2.2); ctx.stroke();
-  ctx.restore();
-  // الشداد والبطانية بلون اللاعب
-  ctx.fillStyle = color;
-  ctx.beginPath(); ctx.moveTo(-24, -100); ctx.quadraticCurveTo(6, -128, 34, -100); ctx.lineTo(30, -76); ctx.lineTo(-20, -76); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(-20, -84, 50, 4);
-  ctx.fillStyle = '#c9a24b'; ctx.fillRect(-20, -78, 50, 3);
-  // الهجّان الآلي
-  ctx.fillStyle = '#2a2a2a'; roundRect(-2, -142, 22, 20, 4); ctx.fill();
-  ctx.fillStyle = color; roundRect(0, -140, 18, 8, 2); ctx.fill();
-  ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(10, -142); ctx.lineTo(4, -164); ctx.stroke();
-  const whip = opts.whip ? Math.sin(time * 30) * 0.8 : 0.3;
-  ctx.beginPath(); ctx.moveTo(18, -134); ctx.lineTo(18 - 30 * Math.cos(whip), -134 - 26 * Math.sin(whip)); ctx.stroke();
-  ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(4, -166, 3, 0, 7); ctx.fill();
-  // الأرجل القريبة
-  ctx.translate(0, bob);
-  const f1 = leg(-28, -60 - bob, gait, 66, false);
-  const f2 = leg(30, -60 - bob, gait, 66, false);
-  ctx.restore();
-  return [x + f1.fx * s, y + f1.fy * s, x + f2.fx * s, y + f2.fy * s];
-}
-
 // ---------------- تأثيرات ----------------
 export function kick(x, y, v, s) {
   if (Math.random() > v * 9) return;
@@ -314,18 +239,18 @@ export function draw(dt, runners, n, extra = {}) {
       ctx.strokeStyle = 'rgba(243,210,122,.7)'; ctx.lineWidth = 4;
       for (let i = 0; i < 5; i++) { const yy = L.y - 30 - i * 22 * L.scale; ctx.beginPath(); ctx.moveTo(sx - 90 - Math.random() * 60, yy); ctx.lineTo(sx - 230 - Math.random() * 100, yy); ctx.stroke(); }
     }
-    const feet = camel(sx, L.y, L.scale, r.gait, r.color, { tilt, whip: r.v > 0.03 });
+    const feet = camel(ctx, sx, L.y, L.scale, r.gait, { coat: r.coat, color: r.color, num: r.num, tilt, whip: r.v > 0.03, time });
     if (r.v > 0.005) { kick(feet[0], feet[1], r.v, L.scale); kick(feet[2], feet[3], r.v, L.scale); }
     // اسم اللاعب (ورا الهجين)
     ctx.font = `900 ${Math.round(24 * L.scale + 4)}px Cairo, Tahoma`; ctx.textAlign = 'center';
     const tw = ctx.measureText(r.name).width + 28, th = 26 * L.scale + 16;
-    const lx = sx - 70 * L.scale - tw / 2 - 12, ly = L.y - 92 * L.scale;
+    const lx = sx - 96 * L.scale - tw / 2 - 8, ly = L.y - 118 * L.scale;
     ctx.fillStyle = 'rgba(30,10,14,.85)'; roundRect(lx - tw / 2, ly - th / 2, tw, th, 10); ctx.fill();
     ctx.fillStyle = r.color; ctx.fillRect(lx + tw / 2 - 6, ly - th / 2, 6, th);
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(r.name, lx - 3, ly + 1); ctx.textBaseline = 'alphabetic';
     if (r.place && r.fin) {
       ctx.font = `900 ${Math.round(40 * L.scale)}px Cairo, Tahoma`;
-      ctx.fillText(['🥇', '🥈', '🥉'][r.place - 1] || ('#' + r.place), sx + 20, L.y - 190 * L.scale);
+      ctx.fillText(['🥇', '🥈', '🥉'][r.place - 1] || ('#' + r.place), sx + 40, L.y - 215 * L.scale);
     }
   }
   // مؤشر اللي ورا الكاميرا

@@ -1,5 +1,6 @@
 import * as net from './net.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
+import { COATS, camel as drawCamel } from './camel.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -35,6 +36,7 @@ export function startPhone() {
     document.getElementById('pRace').addEventListener(ev, e => e.preventDefault(), { passive: false }));
   $('grab').addEventListener('pointerdown', e => { e.preventDefault(); send({ t: 'grab' }); buzz(40); sfx.click(); });
   setInterval(() => { if (pending > 0) { send({ t: 'tap', n: pending }); pending = 0; } }, 50);
+  buildCoats();
 }
 
 function send(m) { if (client) client.send(m); }
@@ -69,6 +71,7 @@ async function join() {
     if (document.visibilityState === 'visible' && navigator.wakeLock) { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { /* */ } }
   });
   only('pWait');
+  setTimeout(() => send({ t: 'coat', coat: myCoat }), 300);
 }
 
 function only(id) { ['pJoin', 'pWait', 'pRace', 'pEnd'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
@@ -122,4 +125,33 @@ function render(prev) {
     $('pePts').textContent = `مجموعك ${v.me ? v.me.score : 0} نقطة`;
     $('btnNext').classList.remove('hidden');
   }
+}
+
+// ---------- اختيار لون الهجين ----------
+let myCoat = store.get('hejn-coat') || 'shaala', coatT = 0;
+function buildCoats() {
+  const grid = $('coatGrid');
+  grid.innerHTML = COATS.map(c => `<button class="coat${c.id === myCoat ? ' sel' : ''}" data-coat="${c.id}"><canvas width="120" height="70"></canvas>${c.n}</button>`).join('');
+  grid.querySelectorAll('.coat').forEach(b => {
+    const g = b.querySelector('canvas').getContext('2d');
+    drawCamel(g, 50, 68, 0.36, 0.8, { coat: b.dataset.coat, color: '#c9a24b' });
+    b.onclick = () => {
+      myCoat = b.dataset.coat; store.set('hejn-coat', myCoat);
+      grid.querySelectorAll('.coat').forEach(x => x.classList.toggle('sel', x === b));
+      send({ t: 'coat', coat: myCoat }); buzz(20); sfx.click();
+    };
+  });
+  const pv = $('coatPreview'), g = pv.getContext('2d');
+  let last = performance.now();
+  const anim = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!$('pWait').classList.contains('hidden')) {
+      coatT += dt;
+      g.clearRect(0, 0, pv.width, pv.height);
+      g.fillStyle = 'rgba(201,162,75,.15)'; g.beginPath(); g.ellipse(230, 214, 170, 14, 0, 0, 7); g.fill();
+      drawCamel(g, 200, 214, 1.0, coatT * 7, { coat: myCoat, color: view && view.me ? view.me.color : '#c9a24b', time: coatT, whip: true });
+    }
+    requestAnimationFrame(anim);
+  };
+  requestAnimationFrame(anim);
 }
