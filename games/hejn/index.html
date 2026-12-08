@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a0c12">
+<meta name="robots" content="noindex">
+<title>سباق الهجن</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <div class="home-card">
+    <div class="emblem"><span>🐪</span></div>
+    <h1>سباق الهجن</h1>
+    <p>اضغط أسرع… وخذ الكأس</p>
+    <button id="btnTv" class="big-btn gold">📺 هذا الجهاز هو التلفزيون</button>
+    <button id="btnPhone" class="big-btn">📱 أنا هجّان (جوال)</button>
+  </div>
+</section>
+
+<section id="tv" class="screen tv hidden">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <!-- الصالة -->
+    <div id="lobby" class="layer lobby hidden">
+      <div class="lobby-head">
+        <div class="kicker">ميدان الهجن</div>
+        <h1>سباق الهجن</h1>
+        <div class="ornament"><i></i><b>◆</b><i></i></div>
+      </div>
+      <div class="lobby-row">
+        <div class="card join">
+          <div id="qr" class="qr"></div>
+          <div class="join-info">
+            <div class="j-title">امسح الرمز وادخل الميدان</div>
+            <div class="j-or">أو افتح</div>
+            <div id="joinUrl" class="j-url"></div>
+            <div class="j-or">واكتب الرمز</div>
+            <div id="roomCode" class="j-code">----</div>
+          </div>
+        </div>
+        <div class="card riders">
+          <div class="r-head">الهجّانة <span id="pCount">0</span>/8</div>
+          <div id="lobbyList" class="r-list"></div>
+          <div id="lobbyHint" class="r-hint">بانتظار أول هجّان…</div>
+        </div>
+      </div>
+      <div class="races-strip">
+        <div><b>١</b> ضغط حر</div><div><b>٢</b> التحمّل</div><div><b>٣</b> الطاسة</div><div><b>٤</b> النهائي</div>
+      </div>
+      <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
+      <div id="netStatus" class="net-status"></div>
+    </div>
+
+    <!-- واجهة السباق -->
+    <div id="hud" class="layer hud hidden">
+      <div class="hud-top">
+        <div class="race-badge"><span id="hRace">الشوط الأول</span><small id="hSub"></small></div>
+        <div class="minimap"><div class="mm-track" id="mm"><div class="mm-finish"></div></div></div>
+        <div class="race-clock" id="hClock">0.0</div>
+      </div>
+      <div class="standings" id="standings"></div>
+      <div class="signal hidden" id="signal"><div class="sig-ring"></div><span>🥇</span><b>الطاسة!</b></div>
+      <div class="caption hidden" id="caption"></div>
+    </div>
+
+    <div id="intro" class="layer intro hidden">
+      <div class="intro-box">
+        <div class="i-num" id="iNum">١</div>
+        <div class="i-name" id="iName"></div>
+        <div class="i-sub" id="iSub"></div>
+        <div class="i-tip" id="iTip"></div>
+      </div>
+      <div class="count" id="count"></div>
+    </div>
+
+    <div id="result" class="layer result hidden">
+      <div class="res-card">
+        <div class="res-title" id="resTitle"></div>
+        <div class="res-table" id="resTable"></div>
+        <div class="res-next"><span id="resNext"></span><div class="res-bar"><i id="resBar"></i></div></div>
+      </div>
+    </div>
+
+    <div id="final" class="layer final hidden">
+      <div class="f-title">منصّة التتويج</div>
+      <div class="podium" id="podium"></div>
+      <div class="f-rest" id="fRest"></div>
+      <div class="f-next">اضغطوا «سباق جديد» من أي جوال</div>
+    </div>
+  </div>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<section id="phone" class="screen phone hidden">
+  <div id="pJoin" class="p-view p-join">
+    <div class="emblem small"><span>🐪</span></div>
+    <div class="p-title">سباق الهجن</div>
+    <label>رمز الميدان (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="12" autocomplete="off" placeholder="مثلاً: أبو ناصر">
+    <button id="btnJoin" class="big-btn gold">ادخل الميدان</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+
+  <div id="pWait" class="p-view p-wait hidden">
+    <div class="p-chip" id="pMe"></div>
+    <div class="p-big">أنت في الميدان ✅</div>
+    <div class="p-how">
+      <div>👆 اضغط على الشاشة بأسرع ما تقدر (تقدر تستخدم إصبعين)</div>
+      <div>🫁 في شوط التحمّل: لا تهلك هجينك، ريّحه إذا تعب</div>
+      <div>🥇 في شوط الطاسة: اضغط الزر الذهبي أول ما يلمع، وإذا ضغطته بدري تتعاقب</div>
+    </div>
+    <button id="btnStart" class="big-btn gold">🏁 ابدأ السباق</button>
+  </div>
+
+  <div id="pRace" class="p-race hidden">
+    <div class="pr-top">
+      <div class="p-chip" id="pMe2"></div>
+      <div class="pr-place" id="prPlace"></div>
+    </div>
+    <div class="stam hidden" id="stam"><i id="stamBar"></i><span>التحمّل</span></div>
+    <button class="grab hidden" id="grab">🥇 الطاسة</button>
+    <div class="pad" id="pad">
+      <div class="pad-camel" id="padCamel">🐪</div>
+      <div class="pad-text" id="padText">اضغط!</div>
+    </div>
+    <div class="pr-overlay hidden" id="prOverlay"></div>
+  </div>
+
+  <div id="pEnd" class="p-view p-end hidden">
+    <div class="pe-place" id="pePlace"></div>
+    <div class="p-big" id="peTitle"></div>
+    <div class="pe-pts" id="pePts"></div>
+    <button id="btnNext" class="big-btn gold hidden">سباق جديد 🔁</button>
+  </div>
+
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع 🔄</div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
