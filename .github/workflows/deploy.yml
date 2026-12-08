@@ -26,7 +26,7 @@ jobs:
           python3 -m pip install --quiet 'Pillow==11.3.0'
           python3 scripts/prepare-approved-assets.py
       - name: Test Matbakh game logic
-        run: node tests/matbakh/sim.mjs
+        run: node tests/matbakh/sim.mjs && node tests/hejn/sim.mjs
       - name: Validate approvals, test and build Astro
         run: npm run build
       - name: Prepare built Pages files without Jekyll
