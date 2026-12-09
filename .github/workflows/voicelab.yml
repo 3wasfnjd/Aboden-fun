@@ -17,8 +17,9 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet habibi-tts huggingface_hub soundfile
+          pip install --quiet --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip uninstall -y -q torchcodec || true
           pip show f5-tts habibi-tts | grep -E "Name|Version" || true
       - name: Generate
         continue-on-error: true
