@@ -1,5 +1,6 @@
 import { ING } from './game.js';
 import * as net from './net.js';
+import { keepAwake } from '../../shared/keepawake.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -29,6 +30,15 @@ export function startPhone() {
     gas.classList.add('press'); buzz(15);
     setTimeout(() => gas.classList.remove('press'), 80);
   });
+  const fire = $('fireBtn');
+  fire.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    send({ t: 'fire' });
+    sfx.tap();
+    fire.classList.add('press'); buzz(20);
+    setTimeout(() => fire.classList.remove('press'), 80);
+  });
+  keepAwake();
 }
 
 function send(m) { if (client) client.send(m); }
@@ -98,9 +108,13 @@ function render(prev) {
     if (v.recipe) {
       $('recipe').classList.remove('hidden');
       $('noRecipe').classList.add('hidden');
-      $('rcDish').textContent = v.recipe.e + ' ' + v.recipe.n;
-      $('rcList').innerHTML = v.recipe.ing.map(x =>
-        `<span class="${v.recipe.pot.includes(x) ? 'got' : ''}">${ING[x].e} ${ING[x].n}</span>`).join('');
+      $('rcDish').innerHTML = v.recipe.e + ' ' + v.recipe.n + (v.recipe.vip ? '<span class="rc-badge">👑 مستعجل</span>' : '') +
+        (v.recipe.ordered ? '<span class="rc-badge">🔢 بالترتيب</span>' : '');
+      $('rcList').innerHTML = v.recipe.ing.map((x, i) => {
+        const hid = v.recipe.hidden && v.recipe.hidden[i] && !v.recipe.pot.includes(x);
+        const num = v.recipe.ordered ? (i + 1) + '. ' : '';
+        return hid ? `<span class="hid">${num}❓ ؟؟؟</span>` : `<span class="${v.recipe.pot.includes(x) ? 'got' : ''}">${num}${ING[x].e} ${ING[x].n}</span>`;
+      }).join('');
       if (!prev || !prev.recipe || prev.recipe.n !== v.recipe.n) buzz([60, 40, 60]);
     } else {
       $('recipe').classList.add('hidden');
@@ -109,6 +123,7 @@ function render(prev) {
     let st = '';
     if (v.phase === 'intro') st = 'استعدوا… ⏳';
     else if (v.smoke) st = 'احترقت! استنوا ثانيتين 🔥';
+    else if (v.dark) st = 'طفت الكهرباء! تكلموا مع بعض 🔦';
     else if (!v.hasOrder) st = 'بانتظار ضيف… 🚪';
     $('pStatus').textContent = st;
     $('pPlay').classList.toggle('blocked', v.phase === 'intro' || v.smoke);
@@ -116,6 +131,13 @@ function render(prev) {
     $('gasBtn').classList.toggle('hidden', !gasOn);
     if (gasOn) $('gbBar').style.width = (v.gasPct * 100) + '%';
     if (gasOn && !(prev && prev.gasOff)) buzz([200, 80, 200]);
+    const fireOn = v.phase === 'play' && v.fire && v.fireMine < 3;
+    $('fireBtn').classList.toggle('hidden', !fireOn);
+    if (v.fire) {
+      $('fireTxt').textContent = v.fireMine >= 3 ? 'تمام! استنوا الباقين' : `طفّ الحريقة! باقي ${3 - v.fireMine}`;
+      $('fbLeft').textContent = v.fireLeft.length ? 'باقي: ' + v.fireLeft.join('، ') : '';
+    }
+    if (v.fire && !(prev && prev.fire)) buzz([300, 80, 300]);
     if (prev && prev.ings.join() !== v.ings.join() && prev.phase === 'play') buzz([40, 30, 40, 30, 40]);
     return;
   }

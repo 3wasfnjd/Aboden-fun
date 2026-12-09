@@ -22,6 +22,12 @@ export const ING = {
   egg:      { n: 'بيض',     e: '🥚' },
   garlic:   { n: 'ثوم',     e: '🧄' },
   salt:     { n: 'ملح',     e: '🧂' },
+  wood:     { n: 'حطب',     e: '🪵' },
+  banana:   { n: 'موز',     e: '🍌' },
+  beans:    { n: 'فول',     e: '🫘' },
+  tea:      { n: 'شاي',     e: '🍃' },
+  mint:     { n: 'نعناع',   e: '🌿' },
+  sugar:    { n: 'سكر',     e: '🍬' },
 };
 
 export const DISHES = [
@@ -35,15 +41,25 @@ export const DISHES = [
   { id: 'kabsa_m',  n: 'كبسة لحم',    e: '🍖', tier: 3, ing: ['rice', 'meat', 'onion', 'loomi', 'cardamom'] },
   { id: 'matazeez', n: 'مطازيز',      e: '🥟', tier: 3, ing: ['flour', 'meat', 'carrot', 'tomato', 'water'] },
   { id: 'margoog',  n: 'مرقوق',       e: '🫕', tier: 3, ing: ['flour', 'meat', 'garlic', 'tomato', 'onion'] },
+  { id: 'shai',     n: 'شاي بالنعناع', e: '🍵', tier: 1, ing: ['water', 'tea', 'mint', 'sugar'] },
+  { id: 'foul',     n: 'فول',          e: '🫘', tier: 1, ing: ['beans', 'tomato', 'onion', 'salt'] },
+  { id: 'masoob',   n: 'معصوب',        e: '🍌', tier: 2, ing: ['flour', 'banana', 'honey', 'ghee'] },
+  { id: 'areeka',   n: 'عريكة',        e: '🥮', tier: 2, ing: ['flour', 'dates', 'ghee', 'honey'] },
+  { id: 'madhghoot',n: 'مضغوط',        e: '🍲', tier: 3, ing: ['rice', 'chicken', 'tomato', 'pepper', 'loomi'] },
+  { id: 'sambosa',  n: 'سمبوسة',       e: '🥟', tier: 4, ing: ['flour', 'meat', 'onion', 'pepper', 'ghee'] },
+  { id: 'mandi',    n: 'مندي',         e: '🍗', tier: 4, ing: ['rice', 'meat', 'cardamom', 'wood', 'salt'] },
+  { id: 'mufattah', n: 'مفطّح',         e: '🐑', tier: 4, ing: ['rice', 'meat', 'ghee', 'saffron', 'onion', 'cardamom'], big: true },
 ];
 
 export const DAYS = [
   { n: 'اليوم الأول', sub: 'افتتاح المطبخ', dur: 150, tiers: [1, 2], maxOrders: 2, patience: [65, 80],
     spawn: [12, 18], decoys: 0, events: [], eventGap: [999, 999], maxLost: 3, stars: [350, 800, 1300] },
   { n: 'اليوم الثاني', sub: 'العزيمة', dur: 170, tiers: [1, 2, 3], maxOrders: 3, patience: [45, 58],
-    spawn: [9, 14], decoys: 2, events: ['cat', 'gas', 'rush'], eventGap: [28, 40], maxLost: 3, stars: [400, 900, 1500] },
-  { n: 'اليوم الثالث', sub: 'ليلة العيد', dur: 180, tiers: [2, 3], maxOrders: 3, patience: [38, 50],
-    spawn: [8, 12], decoys: 3, events: ['cat', 'gas', 'rush', 'shuffle'], eventGap: [20, 30], maxLost: 3, stars: [400, 900, 1400] },
+    spawn: [9, 14], decoys: 2, events: ['cat', 'gas', 'rush', 'vip', 'smudge'], eventGap: [26, 36], maxLost: 3, stars: [400, 900, 1500] },
+  { n: 'اليوم الثالث', sub: 'ليلة العيد', dur: 180, tiers: [2, 3, 4], maxOrders: 3, patience: [40, 52], ordered: 0.25,
+    spawn: [8, 12], decoys: 3, events: ['cat', 'gas', 'rush', 'shuffle', 'vip', 'dark', 'change', 'smudge'], eventGap: [18, 26], maxLost: 3, stars: [400, 900, 1400] },
+  { n: 'اليوم الرابع', sub: 'العرس الكبير', dur: 200, tiers: [3, 4], maxOrders: 4, patience: [44, 56], ordered: 0.35,
+    spawn: [8, 12], decoys: 4, events: ['cat', 'gas', 'rush', 'shuffle', 'vip', 'dark', 'change', 'smudge', 'fire'], eventGap: [16, 24], maxLost: 4, stars: [400, 900, 1400] },
 ];
 
 export const COLORS = ['#ff6b6b', '#4ecdc4', '#ffd93d', '#a29bfe', '#ff9ff3', '#54a0ff', '#1dd1a1', '#ff9f43'];
@@ -140,6 +156,10 @@ export class Kitchen {
     this.gasTaps = 0;
     this.gasNeed = 0;
     this.smokeT = 0;
+    this.darkT = 0;
+    this.smudgeT = 0;
+    this.fireOn = false;
+    this.fireTaps = {};
     this.result = null;
   }
 
@@ -182,7 +202,7 @@ export class Kitchen {
   }
 
   // ---------- الطلبات ----------
-  spawnOrder(force = false) {
+  spawnOrder(force = false, vip = false) {
     if (!force && this.orders.length >= this.day.maxOrders) return;
     if (this.orders.length >= 5) return;
     const pool = this.dishPool();
@@ -190,8 +210,10 @@ export class Kitchen {
     let dish = this.pick(pool);
     if (dish.id === last && pool.length > 1) dish = this.pick(pool.filter(d => d.id !== last));
     this.lastDish = dish.id;
-    const patience = this.rand(this.day.patience[0], this.day.patience[1]) + dish.ing.length * 3;
-    const o = { id: ++this.seq, dish, patience, max: patience, reader: null };
+    let patience = this.rand(this.day.patience[0], this.day.patience[1]) + dish.ing.length * 3;
+    if (vip) patience *= 0.6;
+    const ordered = !vip && this.rng() < (this.day.ordered || 0);
+    const o = { id: ++this.seq, dish, patience, max: patience, reader: null, vip, ordered };
     this.orders.push(o);
     this.emit({ k: 'order', id: o.id });
     if (this.orders.length === 1) this.activate();
@@ -232,6 +254,8 @@ export class Kitchen {
 
     this.timeLeft -= dt;
     this.smokeT = Math.max(0, this.smokeT - dt);
+    if (this.darkT > 0) { this.darkT -= dt; if (this.darkT <= 0) this.emit({ k: 'light' }); }
+    if (this.smudgeT > 0) { this.smudgeT -= dt; if (this.smudgeT <= 0) this.emit({ k: 'clean' }); }
 
     for (const o of this.orders) o.patience -= dt;
     let frontGone = false;
@@ -255,7 +279,7 @@ export class Kitchen {
     }
 
     this.eventT -= dt;
-    if (this.eventT <= 0 && !this.gasOff && this.timeLeft > 12) {
+    if (this.eventT <= 0 && !this.gasOff && !this.fireOn && this.darkT <= 0 && this.timeLeft > 12) {
       this.fireEvent(this.pick(this.day.events));
       this.eventT = this.rand(this.day.eventGap[0], this.day.eventGap[1]);
     }
@@ -279,6 +303,42 @@ export class Kitchen {
     } else if (kind === 'shuffle') {
       this.redistribute(true);
       this.emit({ k: 'shuffle' });
+    } else if (kind === 'vip') {
+      this.spawnOrder(true, true);
+      this.emit({ k: 'vip' });
+    } else if (kind === 'dark') {
+      this.darkT = 8;
+      this.emit({ k: 'dark' });
+    } else if (kind === 'smudge') {
+      if (!this.orders[0]) return;
+      this.smudgeT = 10;
+      this.emit({ k: 'smudge' });
+    } else if (kind === 'change') {
+      const o = this.orders[0];
+      const pool = this.dishPool().filter(d => o && d.id !== o.dish.id && !d.big);
+      if (!o || !pool.length) return;
+      const from = o.dish.id;
+      o.dish = this.pick(pool);
+      o.patience = Math.min(o.max, o.patience + 8);
+      this.pot = [];
+      this.emit({ k: 'change', from, to: o.dish.id });
+    } else if (kind === 'fire') {
+      if (!this.connected().length) return;
+      this.fireOn = true;
+      this.fireTaps = {};
+      this.pot = [];
+      this.emit({ k: 'fire' });
+    }
+  }
+
+  // حريقة: لازم كل لاعب يضغط الطفاية ٣ مرات
+  fireTap(pid) {
+    if (this.phase !== 'play' || !this.fireOn || !this.player(pid)) return;
+    this.fireTaps[pid] = (this.fireTaps[pid] || 0) + 1;
+    this.emit({ k: 'fireTap', pid });
+    if (this.connected().every(p => (this.fireTaps[p.id] || 0) >= 3)) {
+      this.fireOn = false;
+      this.emit({ k: 'fireOut' });
     }
   }
 
@@ -297,12 +357,13 @@ export class Kitchen {
     if (this.phase !== 'play' || !p) return 'idle';
     if (!p.ings.includes(ing)) return 'notyours';
     if (this.gasOff) return 'gas';
+    if (this.fireOn) return 'fire';
     if (this.smokeT > 0) return 'smoke';
     const o = this.orders[0];
     if (!o) return 'noorder';
     p.adds++;
     if (this.pot.includes(ing)) { this.emit({ k: 'dup', pid, ing }); return 'dup'; }
-    if (o.dish.ing.includes(ing)) {
+    if (o.dish.ing.includes(ing) && (!o.ordered || o.dish.ing[this.pot.length] === ing)) {
       this.pot.push(ing);
       this.emit({ k: 'add', pid, ing, ok: true });
       if (this.pot.length === o.dish.ing.length) this.serve();
@@ -329,10 +390,10 @@ export class Kitchen {
     const tip = Math.round(frac * 20);
     this.combo++;
     const bonus = this.combo >= 3 ? 10 : 0;
-    const pts = o.dish.ing.length * 10 + tip + bonus;
+    const pts = (o.dish.ing.length * 10 + tip + bonus) * (o.vip ? 2 : 1) + (o.ordered ? 15 : 0);
     this.score += pts;
     this.served++;
-    this.emit({ k: 'serve', dish: o.dish.id, pts, tip, combo: this.combo });
+    this.emit({ k: 'serve', dish: o.dish.id, pts, tip, combo: this.combo, vip: o.vip });
     this.activate();
     if (!this.orders.length) this.spawnT = Math.min(this.spawnT, 1.2);
   }
@@ -343,6 +404,9 @@ export class Kitchen {
     if (survived) stars = this.score >= s[2] ? 3 : this.score >= s[1] ? 2 : this.score >= s[0] ? 1 : 0;
     const passed = survived && stars >= 1;
     this.gasOff = false;
+    this.fireOn = false;
+    this.darkT = 0;
+    this.smudgeT = 0;
     this.result = { day: this.dayIndex, survived, passed, stars, score: this.score, served: this.served,
       lost: this.lost, mistakes: this.mistakes, last: this.dayIndex === DAYS.length - 1 };
     if (passed) { this.totalScore += this.score; this.results[this.dayIndex] = this.result; }
@@ -380,11 +444,16 @@ export class Kitchen {
       gasPct: this.gasNeed ? Math.min(1, this.gasTaps / this.gasNeed) : 0,
       smoke: this.smokeT > 0,
       hasOrder: !!o,
+      dark: this.darkT > 0,
+      fire: this.fireOn,
+      fireMine: this.fireOn ? Math.min(3, this.fireTaps[pid] || 0) : 0,
+      fireLeft: this.fireOn ? this.connected().filter(q => (this.fireTaps[q.id] || 0) < 3).map(q => q.name) : [],
       result: this.result,
       totalScore: this.totalScore,
     };
     if (p && o && o.reader === pid) {
-      v.recipe = { n: o.dish.n, e: o.dish.e, ing: o.dish.ing, pot: this.pot.slice() };
+      const hidden = this.smudgeT > 0 ? o.dish.ing.map((_, i) => i % 2 === (o.id % 2)) : null;
+      v.recipe = { n: o.dish.n, e: o.dish.e, ing: o.dish.ing, pot: this.pot.slice(), ordered: !!o.ordered, vip: !!o.vip, hidden };
     }
     return v;
   }

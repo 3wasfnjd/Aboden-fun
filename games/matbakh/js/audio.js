@@ -3,7 +3,7 @@
 
 const BASE = new URL('../audio/', import.meta.url).href;
 const SFX = ['sizzle', 'plop', 'burn', 'serve', 'coin', 'doorbell', 'angry', 'gas_off', 'lighter', 'ignite',
-  'meow', 'swoosh', 'knock', 'tap', 'tick', 'fanfare', 'fail', 'music_play', 'music_fast', 'music_lobby'];
+  'meow', 'swoosh', 'knock', 'tap', 'tick', 'fanfare', 'fail', 'power_down', 'power_up', 'alarm', 'spray', 'music_play', 'music_fast', 'music_lobby'];
 
 let ctx = null, master, musicBus, sfxBus, voiceBus;
 const buffers = new Map();     // name -> AudioBuffer
@@ -129,6 +129,10 @@ export const sfx = {
   fanfare: () => play('fanfare'),
   fail: () => play('fail'),
   click: () => play('tap', { vol: 0.7, rate: vary() }),
+  powerDown: () => play('power_down'),
+  powerUp: () => play('power_up'),
+  alarm: () => play('alarm', { vol: 0.7 }),
+  spray: () => play('spray', { vol: 0.6, rate: vary() }),
 };
 
 export function music(which) { // 'lobby' | 'play' | 'fast' | null

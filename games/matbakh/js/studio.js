@@ -89,7 +89,7 @@ async function init() {
       total++;
       const row = document.createElement('div');
       row.className = 'line'; row.dataset.id = l.id;
-      row.innerHTML = `<div class="txt">${l.text}<small>${l.id}</small></div>
+      row.innerHTML = `<div class="txt">${l.new ? '<span class="new">جديد</span> ' : ''}${l.text}<small>${l.id}</small></div>
         <button class="btn play" disabled>▶️</button><button class="btn rec">🎙️</button>`;
       row.querySelector('.rec').onclick = e => toggle(l.id, e.currentTarget);
       row.querySelector('.play').onclick = () => playId(l.id);

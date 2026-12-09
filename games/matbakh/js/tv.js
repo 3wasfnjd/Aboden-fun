@@ -1,5 +1,6 @@
 import { Kitchen, ING, DISHES, DAYS } from './game.js';
 import * as net from './net.js';
+import { keepAwake } from '../../shared/keepawake.js';
 import { unlock, ready as audioReady, sfx, music, sizzleLevel, load as loadAudio, say, onState } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -23,6 +24,7 @@ function stageXY(el) {
 }
 
 export async function startTv() {
+  keepAwake();
   $('tv').classList.remove('hidden');
   fit();
   addEventListener('resize', fit);
@@ -67,6 +69,7 @@ export async function startTv() {
     if (!m) return;
     if (m.t === 'add') host.send(pid, { t: 'res', ing: m.ing, r: k.addIngredient(pid, m.ing) });
     else if (m.t === 'gas') k.gasTap(pid);
+    else if (m.t === 'fire') k.fireTap(pid);
     else if (m.t === 'start' && k.phase === 'lobby') k.startGame();
     else if (m.t === 'next') k.next();
   });
@@ -162,8 +165,17 @@ function onFx(f) {
     case 'cat': sfx.cat(); runCat(); banner(f.ing ? 'القطوة سرقت ' + ING[f.ing].n + '! 🐈' : 'قطوة في المطبخ! 🐈'); say('cat', { priority: 3 }); break;
     case 'rush': sfx.rush(); banner('ضيوف فجأة! 🚪'); say('rush', { priority: 3 }); break;
     case 'shuffle': sfx.shuffle(); banner('تبدّلت المكونات! 🔀'); say('shuffle', { priority: 3 }); break;
+    case 'vip': sfx.order(); setTimeout(sfx.coin, 200); banner('ضيف مستعجل! 👑 نقاطه دبل'); say('vip', { priority: 3 }); break;
+    case 'dark': sfx.powerDown(); $('kitchen').classList.add('dark'); banner('طفت الكهرباء! 🔦'); say('dark', { priority: 3 }); break;
+    case 'light': sfx.powerUp(); $('kitchen').classList.remove('dark'); say('light', { priority: 2 }); break;
+    case 'smudge': sfx.shuffle(); banner('الوصفة انوسخت! 🫣 خمّنوا'); say('smudge', { priority: 3 }); break;
+    case 'change': { sfx.shuffle(); slotSig = ''; const to = k.orders[0] ? k.orders[0].dish.n : '';
+      banner('الضيف غيّر رايه! يبي ' + to); say('change', { priority: 3 }); break; }
+    case 'fire': sfx.alarm(); $('fireAlert').classList.remove('hidden'); say('fire', { priority: 3 }); break;
+    case 'fireTap': sfx.spray(); bumpPlayer(f.pid, 'bump'); break;
+    case 'fireOut': $('fireAlert').classList.add('hidden'); banner('انطفت الحريقة! 🧯'); say('fireOut', { priority: 2 }); break;
     case 'go': music(k.dayIndex >= 1 ? 'fast' : 'play'); banner('يلا نطبخ! 🍳'); say('go', { priority: 2 }); break;
-    case 'intro': music(null); hurried.clear(); tenSaid = false;
+    case 'intro': music(null); hurried.clear(); tenSaid = false; $('kitchen').classList.remove('dark'); $('fireAlert').classList.add('hidden');
       setTimeout(() => say(k.dayIndex === 0 && !startedOnce ? 'start' : 'day' + (k.dayIndex + 1), { priority: 3 }), 400);
       if (k.dayIndex === 0 && !startedOnce) { startedOnce = true; setTimeout(() => say('day1', { priority: 2 }), 600); }
       break;
@@ -261,6 +273,14 @@ function render() {
   renderPot();
   renderStrip();
   show('gasAlert', k.gasOff && ph === 'play');
+  if (k.fireOn) {
+    const left = k.connected().filter(p => (k.fireTaps[p.id] || 0) < 3);
+    const sig = left.map(p => p.id).join();
+    if ($('fireLeft').dataset.sig !== sig) {
+      $('fireLeft').dataset.sig = sig;
+      $('fireLeft').innerHTML = left.map(p => `<span style="background:${p.color}">${esc(p.name)}</span>`).join('');
+    }
+  }
   if (k.gasOff) $('gasBar').style.width = (100 * k.gasTaps / k.gasNeed) + '%';
 }
 
@@ -306,10 +326,13 @@ function renderOrders() {
   pendingLeave = null;
   k.orders.forEach((o, i) => {
     let el = ticketEls.get(o.id);
+    if (el && el.dataset.dish !== o.dish.id) { el.remove(); ticketEls.delete(o.id); el = null; }
     if (!el) {
       el = document.createElement('div');
-      el.className = 'ticket';
-      el.innerHTML = `<div class="face"></div><div class="dish"><b>${o.dish.n}</b><span>${toAr(o.dish.ing.length)} مكونات</span></div>
+      el.className = 'ticket' + (o.vip ? ' vip' : '');
+      el.dataset.dish = o.dish.id;
+      const tag = o.vip ? '👑 مستعجل · نقاط دبل' : o.ordered ? '🔢 بالترتيب' : toAr(o.dish.ing.length) + ' مكونات';
+      el.innerHTML = `<div class="face"></div><div class="dish"><b>${o.dish.n}</b><span>${tag}</span></div>
         <div class="demoji">${o.dish.e}</div><div class="pbar"><i></i></div>`;
       $('orders').appendChild(el);
       ticketEls.set(o.id, el);
@@ -333,7 +356,7 @@ function renderPot() {
     slotSig = sig;
     if (o) {
       $('slots').innerHTML = o.dish.ing.map((_, i) =>
-        k.pot[i] ? `<div class="slot full">${ING[k.pot[i]].e}</div>` : `<div class="slot">؟</div>`).join('');
+        k.pot[i] ? `<div class="slot full">${ING[k.pot[i]].e}</div>` : `<div class="slot">${o.ordered ? toAr(i + 1) : '؟'}</div>`).join('');
     } else $('slots').innerHTML = '';
     $('stewFill').setAttribute('opacity', o ? String(Math.min(1, k.pot.length / o.dish.ing.length)) : '0');
   }
@@ -366,7 +389,8 @@ function renderIntro() {
   $('introDay').textContent = d.n;
   $('introSub').textContent = d.sub;
   const extra = k.dayIndex === 0 ? 'طلبات بسيطة… تعودوا على بعض' :
-    k.dayIndex === 1 ? 'انتبهوا: قطوة، انقطاع غاز، وضيوف فجأة!' : 'كل شي ممكن يصير… حتى المكونات تتبدل!';
+    k.dayIndex === 1 ? 'انتبهوا: قطوة، انقطاع غاز، ضيف مستعجل، ووصفة تنوسخ!' :
+    k.dayIndex === 2 ? 'طفي كهرباء، ضيف يغيّر رايه، وطبخات لازم بالترتيب!' : 'العرس: مفطّح، حريقة لازم تطفونها كلكم، وكل شي ممكن يصير!';
   $('introGoal').textContent = `الهدف: ${toAr(d.stars[0])} نقطة على الأقل · ${extra}`;
 }
 
@@ -392,5 +416,5 @@ function renderDayEnd() {
 function renderFinal() {
   $('fTotal').textContent = toAr(k.totalScore);
   const total = k.results.reduce((a, r) => a + (r ? r.stars : 0), 0);
-  $('fStars').innerHTML = '⭐'.repeat(total) + `<div style="font-size:40px">${toAr(total)} من ${toAr(9)} نجوم</div>`;
+  $('fStars').innerHTML = '⭐'.repeat(total) + `<div style="font-size:40px">${toAr(total)} من ${toAr(DAYS.length * 3)} نجوم</div>`;
 }
