@@ -2,7 +2,7 @@
 import subprocess, time, sys, os
 from playwright.sync_api import sync_playwright
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'public', 'games', 'hejn')
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'public', 'games')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hejn'
 os.makedirs(OUT, exist_ok=True)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8771'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -15,7 +15,7 @@ try:
         tv = ctx.new_page(); tv.set_viewport_size({'width': 1920, 'height': 1080})
         tv.on('pageerror', lambda e: errors.append('tv: ' + str(e)))
         tv.on('console', lambda m: m.type == 'error' and errors.append('tv console: ' + m.text))
-        tv.goto('http://localhost:8771/?tv&local=1')
+        tv.goto('http://localhost:8771/hejn/?tv&local=1')
         time.sleep(1.2); tv.screenshot(path=f'{OUT}/01_splash.png')
         time.sleep(3); tv.keyboard.press('Shift')
         code = tv.inner_text('#roomCode')
@@ -23,7 +23,7 @@ try:
         for n in ['أبو ناصر', 'خالد', 'نايف']:
             ph = ctx.new_page(); ph.set_viewport_size({'width': 390, 'height': 844})
             ph.on('pageerror', lambda e: errors.append('phone: ' + str(e)))
-            ph.goto(f'http://localhost:8771/?room={code}&local=1')
+            ph.goto(f'http://localhost:8771/hejn/?room={code}&local=1')
             ph.fill('#inName', n); ph.click('#btnJoin'); phones.append(ph); time.sleep(0.3)
         time.sleep(0.8)
         phones[1].click('.coat[data-coat="majhum"]'); phones[2].click('.coat[data-coat="wadha"]'); phones[0].click('.coat[data-coat="hamra"]')

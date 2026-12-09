@@ -2,7 +2,7 @@
 import subprocess, time, sys, os
 from playwright.sync_api import sync_playwright
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'public', 'games', 'matbakh')
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'public', 'games')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/shots'
 os.makedirs(OUT, exist_ok=True)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765'], cwd=ROOT,
@@ -16,7 +16,7 @@ try:
         tv = ctx.new_page(); tv.set_viewport_size({'width': 1920, 'height': 1080})
         tv.on('pageerror', lambda e: errors.append('tv: ' + str(e)))
         tv.on('console', lambda m: m.type == 'error' and errors.append('tv console: ' + m.text))
-        tv.goto('http://localhost:8765/?tv&local=1')
+        tv.goto('http://localhost:8765/matbakh/?tv&local=1')
         time.sleep(1.0)
         tv.screenshot(path=f'{OUT}/01_splash.png')
         time.sleep(3)
@@ -30,7 +30,7 @@ try:
         for n in names:
             ph = ctx.new_page(); ph.set_viewport_size({'width': 390, 'height': 844})
             ph.on('pageerror', lambda e: errors.append('phone: ' + str(e)))
-            ph.goto(f'http://localhost:8765/?room={code}&local=1')
+            ph.goto(f'http://localhost:8765/matbakh/?room={code}&local=1')
             ph.evaluate("localStorage.clear()")
             ph.fill('#inName', n)
             ph.click('#btnJoin')
@@ -90,6 +90,26 @@ try:
         tv.evaluate("__kitchen.fireEvent('cat')")
         time.sleep(1.2)
         tv.screenshot(path=f'{OUT}/11_cat.png')
+        # تحديات جديدة
+        time.sleep(1.4)
+        tv.evaluate("__kitchen.fireEvent('vip')"); time.sleep(0.8)
+        tv.evaluate("__kitchen.orders[0].ordered = true"); tv.evaluate("__kitchen.fireEvent('smudge')"); time.sleep(0.6)
+        rd = tv.evaluate('__kitchen.orders[0].reader')
+        pid_page[rd].screenshot(path=f'{OUT}/11b_phone_smudge_ordered.png')
+        tv.evaluate("__kitchen.fireEvent('dark')"); time.sleep(0.8)
+        tv.screenshot(path=f'{OUT}/11c_dark_vip.png')
+        tv.evaluate("__kitchen.darkT = 0.05"); time.sleep(0.4)
+        tv.evaluate("__kitchen.fireEvent('fire')"); time.sleep(0.6)
+        tv.screenshot(path=f'{OUT}/11d_fire_tv.png'); phones[0].screenshot(path=f'{OUT}/11e_fire_phone.png')
+        for ph in phones:
+            for _ in range(3): ph.dispatch_event('#fireBtn', 'pointerdown'); time.sleep(0.05)
+        time.sleep(0.5)
+        assert tv.evaluate('__kitchen.fireOn') is False, 'fire still on'
+        before = tv.evaluate('__kitchen.orders[0] && __kitchen.orders[0].dish.id')
+        tv.evaluate("__kitchen.fireEvent('change')"); time.sleep(0.6)
+        assert tv.evaluate('__kitchen.orders[0].dish.id') != before
+        tv.screenshot(path=f'{OUT}/11f_change.png')
+        print('awake TV:', tv.evaluate("import('/shared/keepawake.js').then(m=>JSON.stringify(m.awakeState())).catch(e=>'n/a')"))
         # نهاية اليوم
         tv.evaluate('__kitchen.score = 900; __kitchen.timeLeft = 0.5')
         time.sleep(2.2)

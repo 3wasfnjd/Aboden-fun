@@ -20,6 +20,7 @@ function play(nPlayers, speed, wrongRate, seed) {
       const o = k.orders[0];
       if (o) for (const x of o.dish.ing) assert.ok(k.connected().some(p => p.ings.includes(x)), 'missing ' + x);
       if (k.gasOff) { if (rng() < nPlayers * 5 * dt) k.gasTap('p0'); continue; }
+      if (k.fireOn) { const pp = k.connected()[Math.floor(rng() * nPlayers)]; if (rng() < nPlayers * 3 * dt) k.fireTap(pp.id); continue; }
       think -= dt;
       if (think <= 0 && o && k.smokeT <= 0) {
         think = speed * (0.7 + rng() * 0.6);
@@ -28,7 +29,7 @@ function play(nPlayers, speed, wrongRate, seed) {
           const all = k.connected().flatMap(p => p.ings).filter(x => !o.dish.ing.includes(x));
           ing = all.length ? all[Math.floor(rng() * all.length)] : null;
         }
-        if (!ing) ing = o.dish.ing.find(x => !k.pot.includes(x));
+        if (!ing) ing = o.ordered ? o.dish.ing[k.pot.length] : o.dish.ing.find(x => !k.pot.includes(x));
         const owner = k.connected().find(p => p.ings.includes(ing));
         k.addIngredient(owner.id, ing);
       }
@@ -67,6 +68,36 @@ function play(nPlayers, speed, wrongRate, seed) {
   k.addPlayer(notOwner.id, 'رجع');
   assert.ok(k.players.find(p => p.id === notOwner.id).ings.length > 0);
   console.log('✓ قواعد أساسية');
+}
+
+// تحديات جديدة
+{
+  const k = new Kitchen({ rng: seeded(3) });
+  k.addPlayer('a', 'أ'); k.addPlayer('b', 'ب');
+  k.startDay(3); for (let i = 0; i < 100; i++) k.tick(0.05);
+  // بالترتيب
+  const o = k.orders[0]; o.ordered = true;
+  const second = o.dish.ing[1], first = o.dish.ing[0];
+  const own = x => k.players.find(p => p.ings.includes(x)).id;
+  assert.equal(k.addIngredient(own(second), second), 'wrong');
+  k.smokeT = 0;
+  assert.equal(k.addIngredient(own(first), first), 'ok');
+  // حريقة: لازم الكل
+  k.fireEvent('fire'); assert.ok(k.fireOn);
+  assert.equal(k.addIngredient(own(second), second), 'fire');
+  for (let i = 0; i < 3; i++) k.fireTap('a');
+  assert.ok(k.fireOn, 'fire needs everyone');
+  for (let i = 0; i < 3; i++) k.fireTap('b');
+  assert.ok(!k.fireOn);
+  // تغيير الطلب
+  const before = k.orders[0].dish.id; k.fireEvent('change'); assert.notEqual(k.orders[0].dish.id, before);
+  // ضيف مستعجل نقاطه دبل
+  k.orders = []; k.pot = []; k.fireEvent('vip'); const v = k.orders[0]; assert.ok(v.vip);
+  const sc = k.score; for (const x of v.dish.ing) k.addIngredient(own(x), x);
+  assert.ok(k.score - sc >= v.dish.ing.length * 20, 'vip double');
+  // وصفة منوسخة
+  k.spawnOrder(true); k.fireEvent('smudge'); const rd = k.orders[0].reader; assert.ok(k.viewFor(rd).recipe.hidden.some(Boolean));
+  console.log('✓ تحديات جديدة');
 }
 
 const profiles = [

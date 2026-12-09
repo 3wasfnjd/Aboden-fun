@@ -1,4 +1,5 @@
 import * as net from './net.js';
+import { keepAwake } from '../../shared/keepawake.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
 import { COATS, camel as drawCamel } from './camel.js';
 
@@ -14,6 +15,7 @@ const MEDAL = ['🥇', '🥈', '🥉'];
 let client = null, view = null, pending = 0, wake = null;
 
 export function startPhone() {
+  keepAwake();
   $('phone').classList.remove('hidden');
   const qs = new URLSearchParams(location.search);
   $('inCode').value = (qs.get('room') || '').toUpperCase();

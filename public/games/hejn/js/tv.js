@@ -1,5 +1,6 @@
 import { Derby, RACES } from './race.js';
 import * as net from './net.js';
+import { keepAwake } from '../../shared/keepawake.js';
 import * as S from './scene.js';
 import { camel as drawCamel, coatById } from './camel.js';
 import { unlock, ready as audioReady, sfx, music, loop, load as loadAudio, onState } from './audio.js';
@@ -18,6 +19,7 @@ function fit() {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function startTv() {
+  keepAwake();
   $('tv').classList.remove('hidden');
   fit(); addEventListener('resize', fit);
   S.init($('cv'));
