@@ -21,11 +21,16 @@ jobs:
           pip install --quiet habibi-tts huggingface_hub soundfile
           pip show f5-tts habibi-tts | grep -E "Name|Version" || true
       - name: Generate
-        run: python voicelab/gen.py 2>&1 | grep -v "it/s\]" | tail -80
+        continue-on-error: true
+        run: |
+          mkdir -p voicelab/out
+          pip list 2>/dev/null | grep -iE "f5|habibi|torch|vocos" > voicelab/out/log.txt
+          python voicelab/gen.py > voicelab/out/raw.txt 2>&1 || true
+          grep -v "it/s\]" voicelab/out/raw.txt | tail -150 >> voicelab/out/log.txt; rm voicelab/out/raw.txt
       - name: Encode and commit
         run: |
           cd voicelab/out
-          for f in *.wav; do
+          for f in $(ls *.wav 2>/dev/null); do
             ffmpeg -v error -y -i "$f" -af "highpass=f=80,loudnorm=I=-14:TP=-1.5" -map_metadata -1 -fflags +bitexact -flags:a +bitexact -ar 44100 -b:a 128k "${f%.wav}.mp3"
           done
           rm -f *.wav

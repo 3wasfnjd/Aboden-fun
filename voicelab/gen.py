@@ -46,3 +46,4 @@ for item in cfg["lines"]:
             traceback.print_exc()
 print("generated", ok)
 sys.exit(0 if ok else 1)
+# retry
