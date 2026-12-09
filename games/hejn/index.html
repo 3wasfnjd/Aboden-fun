@@ -31,10 +31,13 @@
 
     <!-- الصالة -->
     <div id="lobby" class="layer lobby hidden">
+      <img class="keyart" src="art/keyart.webp" alt="">
+      <div class="lobby-shade"></div>
+      <div class="live-tag"><i></i>مباشر</div>
       <div class="lobby-head">
-        <div class="kicker">ميدان الهجن</div>
+        <div class="kicker">بث مباشر من الميدان</div>
         <h1>سباق الهجن</h1>
-        <div class="ornament"><i></i><b>◆</b><i></i></div>
+        <div class="bar"></div>
       </div>
       <div class="lobby-row">
         <div class="card join">
@@ -53,9 +56,10 @@
           <div id="lobbyHint" class="r-hint">بانتظار أول هجّان…</div>
         </div>
       </div>
-      <div class="races-strip">
-        <div><b>١</b> ضغط حر</div><div><b>٢</b> التحمّل</div><div><b>٣</b> الطاسة</div><div><b>٤</b> النهائي</div>
-      </div>
+      <div class="ticker"><div class="tk-label">جدول الأشواط</div><div class="tk-track"><div class="tk-move">
+        <span><b>الشوط ١</b> ضغط حر</span><span><b>الشوط ٢</b> التحمّل</span><span><b>الشوط ٣</b> الطاسة</span><span><b>الشوط ٤</b> النهائي</span>
+        <span><b>الشوط ١</b> ضغط حر</span><span><b>الشوط ٢</b> التحمّل</span><span><b>الشوط ٣</b> الطاسة</span><span><b>الشوط ٤</b> النهائي</span>
+      </div></div></div>
       <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
       <div id="netStatus" class="net-status"></div>
     </div>
@@ -63,6 +67,7 @@
     <!-- واجهة السباق -->
     <div id="hud" class="layer hud hidden">
       <div class="hud-top">
+        <div class="live-tag small"><i></i>مباشر</div>
         <div class="race-badge"><span id="hRace">الشوط الأول</span><small id="hSub"></small></div>
         <div class="minimap"><div class="mm-track" id="mm"><div class="mm-finish"></div></div></div>
         <div class="race-clock" id="hClock">0.0</div>
@@ -91,6 +96,7 @@
     </div>
 
     <div id="final" class="layer final hidden">
+      <img class="keyart" src="art/keyart.webp" alt=""><div class="lobby-shade"></div>
       <div class="f-title">منصّة التتويج</div>
       <div class="podium" id="podium"></div>
       <div class="f-rest" id="fRest"></div>

@@ -38,6 +38,20 @@ export function updateCamera(targetWX, dt, snap) {
 export function getCam() { return camX; }
 
 // ---------------- الخلفية ----------------
+const desert = new Image();
+let desertOk = false;
+desert.onload = () => { desertOk = true; };
+desert.src = new URL('../art/desert.webp', import.meta.url).href;
+function backdrop() {
+  if (!desertOk) { sky(); duneLayer(0, 0.12, 520, 70, '#c98a5c'); duneLayer(1, 0.22, 545, 55, '#b97a4c'); tentsAndPalms(); return; }
+  const w = desert.width, h = desert.height;
+  const off = -((camX * 0.08 + time * 4) % (w * 2));
+  for (let x = off, i = 0; x < W; x += w, i++) {
+    const flip = Math.abs(Math.round((x - off) / w)) % 2 === 1;
+    if (flip) { ctx.save(); ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(desert, 0, -60, w, h); ctx.restore(); }
+    else ctx.drawImage(desert, x, -60, w, h);
+  }
+}
 function sky() {
   const g = ctx.createLinearGradient(0, 0, 0, 560);
   g.addColorStop(0, '#1b1f4a'); g.addColorStop(0.45, '#7a3550'); g.addColorStop(0.75, '#e2774a'); g.addColorStop(1, '#f6c27a');
@@ -222,10 +236,7 @@ export function setExcite(v) { excite = v; }
 export function draw(dt, runners, n, extra = {}) {
   time += dt;
   ctx.clearRect(0, 0, W, H);
-  sky();
-  duneLayer(0, 0.12, 520, 70, '#c98a5c');
-  duneLayer(1, 0.22, 545, 55, '#b97a4c');
-  tentsAndPalms();
+  backdrop();
   stands();
   track(n);
   // الهجن من الخلف للأمام
@@ -299,7 +310,7 @@ export function drawIdle(dt, n = 0) {
   time += dt;
   camX = (camX + dt * 40) % 3000;
   ctx.clearRect(0, 0, W, H);
-  sky(); duneLayer(0, 0.12, 520, 70, '#c98a5c'); duneLayer(1, 0.22, 545, 55, '#b97a4c'); tentsAndPalms(); stands(); track(Math.max(1, n), false);
+  backdrop(); stands(); track(Math.max(1, n), false);
   for (let i = confetti.length - 1; i >= 0; i--) {
     const c = confetti[i]; c.x += c.vx * dt; c.y += c.vy * dt; c.r += c.vr * dt;
     if (c.y > H + 30) { confetti.splice(i, 1); continue; }
