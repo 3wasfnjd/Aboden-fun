@@ -16,7 +16,7 @@
 <!-- ======== اختيار الجهاز ======== -->
 <section id="home" class="screen home">
   <div class="home-card">
-    <div class="home-pot">🍲</div>
+    <div class="home-pot"><img src="art/um_cheer.webp" alt=""></div>
     <h1>مطبخ أم ناصر</h1>
     <p>لعبة طبخ جماعية: التلفزيون مطبخ، وجوالاتكم أركانه</p>
     <button id="btnTv" class="big-btn gold">📺 هذا الجهاز هو التلفزيون</button>
@@ -27,96 +27,72 @@
 <!-- ======== التلفزيون ======== -->
 <section id="tv" class="screen tv hidden">
   <div id="stage">
+    <img class="kbg" src="art/bg_kitchen.webp" alt="">
 
     <div id="splash" class="splash">
       <img src="assets/aboden-games-white.svg" alt="عبودين قيمز">
     </div>
 
+    <!-- أم ناصر (تظهر في الصالة واللعب) -->
+    <div class="um" id="um">
+      <img class="ump u-idle" src="art/um_idle.webp" alt="">
+      <img class="ump u-shock" src="art/um_shock.webp" alt="">
+      <img class="ump u-cheer" src="art/um_cheer.webp" alt="">
+      <div class="um-bubble hidden" id="reader"></div>
+    </div>
+
     <div id="lobby" class="lobby hidden">
-      <div class="sadu-band top"></div>
       <div class="lobby-title">
-        <div class="steam-logo"><span></span><span></span><span></span></div>
-        <h1>مطبخ أم ناصر</h1>
+        <h1>مطبخ <span>أم ناصر</span></h1>
         <h2>الضيوف جايين… والمكونات موزعة على جوالاتكم!</h2>
       </div>
-      <div class="lobby-body">
-        <div class="join-card">
-          <div id="qr" class="qr"></div>
-          <div class="join-text">
-            <div class="step">١. امسح الرمز بالجوال</div>
-            <div class="or">أو افتح</div>
-            <div id="joinUrl" class="url"></div>
-            <div class="or">واكتب الرمز</div>
-            <div id="roomCode" class="room-code">----</div>
-          </div>
-        </div>
-        <div class="lobby-players">
-          <h3>الطبّاخين <span id="pCount">0</span>/8</h3>
-          <div id="lobbyList" class="lobby-list"></div>
-          <div id="lobbyHint" class="lobby-hint">بانتظار أول طبّاخ…</div>
+      <div class="recipe-card">
+        <i class="tape t1"></i><i class="tape t2"></i>
+        <div id="qr" class="qr"></div>
+        <div class="join-text">
+          <div class="step">امسح الرمز وادخل المطبخ</div>
+          <div class="or">أو افتح <b id="joinUrl"></b></div>
+          <div class="or">واكتب الرمز</div>
+          <div id="roomCode" class="room-code">----</div>
         </div>
       </div>
+      <div class="chefs">
+        <div class="chefs-head">الطبّاخين <span id="pCount">0</span>/8</div>
+        <div id="lobbyList" class="lobby-list"></div>
+        <div id="lobbyHint" class="lobby-hint">بانتظار أول طبّاخ…</div>
+      </div>
       <div class="how">
-        <div><b>🧾</b> الوصفة تطلع في جوال واحد بس</div>
-        <div><b>🧺</b> المكونات موزعة عليكم كلكم</div>
-        <div><b>📣</b> تكلموا! ونسّقوا قبل ما يزعل الضيف</div>
+        <div><b>🧾</b> الوصفة في جوال واحد</div>
+        <div><b>🧺</b> المكونات موزعة عليكم</div>
+        <div><b>📣</b> تكلموا ونسّقوا!</div>
       </div>
       <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
       <div id="netStatus" class="net-status"></div>
     </div>
 
     <div id="kitchen" class="kitchen hidden">
-      <div class="wall">
-        <div class="tiles"></div>
-        <div class="window"><div class="moon"></div><div class="stars"></div></div>
-        <div class="shelf">
-          <span>🫖</span><span>🏺</span><span>🫙</span><span>🧺</span><span>🏺</span>
-        </div>
-        <div class="sadu-band mid"></div>
-      </div>
-
       <header class="hud">
         <div class="hud-day"><span id="hudDay">اليوم الأول</span><small id="hudSub"></small></div>
         <div class="hud-timer" id="hudTimer">2:30</div>
-        <div class="hud-score">🪙 <span id="hudScore">0</span></div>
+        <div class="hud-score"><i>🪙</i><span id="hudScore">0</span></div>
         <div class="hud-lives" id="hudLives"></div>
       </header>
 
       <div class="orders" id="orders"></div>
 
       <div class="stove-area">
-        <div class="reader" id="reader"></div>
         <div class="slots" id="slots"></div>
         <div class="pot-wrap" id="potWrap">
           <div class="steam" id="steam"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="smoke" id="smoke"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <svg class="pot" viewBox="0 0 520 340">
-            <defs>
-              <linearGradient id="copper" x1="0" x2="1">
-                <stop offset="0" stop-color="#7a3b1c"/><stop offset=".35" stop-color="#e08a4e"/>
-                <stop offset=".55" stop-color="#f4b27a"/><stop offset="1" stop-color="#6b3015"/>
-              </linearGradient>
-              <radialGradient id="stew" cx=".5" cy=".4" r=".7">
-                <stop offset="0" stop-color="#f6c35b"/><stop offset="1" stop-color="#b7651f"/>
-              </radialGradient>
-            </defs>
-            <ellipse cx="260" cy="70" rx="215" ry="42" fill="#3a1a0c"/>
-            <ellipse id="stewFill" cx="260" cy="78" rx="196" ry="32" fill="url(#stew)" opacity="0"/>
-            <path d="M45 70 Q45 300 260 310 Q475 300 475 70 Q475 112 260 112 Q45 112 45 70Z" fill="url(#copper)"/>
-            <path d="M80 130 Q90 250 200 280" stroke="#ffd2a6" stroke-width="10" fill="none" opacity=".35" stroke-linecap="round"/>
-            <ellipse cx="260" cy="70" rx="215" ry="42" fill="none" stroke="#f7c08f" stroke-width="10"/>
-            <rect x="0" y="92" width="58" height="26" rx="13" fill="#5a2a12"/>
-            <rect x="462" y="92" width="58" height="26" rx="13" fill="#5a2a12"/>
-          </svg>
-          <div class="flames" id="flames"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="burner"></div>
+          <div class="stew" id="stewFill"></div>
+          <img class="pot-img" src="art/pot.webp" alt="">
+          <div class="flames" id="flames"></div>
         </div>
-        <div class="counter"></div>
       </div>
 
       <div class="players-strip" id="strip"></div>
       <div class="fly-layer" id="flyLayer"></div>
-
       <div class="banner hidden" id="banner"></div>
 
       <div class="gas-alert hidden" id="gasAlert">
@@ -165,12 +141,10 @@
         <div class="r-next">اضغطوا «من جديد» من أي جوال</div>
       </div>
     </div>
-
   </div>
   <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
 </section>
 
-<!-- ======== الجوال ======== -->
 <section id="phone" class="screen phone hidden">
   <div id="pJoin" class="p-view p-join">
     <div class="p-logo">🍲 مطبخ أم ناصر</div>

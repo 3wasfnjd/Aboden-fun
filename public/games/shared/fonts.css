@@ -1,3 +1,6 @@
 /* خطوط عربية مضمّنة (رخصة SIL OFL) */
 @font-face{font-family:'Lalezar';src:url('fonts/Lalezar.woff') format('woff');font-weight:400 900;font-display:swap}
 @font-face{font-family:'Alexandria';src:url('fonts/Alexandria.woff') format('woff');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Baloo Bhaijaan 2';src:url('fonts/BalooBhaijaan2.woff') format('woff');font-weight:400 800;font-display:swap}
+@font-face{font-family:'Changa';src:url('fonts/Changa.woff') format('woff');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Marhey';src:url('fonts/Marhey.woff') format('woff');font-weight:300 700;font-display:swap}

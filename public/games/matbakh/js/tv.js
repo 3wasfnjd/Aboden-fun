@@ -134,7 +134,18 @@ function broadcast() {
 
 // ---------------- المؤثرات ----------------
 const pick = a => a[Math.floor(Math.random() * a.length)];
+let umT = null;
+function um(pose, ms = 1700) {
+  const el = $('um');
+  el.classList.remove('shock', 'cheer'); void el.offsetWidth;
+  if (pose) el.classList.add(pose);
+  clearTimeout(umT);
+  if (pose && ms) umT = setTimeout(() => el.classList.remove('shock', 'cheer'), ms);
+}
 function onFx(f) {
+  if (['burn', 'angry', 'gas', 'cat', 'fire', 'dark', 'change'].includes(f.k)) um('shock');
+  if (['serve', 'gasOn', 'fireOut', 'final'].includes(f.k)) um('cheer');
+  if (f.k === 'dayEnd') um(f.passed ? 'cheer' : 'shock', 4000);
   switch (f.k) {
     case 'join':
       sfx.join();
@@ -258,6 +269,8 @@ function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function render() {
   const ph = k.phase;
   if (ph !== lastPhase) {
+    $('um').classList.toggle('in-lobby', ph === 'lobby');
+    if (ph !== 'play') $('reader').classList.add('hidden');
     show('lobby', ph === 'lobby' && !document.getElementById('splash'));
     show('kitchen', ph !== 'lobby');
     show('intro', ph === 'intro');
@@ -361,16 +374,18 @@ function renderPot() {
       $('slots').innerHTML = o.dish.ing.map((_, i) =>
         k.pot[i] ? `<div class="slot full">${ING[k.pot[i]].e}</div>` : `<div class="slot">${o.ordered ? toAr(i + 1) : '؟'}</div>`).join('');
     } else $('slots').innerHTML = '';
-    $('stewFill').setAttribute('opacity', o ? String(Math.min(1, k.pot.length / o.dish.ing.length)) : '0');
+    $('stewFill').style.opacity = o ? String(Math.min(1, k.pot.length / o.dish.ing.length)) : '0';
   }
   const rd = o && k.player(o.reader);
   const rsig = rd ? rd.id + rd.name : '';
   if ($('reader').dataset.sig !== rsig) {
     $('reader').dataset.sig = rsig;
-    $('reader').innerHTML = rd ? `الوصفة عند <span style="background:${rd.color}">${esc(rd.name)}</span>` :
+    $('reader').innerHTML = rd ? `الوصفة عند<br><span style="background:${rd.color}">${esc(rd.name)}</span>` :
       (k.phase === 'play' ? 'بانتظار الضيف الجاي…' : '');
   }
   $('flames').classList.toggle('off', k.gasOff);
+  $('potWrap').classList.toggle('gas-off', k.gasOff);
+  $('reader').classList.toggle('hidden', k.phase !== 'play');
   $('smoke').classList.toggle('on', k.smokeT > 0);
   $('steam').classList.toggle('on', !k.gasOff && k.pot.length > 0 && k.smokeT <= 0);
   sizzleLevel(k.gasOff ? 0 : 0.02 + k.pot.length * 0.012);
