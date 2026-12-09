@@ -1,32 +1,63 @@
 ema-pytorch                              0.8.3
 f5-tts                                   1.2.0
 habibi-tts                               0.1.3
-torch                                    2.8.0
+torch                                    2.8.0+cpu
 torch-einops-utils                       0.2.10
-torchaudio                               2.11.0
-torchcodec                               1.0.0
+torchaudio                               2.8.0+cpu
 torchdiffeq                              0.2.5
 vocos                                    0.1.0
-Traceback (most recent call last):
-  File "/home/runner/work/Aboden-fun/Aboden-fun/voicelab/gen.py", line 12, in <module>
-    from f5_tts.model import DiT
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/f5_tts/model/__init__.py", line 1, in <module>
-    from f5_tts.model.backbones.dit import DiT
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/f5_tts/model/backbones/dit.py", line 19, in <module>
-    from f5_tts.model.modules import (
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/f5_tts/model/modules.py", line 19, in <module>
-    import torchaudio
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/__init__.py", line 7, in <module>
-    from . import _extension  # noqa  # usort: skip
-    ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/_extension/__init__.py", line 30, in <module>
-    _IS_TORCHAUDIO_EXT_AVAILABLE = _load_lib("_torchaudio")
-                                   ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/_extension/utils.py", line 56, in _load_lib
-    torch.ops.load_library(paths[0])
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/_ops.py", line 1478, in load_library
-    ctypes.CDLL(path)
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/ctypes/__init__.py", line 376, in __init__
-    self._handle = _dlopen(self._name, mode)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^
-OSError: libcudart.so.13: cannot open shared object file: No such file or directory
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/_backend/utils.py:213: UserWarning: In 2.9, this function's implementation will be changed to use torchaudio.load_with_torchcodec` under the hood. Some parameters like ``normalize``, ``format``, ``buffer_size``, and ``backend`` will be ignored. We recommend that you port your code to rely directly on TorchCodec's decoder instead: https://docs.pytorch.org/torchcodec/stable/generated/torchcodec.decoders.AudioDecoder.html#torchcodec.decoders.AudioDecoder.
+  warnings.warn(
+infer_process from habibi_tts
+
+vocab :  /home/runner/.cache/huggingface/hub/models--NAMAA-Space--NAMAA-Saudi-TTS-V2/snapshots/73d31485501445eb75ba3acabab9355806f21c35/vocab.txt
+token :  custom
+model :  /home/runner/.cache/huggingface/hub/models--NAMAA-Space--NAMAA-Saudi-TTS-V2/snapshots/73d31485501445eb75ba3acabab9355806f21c35/model_last.pt 
+
+Download Vocos from huggingface charactr/vocos-mel-24khz
+Converting audio...
+Using custom reference text...
+
+ref_text   هلا والله بالطبّاخين! تعالوا ادخلوا المطبخ، الضيوف على وصول. ليلة العيد! المطبخ بيولّع، ركّزوا معي. 
+gen_text 0 اليوم الرابع، العرس الكبير! الله يعينكم.
+
+
+Generating audio in 1 batches...
+ok day4_s100
+gen_text 0 جاكم ضيف مستعجل! خلّصوا طلبه بسرعة!
+
+
+Generating audio in 1 batches...
+ok vip_s100
+gen_text 0 طفت الكهرباء! تكلموا مع بعض!
+
+
+Generating audio in 1 batches...
+ok dark_s100
+gen_text 0 رجعت الكهرباء!
+
+
+Generating audio in 1 batches...
+ok light_s100
+gen_text 0 الضيف غيّر رايه! شوفوا وش يبي!
+
+
+Generating audio in 1 batches...
+ok change_s100
+gen_text 0 حريقة! طفّوها كلكم!
+
+
+Generating audio in 1 batches...
+ok fire_s100
+gen_text 0 الحمد لله، انطفت!
+
+
+Generating audio in 1 batches...
+ok fireOut_s100
+gen_text 0 وصفتي انوسخت! خمّنوا!
+
+
+Generating audio in 1 batches...
+ok smudge_s100
+generated 8
