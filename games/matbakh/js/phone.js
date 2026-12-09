@@ -1,6 +1,7 @@
 import { ING } from './game.js';
 import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
+import { phoneHome } from '../../shared/homebtn.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -39,6 +40,7 @@ export function startPhone() {
     setTimeout(() => fire.classList.remove('press'), 80);
   });
   keepAwake();
+  phoneHome(() => !!(view && view.phase !== 'lobby'), () => send({ t: 'home' }));
 }
 
 function send(m) { if (client) client.send(m); }

@@ -1,6 +1,7 @@
 import { Kitchen, ING, DISHES, DAYS } from './game.js';
 import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
+import { tvHome } from '../../shared/homebtn.js';
 import { unlock, ready as audioReady, sfx, music, sizzleLevel, load as loadAudio, say, onState } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -44,6 +45,7 @@ export async function startTv() {
   }, 2900);
 
   k = new Kitchen();
+  tvHome($('stage'), () => k.phase !== 'lobby', () => k.home());
   $('netStatus').textContent = 'جاري تجهيز الغرفة…';
   let err = null;
   for (let i = 0; i < 5 && !host; i++) {
@@ -69,6 +71,7 @@ export async function startTv() {
     if (!m) return;
     if (m.t === 'add') host.send(pid, { t: 'res', ing: m.ing, r: k.addIngredient(pid, m.ing) });
     else if (m.t === 'gas') k.gasTap(pid);
+    else if (m.t === 'home') k.home();
     else if (m.t === 'fire') k.fireTap(pid);
     else if (m.t === 'start' && k.phase === 'lobby') k.startGame();
     else if (m.t === 'next') k.next();
@@ -182,7 +185,7 @@ function onFx(f) {
     case 'dayEnd': music(null); f.passed ? sfx.fanfare() : sfx.fail();
       setTimeout(() => say(f.passed ? (k.result && k.result.stars === 3 ? 'win3' : 'win') : 'fail', { priority: 3 }), 1300); break;
     case 'final': sfx.fanfare(); setTimeout(() => say('final', { priority: 3 }), 900); break;
-    case 'lobby': music('lobby'); break;
+    case 'lobby': music('lobby'); $('kitchen').classList.remove('dark'); $('fireAlert').classList.add('hidden'); break;
   }
 }
 const hurried = new Set();

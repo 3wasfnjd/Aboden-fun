@@ -1,5 +1,6 @@
 import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
+import { phoneHome } from '../../shared/homebtn.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
 import { COATS, camel as drawCamel } from './camel.js';
 
@@ -16,6 +17,7 @@ let client = null, view = null, pending = 0, wake = null;
 
 export function startPhone() {
   keepAwake();
+  phoneHome(() => !!(view && view.phase !== 'lobby'), () => send({ t: 'home' }));
   $('phone').classList.remove('hidden');
   const qs = new URLSearchParams(location.search);
   $('inCode').value = (qs.get('room') || '').toUpperCase();

@@ -190,3 +190,5 @@ button{font-family:var(--font);border:0;cursor:pointer}
 .coat.sel{border-color:var(--gold-l);background:#c9a24b33}
 
 .j-code,.race-clock,.rr .pt,.pd .blk,.count,.p-big,.pe-place{font-family:var(--kufi);font-weight:400}
+
+.pr-top{padding-left:52px}

@@ -220,6 +220,14 @@ export class Derby {
     }
   }
 
+  home() {
+    if (this.phase === 'lobby') return;
+    this.phase = 'lobby';
+    this.runners = [];
+    this.players = this.players.filter(p => p.connected);
+    this.emit({ k: 'lobby' });
+  }
+
   viewFor(pid) {
     const p = this.player(pid), r = this.runner(pid);
     const v = {

@@ -295,3 +295,5 @@ button{font-family:var(--font);cursor:pointer;border:0}
 .home h1,.lobby-title h1,.intro-day,.r-title,.banner,.ga-title,.fa-title,.hud-day span,.ticket .dish b,.room-code,.hud-timer,.hud-score,.p-logo,.final-total b,.r-grid b,.rc-dish,.p-big{font-family:var(--display);font-weight:400}
 .lobby-title h1{font-size:130px}
 .banner{font-size:120px}
+
+.p-top{padding-left:52px}
