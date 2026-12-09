@@ -146,7 +146,7 @@ export function camel(g, x, y, s, gait, opts = {}) {
   g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-46, -104, 28, 4);
   rr(g, 14, -116, 30, 24, 4); g.fillStyle = '#fff'; g.fill();
   g.strokeStyle = color; g.lineWidth = 3; rr(g, 14, -116, 30, 24, 4); g.stroke();
-  if (opts.num) { g.fillStyle = '#1a1a1a'; g.font = '900 18px Cairo, Tahoma'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(opts.num, 29, -103); g.textBaseline = 'alphabetic'; }
+  if (opts.num) { g.fillStyle = '#1a1a1a'; g.font = '900 18px Alexandria, Tahoma'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(opts.num, 29, -103); g.textBaseline = 'alphabetic'; }
   // حبل الحزام
   g.strokeStyle = 'rgba(40,25,15,.7)'; g.lineWidth = 2.5;
   g.beginPath(); g.moveTo(-30, -130); g.lineTo(-30, -82); g.stroke();

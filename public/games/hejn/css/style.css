@@ -1,6 +1,6 @@
 :root{
   --maroon:#5b1a24; --maroon-d:#2a0c12; --maroon-l:#7d2a35; --gold:#c9a24b; --gold-l:#f3d27a; --sand:#f4ead7; --ink:#2a0c12;
-  --font:'Cairo',Tahoma,'Segoe UI',Arial,sans-serif; --kufi:'Reem Kufi','Cairo',Tahoma,sans-serif;
+  --font:'Alexandria','Segoe UI',Tahoma,Arial,sans-serif; --kufi:'Lalezar','Alexandria',Tahoma,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--maroon-d);color:var(--sand);font-family:var(--font);overflow:hidden}
@@ -188,3 +188,5 @@ button{font-family:var(--font);border:0;cursor:pointer}
 .coat{background:#0005;border:3px solid transparent;border-radius:14px;padding:4px 2px 6px;color:var(--sand);font-weight:900;font-size:15px}
 .coat canvas{width:100%;height:56px;display:block}
 .coat.sel{border-color:var(--gold-l);background:#c9a24b33}
+
+.j-code,.race-clock,.rr .pt,.pd .blk,.count,.p-big,.pe-place{font-family:var(--kufi);font-weight:400}

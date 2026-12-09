@@ -6,9 +6,8 @@
 <meta name="theme-color" content="#24130c">
 <meta name="robots" content="noindex">
 <title>قال الشايب</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="preload" href="art/bg_majlis.webp" as="image">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -17,7 +16,7 @@
 
 <section id="home" class="screen home">
   <div class="home-card">
-    <div class="emblem"><span>👴🏻</span></div>
+    <div class="emblem art"><img src="art/shayeb_idle.webp" alt=""></div>
     <h1>قال الشايب</h1>
     <p>نفّذ الأمر… بس إذا قال الشايب!</p>
     <button id="btnTv" class="big-btn gold">📺 هذا الجهاز هو التلفزيون</button>
@@ -28,87 +27,14 @@
 <section id="tv" class="screen tv hidden">
   <div id="stage">
     <!-- المجلس -->
-    <div class="majlis">
-      <div class="wall"></div>
-      <div class="arch a1"><div class="night"></div></div>
-      <div class="arch a2"><div class="night"></div></div>
-      <div class="lantern l1"><i></i></div>
-      <div class="lantern l2"><i></i></div>
-      <div class="sadu-band"></div>
-      <div class="floor"></div>
-      <div class="cushions"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="dallah">☕</div>
-    </div>
+    <div class="majlis"><img class="bg" src="art/bg_majlis.webp" alt=""><div class="bg-shade"></div></div>
 
     <!-- الشايب -->
     <div class="shayeb" id="shayeb">
-      <svg viewBox="0 0 520 720" class="sh-svg">
-        <defs>
-          <pattern id="shmagh" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="22" height="22" fill="#fbf7f0"/>
-            <rect width="11" height="11" fill="#c8202c"/>
-            <rect x="11" y="11" width="11" height="11" fill="#c8202c"/>
-            <rect x="0" y="9" width="22" height="2" fill="#e8a0a0" opacity=".5"/>
-          </pattern>
-          <linearGradient id="bisht" x1="0" x2="1">
-            <stop offset="0" stop-color="#3b2416"/><stop offset=".5" stop-color="#5a3a24"/><stop offset="1" stop-color="#3b2416"/>
-          </linearGradient>
-          <linearGradient id="thobe" x1="0" x2="1">
-            <stop offset="0" stop-color="#e9e4da"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#e2ddd2"/>
-          </linearGradient>
-          <radialGradient id="skin" cx=".45" cy=".4" r=".7">
-            <stop offset="0" stop-color="#f1c9a0"/><stop offset="1" stop-color="#cf9b6e"/>
-          </radialGradient>
-        </defs>
-        <g class="sh-all">
-          <ellipse cx="260" cy="700" rx="170" ry="18" fill="rgba(0,0,0,.35)"/>
-          <!-- الثوب -->
-          <path d="M175 330 Q160 520 150 690 L370 690 Q360 520 345 330 Z" fill="url(#thobe)"/>
-          <!-- البشت -->
-          <path d="M150 330 Q120 520 110 695 L205 695 Q215 500 230 350 Z" fill="url(#bisht)"/>
-          <path d="M370 330 Q400 520 410 695 L315 695 Q305 500 290 350 Z" fill="url(#bisht)"/>
-          <path d="M230 350 Q215 500 205 695" stroke="#d9b45a" stroke-width="7" fill="none"/>
-          <path d="M290 350 Q305 500 315 695" stroke="#d9b45a" stroke-width="7" fill="none"/>
-          <!-- الذراع اليسرى (مرتاحة على العصا الثانية) -->
-          <g class="sh-armL">
-            <path d="M160 340 Q120 420 140 500" stroke="url(#bisht)" stroke-width="54" stroke-linecap="round" fill="none"/>
-            <circle cx="142" cy="510" r="22" fill="url(#skin)"/>
-          </g>
-          <!-- الراس -->
-          <g class="sh-head">
-            <path d="M175 220 Q150 330 165 360 L355 360 Q370 330 345 220 Z" fill="url(#shmagh)"/>
-            <ellipse cx="260" cy="215" rx="72" ry="84" fill="url(#skin)"/>
-            <!-- اللحية -->
-            <path d="M190 225 Q195 330 260 345 Q325 330 330 225 Q318 290 260 292 Q202 290 190 225 Z" fill="#f4f1ea"/>
-            <path d="M222 262 Q260 248 298 262 Q280 275 260 270 Q240 275 222 262 Z" fill="#ece8de"/>
-            <!-- الوجه -->
-            <path d="M216 186 Q232 176 248 186" stroke="#f4f1ea" stroke-width="9" stroke-linecap="round" fill="none"/>
-            <path d="M272 186 Q288 176 304 186" stroke="#f4f1ea" stroke-width="9" stroke-linecap="round" fill="none"/>
-            <g class="sh-eyes">
-              <ellipse cx="234" cy="206" rx="7" ry="8" fill="#2a1a10"/>
-              <ellipse cx="288" cy="206" rx="7" ry="8" fill="#2a1a10"/>
-              <circle cx="236" cy="203" r="2.2" fill="#fff"/><circle cx="290" cy="203" r="2.2" fill="#fff"/>
-            </g>
-            <path d="M260 210 Q252 236 262 242" stroke="#b07a52" stroke-width="5" fill="none" stroke-linecap="round"/>
-            <path class="sh-mouth" d="M240 270 Q260 282 280 270" stroke="#7a3a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
-            <ellipse cx="214" cy="236" rx="12" ry="7" fill="#e89a8a" opacity=".45"/>
-            <ellipse cx="306" cy="236" rx="12" ry="7" fill="#e89a8a" opacity=".45"/>
-            <!-- الشماغ فوق الراس -->
-            <path d="M178 215 Q170 120 260 110 Q350 120 342 215 Q330 160 260 150 Q190 160 178 215 Z" fill="url(#shmagh)"/>
-            <path d="M178 215 Q170 120 260 110 Q350 120 342 215" stroke="#a5161f" stroke-width="3" fill="none"/>
-            <!-- العقال -->
-            <ellipse cx="260" cy="132" rx="82" ry="20" fill="none" stroke="#141414" stroke-width="11"/>
-            <ellipse cx="260" cy="120" rx="76" ry="17" fill="none" stroke="#1f1f1f" stroke-width="9"/>
-          </g>
-          <!-- الذراع اليمنى مع العصا (تأشّر) -->
-          <g class="sh-armR" id="armR">
-            <path d="M355 345 Q410 400 400 470" stroke="url(#bisht)" stroke-width="54" stroke-linecap="round" fill="none"/>
-            <line x1="398" y1="480" x2="408" y2="700" stroke="#6b3e1e" stroke-width="12" stroke-linecap="round" class="stick"/>
-            <path d="M398 480 Q392 455 412 450" stroke="#6b3e1e" stroke-width="12" fill="none" stroke-linecap="round"/>
-            <circle cx="400" cy="480" r="22" fill="url(#skin)"/>
-          </g>
-        </g>
-      </svg>
+      <div class="sh-glow"></div>
+      <img class="pose p-idle" src="art/shayeb_idle.webp" alt="">
+      <img class="pose p-point" src="art/shayeb_point.webp" alt="">
+      <img class="pose p-laugh" src="art/shayeb_laugh.webp" alt="">
     </div>
 
     <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
@@ -176,7 +102,7 @@
 
 <section id="phone" class="screen phone hidden">
   <div id="pJoin" class="p-view p-join">
-    <div class="emblem small"><span>👴🏻</span></div>
+    <div class="emblem small art"><img src="art/shayeb_idle.webp" alt=""></div>
     <div class="p-title">قال الشايب</div>
     <label>رمز المجلس (من التلفزيون)</label>
     <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
