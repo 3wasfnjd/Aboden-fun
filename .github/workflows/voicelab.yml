@@ -1,0 +1,38 @@
+name: Voice lab
+on:
+  push:
+    branches: [voice-lab]
+    paths: ['voicelab/lines.json', 'voicelab/gen.py', '.github/workflows/voicelab.yml']
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet habibi-tts huggingface_hub soundfile
+          pip show f5-tts habibi-tts | grep -E "Name|Version" || true
+      - name: Generate
+        run: python voicelab/gen.py 2>&1 | grep -v "it/s\]" | tail -80
+      - name: Encode and commit
+        run: |
+          cd voicelab/out
+          for f in *.wav; do
+            ffmpeg -v error -y -i "$f" -af "highpass=f=80,loudnorm=I=-14:TP=-1.5" -map_metadata -1 -fflags +bitexact -flags:a +bitexact -ar 44100 -b:a 128k "${f%.wav}.mp3"
+          done
+          rm -f *.wav
+          ls -la
+          cd ../..
+          git config user.name "3wasfnjd"
+          git config user.email "3wasfnjd@users.noreply.github.com"
+          git add voicelab/out
+          git commit -m "Voice lab samples" || exit 0
+          git push
