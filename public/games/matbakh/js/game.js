@@ -429,6 +429,15 @@ export class Kitchen {
     }
   }
 
+  home() {
+    if (this.phase === 'lobby') return;
+    this.phase = 'lobby';
+    this.resetDay();
+    this.players = this.players.filter(p => p.connected);
+    this.players.forEach(p => { p.ings = []; p.adds = 0; p.wrongs = 0; });
+    this.emit({ k: 'lobby' });
+  }
+
   // ---------- العرض ----------
   viewFor(pid) {
     const p = this.player(pid);

@@ -37,7 +37,7 @@ export function startSensors() {
 }
 
 // الكاشف: كل أمر له شرط. trapOrMotion = يبلّغ done أول ما يتحقق الشرط
-export function arm(cmdId, onDone, onFail) {
+export function arm(cmdId, onDone, onFail, wrongId) {
   const t0 = performance.now();
   const grace = () => performance.now() - t0 > 350;
   const st = { e: 0, hold: 0, armed: false, rot: 0, fall: 0, move: 0, fired: false, holdT: 0 };
@@ -48,6 +48,9 @@ export function arm(cmdId, onDone, onFail) {
     tiltR: () => sensor.gamma !== null && sensor.gamma > 40 && Math.abs(sensor.beta || 0) < 130,
     tiltL: () => sensor.gamma !== null && sensor.gamma < -40 && Math.abs(sensor.beta || 0) < 130,
   }[cmdId];
+  const wrongCond = wrongId === 'tiltR' ? () => sensor.gamma !== null && sensor.gamma > 40 && Math.abs(sensor.beta || 0) < 130
+    : wrongId === 'tiltL' ? () => sensor.gamma !== null && sensor.gamma < -40 && Math.abs(sensor.beta || 0) < 130 : null;
+  let wrongT = 0;
   const needHold = cmdId === 'upright' ? 0.3 : 0.22;
   let lastO = performance.now();
   det = {
@@ -66,6 +69,7 @@ export function arm(cmdId, onDone, onFail) {
     orient() {
       if (st.fired || !holdCond) return;
       const now = performance.now(), dt = Math.min(0.2, (now - lastO) / 1000); lastO = now;
+      if (wrongCond && grace()) { if (wrongCond()) { wrongT += dt; if (wrongT > 0.22) return fire(onFail); } else wrongT = 0; }
       const c = holdCond();
       if (!c) { st.armed = true; st.holdT = 0; return; }
       if (!st.armed || !grace()) return;

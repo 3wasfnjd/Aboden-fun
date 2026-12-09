@@ -1,5 +1,6 @@
 import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
+import { phoneHome } from '../../shared/homebtn.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
 import { sensor, askPermission, startSensors, arm, disarm } from './motion.js';
 
@@ -17,6 +18,7 @@ let client = null, view = null, curSeq = -1, responded = false, taps = 0, sensor
 
 export function startPhone() {
   keepAwake();
+  phoneHome(() => !!(view && view.phase !== 'lobby'), () => send({ t: 'home' }));
   $('phone').classList.remove('hidden');
   const qs = new URLSearchParams(location.search);
   $('inCode').value = (qs.get('room') || '').toUpperCase();
@@ -99,10 +101,30 @@ function setupCommand(c) {
   const area = $('ppArea');
   area.innerHTML = '';
   disarm();
-  if (c.kind === 'motion') {
+  if (c.stroop) {
+    $('ppIcon').innerHTML = `<span class="stroop" style="color:${c.stroop.ink}">${c.stroop.word}</span>`;
+  }
+  if (c.choices) {
+    area.innerHTML = '<div class="colors">' + c.choices.map(ch =>
+      `<button data-c="${ch.id}" style="background:${ch.bg}">${ch.label ? `<span>${ch.label}</span>` : ''}</button>`).join('') + '</div>';
+    area.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const ok = c.avoid ? b.dataset.c !== c.avoid : b.dataset.c === c.target;
+      respond(ok ? 'done' : 'fail');
+    }));
+  } else if (c.count) {
+    area.innerHTML = '<div class="tap-pad" id="tapPad"><b id="tapN">٠</b>اضغط</div><button class="done-btn" id="countDone">تم ✔</button>';
+    $('tapPad').addEventListener('pointerdown', e => { e.preventDefault(); if (responded) return; taps++; sfx.click(); buzz(10); $('tapN').textContent = taps; });
+    $('countDone').onclick = () => respond(taps === c.count ? 'done' : 'fail');
+  } else if (c.kind === 'motion') {
     area.innerHTML = `<div class="hint">نفّذ الحركة بالجوال! 📱</div>` +
       (sensor.seen ? '' : '<button class="done-btn" id="doneBtn">نفّذت ✋</button>');
-    if (sensor.seen) arm(c.id, () => respond('done'), () => respond('fail'));
+    const wrong = c.detect ? (c.detect === 'tiltL' ? 'tiltR' : 'tiltL') : null;
+    if (sensor.seen) arm(c.detect || c.id, () => respond('done'), () => respond('fail'), wrong);
+    if (!sensor.seen && c.detect) {
+      area.innerHTML = '<div class="hint">وين ميّلت؟</div><div class="colors two"><button data-d="tiltR" style="background:#3b2416">👉</button><button data-d="tiltL" style="background:#3b2416">👈</button></div>';
+      area.querySelectorAll('button').forEach(b => b.onclick = () => respond(b.dataset.d === c.detect ? 'done' : 'fail'));
+    }
     const d = $('doneBtn'); if (d) d.onclick = () => respond('done');
   } else if (c.kind === 'still') {
     area.innerHTML = `<div class="hint" id="freezeZone" style="font-size:30px;flex:1;display:flex;flex-direction:column;justify-content:center">🗿 ولا حركة!<br><small style="opacity:.7">لا تلمس الشاشة ولا تحرّك الجوال</small></div>`;
@@ -141,7 +163,8 @@ function render(prev) {
     $('ppAlive').textContent = `باقي ${v.alive} · الجولة ${v.round}`;
     if (v.me && !v.me.alive && !(v.phase === 'judge' && v.result === 'out')) {
       disarm();
-      showState('bad', '<div class="big">😅</div>طلعت من اللعبة<br><small style="font-size:22px;opacity:.85">تابع الباقين على التلفزيون</small>');
+      if (v.me.late) showState('', '<div class="big">👋</div>دخلت والقيم شغّال<br><small style="font-size:22px;opacity:.85">بتلعب معهم في القيم الجاي — تابع التلفزيون</small>');
+      else showState('bad', '<div class="big">😅</div>طلعت من اللعبة<br><small style="font-size:22px;opacity:.85">تابع الباقين على التلفزيون</small>');
       return;
     }
     if (v.phase === 'command' && v.cmd && v.cmd.seq !== curSeq) { setupCommand(v.cmd); sfx.gong(); buzz(30); }

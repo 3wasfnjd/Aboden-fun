@@ -88,3 +88,18 @@ assert.equal(g.phase, 'final');
 assert.ok(g.round >= 5 && g.round < 80, 'rounds ' + g.round);
 assert.equal(st[0].id, g.players.find(p => p.alive) ? g.players.find(p => p.alive).id : st[0].id);
 console.log('✓ قال الشايب: المنطق سليم');
+
+// تحديات التمويه
+import { buildTricky, PALETTE } from '../../public/games/shayeb/js/shayeb.js';
+{
+  const r = seeded(77);
+  for (let i = 0; i < 200; i++) {
+    const s = buildTricky('stroopInk', r); assert.notEqual(PALETTE[s.target].hex, undefined); assert.equal(s.stroop.ink, PALETTE[s.target].hex);
+    const w = buildTricky('stroopWord', r); assert.equal(w.stroop.word, PALETTE[w.target].n); assert.notEqual(w.stroop.ink, PALETTE[w.target].hex);
+    const l = buildTricky('labels', r); const hit = l.choices.find(c => c.id === l.target); assert.ok(hit && hit.label === PALETTE[l.target].n);
+    assert.ok(l.choices.every(c => c.bg !== PALETTE[c.id].hex), 'labels must mismatch background');
+    const m = buildTricky('math', r); assert.ok(m.choices.some(c => c.id === m.target)); assert.equal(m.choices.length, 4);
+    const c = buildTricky('count', r); assert.ok(c.count >= 2 && c.count <= 5 && [...c.icon].length >= c.count);
+  }
+  console.log('✓ تحديات التمويه');
+}

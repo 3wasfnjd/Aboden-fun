@@ -15,7 +15,62 @@ export const COMMANDS = [
   { id: 'blue',    n: 'اضغطوا الأزرق!',            icon: '🔵', kind: 'screen', color: 'blue' },
   { id: 'yellow',  n: 'اضغطوا الأصفر!',            icon: '🟡', kind: 'screen', color: 'yellow' },
   { id: 'freeze',  n: 'تجمّدوا! لا أحد يتحرك',     icon: '🗿', kind: 'still' },
+  // تحديات تمويه (تفتح من الجولة ٣)
+  { id: 'stroopInk',  kind: 'screen', tricky: true },
+  { id: 'stroopWord', kind: 'screen', tricky: true },
+  { id: 'labels',     kind: 'screen', tricky: true },
+  { id: 'except',     kind: 'screen', tricky: true },
+  { id: 'count',      kind: 'screen', tricky: true },
+  { id: 'math',       kind: 'screen', tricky: true },
+  { id: 'opposite',   kind: 'motion', tricky: true },
 ];
+
+export const PALETTE = {
+  red: { n: 'أحمر', hex: '#e63946' }, green: { n: 'أخضر', hex: '#2a9d8f' },
+  blue: { n: 'أزرق', hex: '#4361ee' }, yellow: { n: 'أصفر', hex: '#f4b400' },
+};
+const CKEYS = Object.keys(PALETTE);
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const COUNT_ICONS = ['🐪', '☕', '🌴', '🦅', '🏺'];
+
+// يجهّز تفاصيل التحديات المتغيّرة
+export function buildTricky(id, rng) {
+  const pick = a => a[Math.floor(rng() * a.length)];
+  const others = k => CKEYS.filter(x => x !== k);
+  const plainChoices = () => shuffle(CKEYS, rng).map(k => ({ id: k, bg: PALETTE[k].hex }));
+  if (id === 'stroopInk' || id === 'stroopWord') {
+    const word = pick(CKEYS), ink = pick(others(word));
+    const target = id === 'stroopInk' ? ink : word;
+    return { n: id === 'stroopInk' ? 'اضغطوا لون الكتابة!' : 'اضغطوا الكلمة المكتوبة!', icon: '🎨',
+      stroop: { word: PALETTE[word].n, ink: PALETTE[ink].hex }, choices: plainChoices(), target };
+  }
+  if (id === 'labels') {
+    const order = shuffle(CKEYS, rng);
+    const shift = 1 + Math.floor(rng() * 3);   // إزاحة دائرية = ولا زر اسمه نفس لونه
+    const labels = order.map((_, j) => order[(j + shift) % order.length]);
+    const choices = order.map((k, j) => ({ id: labels[j], bg: PALETTE[k].hex, label: PALETTE[labels[j]].n }));
+    const target = pick(CKEYS);
+    return { n: `اضغطوا الزر المكتوب عليه «${PALETTE[target].n}»!`, icon: '🔤', choices, target };
+  }
+  if (id === 'except') {
+    const avoid = pick(CKEYS);
+    return { n: `اضغطوا أي لون… إلا ${PALETTE[avoid].n}!`, icon: '🚫', choices: plainChoices(), avoid };
+  }
+  if (id === 'count') {
+    const count = 2 + Math.floor(rng() * 4), ic = pick(COUNT_ICONS);
+    return { n: `اضغطوا بعدد ${ic === '🐪' ? 'الهجن' : 'الصور'} وبعدين «تم»`, icon: ic.repeat(count), count };
+  }
+  if (id === 'math') {
+    const a = 1 + Math.floor(rng() * 6), b = 1 + Math.floor(rng() * 5), ans = a + b;
+    const opts = shuffle([...new Set([ans, ans + 1, ans - 1, ans + 2])].slice(0, 4), rng);
+    return { n: `كم ${AR(a)} + ${AR(b)}؟`, icon: '🧮', choices: opts.map(o => ({ id: String(o), bg: '#3b2416', label: AR(o) })), target: String(ans) };
+  }
+  if (id === 'opposite') {
+    const right = rng() < 0.5;
+    return { n: `بالعكس! ميّلوا ${right ? 'يمين' : 'يسار'}`, icon: right ? '👉🔁' : '👈🔁', detect: right ? 'tiltL' : 'tiltR' };
+  }
+  return {};
+}
 export const COLORS = ['#e63946', '#f4b400', '#2a9d8f', '#4361ee', '#f77f00', '#9b5de5', '#06d6a0', '#ff70a6'];
 export const MAX_PLAYERS = 8;
 
@@ -49,7 +104,7 @@ export class Game {
       }
       const used = new Set(this.players.map(q => q.color));
       p = { id, name, color: COLORS.find(c => !used.has(c)) || COLORS[0], connected: true,
-        alive: this.phase === 'lobby', score: 0, rounds: 0, sensors: true };
+        alive: this.phase === 'lobby', score: 0, rounds: 0, sensors: true, late: this.phase !== 'lobby' };
       this.players.push(p);
     }
     this.emit({ k: 'join', pid: id });
@@ -67,7 +122,7 @@ export class Game {
   startGame() {
     if (!this.connected().length) return false;
     this.players = this.players.filter(p => p.connected);
-    this.players.forEach(p => { p.alive = true; p.score = 0; p.rounds = 0; });
+    this.players.forEach(p => { p.alive = true; p.score = 0; p.rounds = 0; p.late = false; });
     this.round = 0;
     this.outOrder = [];
     this.lastCmd = null;
@@ -81,19 +136,23 @@ export class Game {
 
   nextCommand() {
     this.round++;
-    const pool = COMMANDS.filter(c => c.id !== this.lastCmd);
+    const pool = COMMANDS.filter(c => c.id !== this.lastCmd && (!c.tricky || this.round >= 3));
     let c = this.pick(pool);
     // الألوان كثيرة: نقلل احتمالها
     if (c.color && this.rng() < 0.5) c = this.pick(pool.filter(x => !x.color));
+    // التمويه يزيد مع الجولات
+    if (this.round >= 3 && !c.tricky && this.rng() < Math.min(0.45, 0.15 + this.round * 0.02)) c = this.pick(pool.filter(x => x.tricky));
     let forcedTrap = null;
     if (this._force && this._force.length) { const f = this._force.shift(); c = COMMANDS.find(x => x.id === f.id); forcedTrap = !!f.trap; }
     this.lastCmd = c.id;
     const trapChance = this.round <= 2 ? 0 : Math.min(0.38, 0.18 + this.round * 0.012);
     const trap = forcedTrap !== null ? forcedTrap : c.kind !== 'still' && this.rng() < trapChance;
     const win = this.windowFor(this.round);
-    const T = trap ? Math.max(1.8, win * 0.8) : c.kind === 'still' ? win + 0.8 : win;
+    const extra = c.tricky ? buildTricky(c.id, this.rng) : {};
+    const brain = c.tricky ? (c.id === 'count' || c.id === 'math' ? 1.6 : 0.9) : 0;
+    const T = trap ? Math.max(1.8, win * 0.8) : c.kind === 'still' ? win + 0.8 : win + brain;
     this.cmd = { id: c.id, n: c.n, icon: c.icon, kind: c.kind, color: c.color || null, trap, said: !trap,
-      seq: this.round, T, left: T, resp: {}, order: [], colorsOrder: shuffle(['red', 'green', 'blue', 'yellow'], this.rng) };
+      seq: this.round, T, left: T, resp: {}, order: [], colorsOrder: shuffle(['red', 'green', 'blue', 'yellow'], this.rng), ...extra };
     this.phase = 'command';
     this.emit({ k: 'command', trap });
   }
@@ -181,13 +240,24 @@ export class Game {
     }
   }
 
+  // زر الرئيسية: نرجع الكل للصالة
+  home() {
+    if (this.phase === 'lobby') return;
+    this.phase = 'lobby';
+    this.cmd = null;
+    this.players = this.players.filter(p => p.connected);
+    this.players.forEach(p => { p.alive = true; p.late = false; });
+    this.emit({ k: 'lobby' });
+  }
+
   viewFor(pid) {
     const p = this.player(pid), c = this.cmd;
-    const v = { phase: this.phase, me: p ? { name: p.name, color: p.color, score: p.score, alive: p.alive } : null,
+    const v = { phase: this.phase, me: p ? { name: p.name, color: p.color, score: p.score, alive: p.alive, late: !!p.late } : null,
       alive: this.alive().length, total: this.players.length, round: this.round };
     if (c && (this.phase === 'command' || this.phase === 'judge')) {
       v.cmd = { seq: c.seq, id: c.id, n: c.n, icon: c.icon, kind: c.kind, color: c.color, said: c.said, colors: c.colorsOrder,
-        resp: c.resp[pid] || null };
+        resp: c.resp[pid] || null, stroop: c.stroop || null, choices: c.choices || null, target: c.target || null,
+        avoid: c.avoid || null, count: c.count || null, detect: c.detect || null };
     }
     if (this.phase === 'judge' && this.last) v.result = this.last.passed.includes(pid) ? 'pass' : this.last.failed.includes(pid) ? (this.last.saved ? 'saved' : 'out') : null;
     if (this.phase === 'final') v.rank = this.standings().findIndex(q => q.id === pid) + 1;

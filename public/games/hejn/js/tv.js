@@ -1,6 +1,7 @@
 import { Derby, RACES } from './race.js';
 import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
+import { tvHome } from '../../shared/homebtn.js';
 import * as S from './scene.js';
 import { camel as drawCamel, coatById } from './camel.js';
 import { unlock, ready as audioReady, sfx, music, loop, load as loadAudio, onState } from './audio.js';
@@ -31,6 +32,7 @@ export async function startTv() {
   setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 1000); }, 2900);
 
   d = new Derby();
+  tvHome($('stage'), () => d.phase !== 'lobby', () => d.home());
   $('netStatus').textContent = 'جاري تجهيز الميدان…';
   let err = null;
   for (let i = 0; i < 5 && !host; i++) {
@@ -51,6 +53,7 @@ export async function startTv() {
       if (!m) return;
       if (m.t === 'tap') d.tap(pid, m.n);
       else if (m.t === 'grab') d.grab(pid);
+      else if (m.t === 'home') d.home();
       else if (m.t === 'coat') d.setCoat(pid, m.coat);
       else if (m.t === 'start' && d.phase === 'lobby') d.startGame();
       else if (m.t === 'next' && d.phase === 'final') d.next();
@@ -127,7 +130,7 @@ function onFx(f) {
       break;
     case 'result': music(null); loop('gallop', 0); loop('crowd', 0.15); renderResult(); break;
     case 'final': sfx.podium(); S.party(320); renderFinal(); music('lobby'); break;
-    case 'lobby': music('lobby'); break;
+    case 'lobby': music('lobby'); loop('gallop', 0); $('caption').classList.add('hidden'); $('signal').classList.add('hidden'); break;
   }
 }
 

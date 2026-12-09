@@ -1,6 +1,7 @@
 import { Game } from './shayeb.js';
 import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
+import { tvHome } from '../../shared/homebtn.js';
 import { unlock, ready as audioReady, sfx, music, musicRate, loop, load as loadAudio, onState } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -25,6 +26,7 @@ export async function startTv() {
   setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 1000); }, 2900);
 
   g = new Game();
+  tvHome($('stage'), () => g.phase !== 'lobby', () => g.home(), 'top');
   $('netStatus').textContent = 'جاري تجهيز المجلس…';
   let err = null;
   for (let i = 0; i < 5 && !host; i++) {
@@ -45,6 +47,7 @@ export async function startTv() {
       if (!m) return;
       if (m.t === 'done' || m.t === 'fail') g.report(pid, m.seq, m.t);
       else if (m.t === 'sensors') g.setSensors(pid, m.ok);
+      else if (m.t === 'home') g.home();
       else if (m.t === 'start' && g.phase === 'lobby') g.startGame();
       else if (m.t === 'next' && g.phase === 'final') g.next();
     });
@@ -117,7 +120,7 @@ function onFx(f) {
       $('verdict').classList.add('hidden');
       const b = $('bubble'); b.classList.remove('hidden', 'pop'); void b.offsetWidth; b.classList.add('pop');
       $('said').classList.toggle('no', !c.said);
-      $('cmdIcon').textContent = c.icon;
+      $('cmdIcon').innerHTML = c.stroop ? `<span class="stroop" style="color:${c.stroop.ink}">${c.stroop.word}</span>` : c.icon;
       $('cmdText').textContent = c.n;
       lastTick = -1;
       break;
