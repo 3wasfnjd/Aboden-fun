@@ -163,7 +163,7 @@ function track(n, gates = true) {
     ctx.fillStyle = '#5b1a24'; ctx.fillRect(sx - 4, 560, 8, 60);
     ctx.fillStyle = '#5b1a24'; roundRect(sx - 58, 520, 116, 44, 8); ctx.fill();
     ctx.strokeStyle = '#c9a24b'; ctx.lineWidth = 3; roundRect(sx - 58, 520, 116, 44, 8); ctx.stroke();
-    ctx.fillStyle = '#f6e7c1'; ctx.font = '900 26px Cairo, Tahoma'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#f6e7c1'; ctx.font = '900 26px Alexandria, Tahoma'; ctx.textAlign = 'center';
     ctx.fillText(((5 - k) * 400) + ' م', sx, 551);
   }
   if (gates) { gate(screenX(worldX(0)) - 30, false); gate(screenX(worldX(1)), true); }
@@ -186,7 +186,7 @@ function gate(x, finish) {
   const bw = finish ? 300 : 220;
   ctx.fillStyle = '#5b1a24'; roundRect(x - bw / 2, 330, bw, 70, 12); ctx.fill();
   ctx.strokeStyle = '#c9a24b'; ctx.lineWidth = 5; roundRect(x - bw / 2, 330, bw, 70, 12); ctx.stroke();
-  ctx.fillStyle = '#f3d27a'; ctx.font = '900 40px Cairo, Tahoma'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#f3d27a'; ctx.font = '900 40px Alexandria, Tahoma'; ctx.textAlign = 'center';
   ctx.fillText(finish ? 'خط النهاية' : 'البداية', x, 380);
   if (finish) for (let i = 0; i < 2; i++) {
     const fx = x + (i ? 1 : -1) * (bw / 2 + 10);
@@ -242,14 +242,14 @@ export function draw(dt, runners, n, extra = {}) {
     const feet = camel(ctx, sx, L.y, L.scale, r.gait, { coat: r.coat, color: r.color, num: r.num, tilt, whip: r.v > 0.03, time });
     if (r.v > 0.005) { kick(feet[0], feet[1], r.v, L.scale); kick(feet[2], feet[3], r.v, L.scale); }
     // اسم اللاعب (ورا الهجين)
-    ctx.font = `900 ${Math.round(24 * L.scale + 4)}px Cairo, Tahoma`; ctx.textAlign = 'center';
+    ctx.font = `900 ${Math.round(24 * L.scale + 4)}px Alexandria, Tahoma`; ctx.textAlign = 'center';
     const tw = ctx.measureText(r.name).width + 28, th = 26 * L.scale + 16;
     const lx = sx - 96 * L.scale - tw / 2 - 8, ly = L.y - 118 * L.scale;
     ctx.fillStyle = 'rgba(30,10,14,.85)'; roundRect(lx - tw / 2, ly - th / 2, tw, th, 10); ctx.fill();
     ctx.fillStyle = r.color; ctx.fillRect(lx + tw / 2 - 6, ly - th / 2, 6, th);
     ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(r.name, lx - 3, ly + 1); ctx.textBaseline = 'alphabetic';
     if (r.place && r.fin) {
-      ctx.font = `900 ${Math.round(40 * L.scale)}px Cairo, Tahoma`;
+      ctx.font = `900 ${Math.round(40 * L.scale)}px Alexandria, Tahoma`;
       ctx.fillText(['🥇', '🥈', '🥉'][r.place - 1] || ('#' + r.place), sx + 40, L.y - 215 * L.scale);
     }
   }
@@ -258,7 +258,7 @@ export function draw(dt, runners, n, extra = {}) {
     const sx = screenX(worldX(r.x));
     if (sx >= -60) continue;
     const L = laneY(r.lane, n);
-    ctx.font = '900 26px Cairo, Tahoma'; ctx.textAlign = 'left';
+    ctx.font = '900 26px Alexandria, Tahoma'; ctx.textAlign = 'left';
     const tw = ctx.measureText(r.name).width + 70;
     ctx.fillStyle = 'rgba(30,10,14,.9)'; roundRect(14, L.y - 70, tw, 44, 22); ctx.fill();
     ctx.fillStyle = r.color; ctx.beginPath(); ctx.arc(38, L.y - 48, 12, 0, 7); ctx.fill();
@@ -277,7 +277,7 @@ export function draw(dt, runners, n, extra = {}) {
     const f = fxText[i]; f.life -= dt; f.y -= 50 * dt;
     if (f.life <= 0) { fxText.splice(i, 1); continue; }
     ctx.globalAlpha = Math.min(1, f.life * 2);
-    ctx.font = '900 44px Cairo, Tahoma'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#2a0c12';
+    ctx.font = '900 44px Alexandria, Tahoma'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#2a0c12';
     ctx.strokeText(f.text, f.x - camX, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x - camX, f.y);
     ctx.globalAlpha = 1;
   }

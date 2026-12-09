@@ -1,7 +1,7 @@
 :root{
   --night:#1a1020; --deep:#2a1630; --wall:#3b2233; --terra:#c8553d; --saffron:#f4b942;
   --cream:#fff4df; --palm:#3f8f6b; --ink:#2b1a12; --paper:#fff8ea;
-  --font:'Cairo',Tahoma,'Segoe UI',Arial,sans-serif;
+  --font:'Alexandria','Segoe UI',Tahoma,Arial,sans-serif;--display:'Lalezar','Alexandria',Tahoma,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--night);color:var(--cream);font-family:var(--font);overflow:hidden}
@@ -290,3 +290,8 @@ button{font-family:var(--font);cursor:pointer;border:0}
 .fb-left{margin-top:16px;font-size:20px;font-weight:800;opacity:.9;text-align:center;padding:0 20px}
 .rc-list span.hid{background:#0000002a;color:transparent;text-shadow:0 0 10px #0008}
 .rc-badge{display:inline-block;background:#c8553d;color:#fff;border-radius:10px;padding:2px 10px;font-size:15px;font-weight:900;margin-inline-start:6px}
+
+/* خط العناوين */
+.home h1,.lobby-title h1,.intro-day,.r-title,.banner,.ga-title,.fa-title,.hud-day span,.ticket .dish b,.room-code,.hud-timer,.hud-score,.p-logo,.final-total b,.r-grid b,.rc-dish,.p-big{font-family:var(--display);font-weight:400}
+.lobby-title h1{font-size:130px}
+.banner{font-size:120px}
