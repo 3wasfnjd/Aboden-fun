@@ -52,7 +52,7 @@ function leg(g, x, y, ph, front, c, far) {
  * g: سياق الرسم، x,y: نقطة الأرض، s: الحجم، gait: طور المشي
  * opts: { coat, color (لون اللاعب), num, tilt, whip, time }
  */
-export function camel(g, x, y, s, gait, opts = {}) {
+function camelVector(g, x, y, s, gait, opts = {}) {
   const c = coatById(opts.coat);
   const color = opts.color || '#c9a24b';
   const time = opts.time || 0;
@@ -168,4 +168,90 @@ export function camel(g, x, y, s, gait, opts = {}) {
 
   g.restore();
   return [x + (f1.fx) * s, y + f1.fy * s, x + f2.fx * s, y + f2.fy * s];
+}
+
+
+// ---------------- الهجين المرسوم (صور حقيقية بإطارات ركض) ----------------
+const N = 6;
+const FW = 290, FH = 210, GROUND = 198, CX = 136;   // أبعاد الإطار ونقطة الأرض والمنتصف
+const K = 0.78;                                       // حجم الصورة مقارنة بوحدات الرسم القديمة
+const RUMP = [44, 39, 37, 46, 50, 50];                // ارتفاع الكفل بكل إطار (لمكان الهجّان)
+const frames = [];
+const tinted = new Map();
+let loaded = 0;
+const readyFns = [];
+export const onCamelReady = fn => { if (loaded === N) fn(); else readyFns.push(fn); };
+for (let i = 0; i < N; i++) {
+  const im = new Image();
+  im.onload = () => { if (++loaded === N) readyFns.splice(0).forEach(f => { try { f(); } catch (e) { /* */ } }); };
+  im.src = new URL('../art/camel/f' + i + '.webp', import.meta.url).href;
+  frames.push(im);
+}
+
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+// تلوين بخريطة تدرّج: الإضاءة الأصلية -> ألوان الوبر
+function tint(coat) {
+  if (tinted.has(coat.id)) return tinted.get(coat.id);
+  const stops = [[0, [14, 9, 7]], [0.42, hex(coat.dark)], [0.72, hex(coat.base)], [1, hex(coat.light)]];
+  const out = frames.map(im => {
+    const c = document.createElement('canvas'); c.width = FW; c.height = FH;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    if (coat.id === 'wadha') return c;
+    const d = x.getImageData(0, 0, FW, FH), p = d.data;
+    for (let k = 0; k < p.length; k += 4) {
+      if (!p[k + 3]) continue;
+      let L = (0.3 * p[k] + 0.59 * p[k + 1] + 0.11 * p[k + 2]) / 235;
+      L = Math.min(1, Math.max(0, L));
+      let j = 1; while (j < stops.length - 1 && L > stops[j][0]) j++;
+      const [t0, c0] = stops[j - 1], [t1, c1] = stops[j];
+      const f = Math.min(1, Math.max(0, (L - t0) / (t1 - t0)));
+      p[k] = c0[0] + (c1[0] - c0[0]) * f; p[k + 1] = c0[1] + (c1[1] - c0[1]) * f; p[k + 2] = c0[2] + (c1[2] - c0[2]) * f;
+    }
+    x.putImageData(d, 0, 0);
+    return c;
+  });
+  tinted.set(coat.id, out);
+  return out;
+}
+
+export function camel(g, x, y, s, gait, opts = {}) {
+  if (loaded < N) return camelVector(g, x, y, s, gait, opts);
+  const c = coatById(opts.coat);
+  const color = opts.color || '#c9a24b';
+  const time = opts.time || 0;
+  const imgs = tint(c);
+  const t = (((gait / (Math.PI * 2)) * N * 2.8) % N + N) % N;
+  const i = Math.floor(t), f = t - i, j = (i + 1) % N;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  if (opts.tilt) g.rotate(opts.tilt);
+  // ظل
+  g.fillStyle = 'rgba(50,25,10,.28)'; g.beginPath(); g.ellipse(4, 2, 86, 10, 0, 0, 7); g.fill();
+  g.save(); g.scale(K, K); g.translate(-CX, -GROUND);
+  g.drawImage(imgs[i], 0, 0);
+  if (f > 0.8) { g.globalAlpha = (f - 0.8) / 0.2; g.drawImage(imgs[j], 0, 0); g.globalAlpha = 1; }
+  // مكان الكفل (ورا السنام) يتحرك مع الإطار
+  const rumpY = RUMP[i] + (RUMP[j] - RUMP[i]) * f;
+  g.translate(80, rumpY + 4);
+  // شداد السباق بلون اللاعب
+  g.fillStyle = color;
+  g.beginPath(); g.moveTo(-16, -2); g.quadraticCurveTo(0, -10, 18, -4); g.lineTo(22, 26); g.lineTo(-20, 26); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-20, 22, 42, 4);
+  // الرقم
+  rr(g, -12, 4, 26, 18, 3); g.fillStyle = '#fff'; g.fill();
+  if (opts.num) { g.fillStyle = '#1a1a1a'; g.font = '900 15px Changa, Alexandria, Tahoma'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(opts.num, 1, 13.5); g.textBaseline = 'alphabetic'; }
+  // الهجّان الآلي
+  g.save(); g.translate(0, -4);
+  g.fillStyle = '#2b2b2b'; rr(g, -11, -26, 22, 26, 4); g.fill();
+  g.fillStyle = color; rr(g, -9, -24, 18, 9, 2); g.fill();
+  g.fillStyle = '#9aa0a6'; g.fillRect(-7, -11, 14, 3);
+  g.strokeStyle = '#2b2b2b'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(0, -26); g.lineTo(-7, -48); g.stroke();
+  g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(-7, -49, 3, 0, 7); g.fill();
+  const w = opts.whip ? Math.sin(time * 28) * 0.9 : 0.35;
+  g.strokeStyle = '#3a3a3a'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(10, -18); g.lineTo(10 + 36 * Math.cos(w), -18 - 32 * Math.sin(w)); g.stroke();
+  g.restore();
+  g.restore();
+  g.restore();
+  return [x - 50 * s, y, x + 60 * s, y];
 }
