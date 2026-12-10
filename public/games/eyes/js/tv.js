@@ -1,5 +1,5 @@
 import { Eyes, TYPE_AR, TYPE_HINT, T } from './game.js';
-import { drawChallenge, drawBackdrop } from './render.js';
+import { drawChallenge } from './render.js';
 import * as net from './net.js';
 import * as snd from './audio.js';
 import { keepAwake } from '../../shared/keepawake.js';
@@ -43,11 +43,10 @@ export async function startTv() {
     if (document.querySelector('.hb-ov')) return;
     if ((e.key === 'Enter' || e.key === ' ') && (g.phase === 'lobby' || g.phase === 'end')) g.start();
   });
-  const bg = $('bg').getContext('2d'), cg = $('ch').getContext('2d');
+  const cg = $('ch').getContext('2d');
   const frame = now => {
     g.tick(now);
     g.events.splice(0).forEach(onEvent);
-    drawBackdrop(bg, 1920, 1080, now);
     render(now, cg);
     if (host) broadcast();
     requestAnimationFrame(frame);
@@ -87,7 +86,7 @@ function onEvent(e) {
     case 'join': snd.tick(); break;
     case 'intro': {
       snd.intro(); lastSwap = -1; lastSec = -1;
-      const el = $('intro'); el.classList.remove('hidden'); el.classList.toggle('final', e.final);
+      const el = $('intro'); el.classList.remove('opening'); el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden'); el.classList.toggle('final', e.final);
       $('inRound').textContent = e.final ? `عين الصقر — الجولة ${AR(e.finalRound)} · اللي يغلط يطلع` : `التحدي ${AR(e.round)} من ${AR(g.total)}`;
       $('inType').textContent = TYPE_AR[e.ctype];
       $('inHint').textContent = TYPE_HINT[e.ctype];
@@ -95,13 +94,13 @@ function onEvent(e) {
       break;
     }
     case 'finalIntro': {
-      const el = $('intro'); el.classList.remove('hidden'); el.classList.add('final');
+      const el = $('intro'); el.classList.remove('opening'); el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden'); el.classList.add('final');
       $('inRound').textContent = 'خلصت التحديات العادية'; $('inType').textContent = 'عين الصقر'; $('inHint').textContent = 'من الحين: اللي يغلط أو يتأخر… يطلع';
       snd.intro(); setTimeout(() => snd.intro(), 400);
       break;
     }
-    case 'show': $('intro').classList.add('hidden'); snd.go(); break;
-    case 'correct': snd.correct(e.first); if (e.first) toast(`👁️ ${p ? p.name : ''} لقطها أول!`); else if (e.streak === 3) toast(`🔥 ${p ? p.name : ''} ×٢`); break;
+    case 'show': { const el = $('intro'); el.classList.add('opening'); setTimeout(() => { if (el.classList.contains('opening')) el.classList.add('hidden'); }, 750); snd.go(); break; }
+    case 'correct': snd.correct(e.first); if (e.first) toast(`✨ ${p ? p.name : ''} لقطها أول!`); else if (e.streak === 3) toast(`🔥 ${p ? p.name : ''} ×٢`); break;
     case 'wrong': snd.wrong(); break;
     case 'reveal': {
       revealT0 = performance.now(); snd.reveal();
@@ -137,6 +136,13 @@ function showEnd(w) {
   snd.fanfare();
 }
 
+function setTimer(frac, sec) {
+  $('hTimer').style.strokeDashoffset = String(100 * (1 - Math.max(0, Math.min(1, frac))));
+  const s = sec === '' ? '' : AR(sec);
+  if ($('hSec').textContent !== s) $('hSec').textContent = s;
+  document.querySelector('.timer').classList.toggle('low', sec !== '' && sec <= 3);
+}
+
 let lastSig = '';
 function render(now, cg) {
   const lobby = g.phase === 'lobby';
@@ -165,14 +171,14 @@ function render(now, cg) {
     const left = Math.ceil((g.limit - t) / 1000);
     if (t >= ch.watchMs && left <= 3 && left !== lastSec && left > 0) { lastSec = left; snd.tickTock(left); }
     const frac = t < ch.watchMs ? 1 : 1 - (t - ch.watchMs) / (g.limit - ch.watchMs);
-    $('hTimer').style.transform = `scaleX(${Math.max(0, frac)})`;
+    setTimer(frac, t < ch.watchMs ? '' : Math.max(0, left));
   } else if (g.phase === 'reveal' || g.phase === 'board') {
     drawChallenge(cg, 900, ch, now - revealT0, 'reveal');
     $('watchTag').classList.add('hidden');
-    $('hTimer').style.transform = 'scaleX(0)';
+    setTimer(0, '');
   } else if (g.phase === 'intro' || g.phase === 'finalIntro') {
     cg.fillStyle = '#f4f1ea'; cg.fillRect(0, 0, 900, 900);
-    $('hTimer').style.transform = 'scaleX(1)';
+    setTimer(1, '');
   }
   $('hRound').textContent = g.final ? `عين الصقر · الجولة ${AR(g.finalRound)}` : `التحدي ${AR(g.round)} من ${AR(g.total)}`;
   $('hType').textContent = TYPE_AR[ch.type];

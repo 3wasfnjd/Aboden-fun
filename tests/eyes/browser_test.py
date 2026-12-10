@@ -37,7 +37,7 @@ try:
                 shots.add(key); tv.screenshot(path=f'{OUT}/10_{st["r"]:02d}_{st["f"]}_{st["t"]}.png')
                 if st['t'] in ('reverse', 'cups', 'count') and f'ph{st["t"]}' not in shots:
                     shots.add(f'ph{st["t"]}'); time.sleep(max(0, (st['w'] - st['el']) / 1000) + 0.3); phones[1].screenshot(path=f'{OUT}/20_phone_{st["t"]}.png')
-            if ph_ == 'show' and st['open'] and st['el'] > st['w'] + 1500:
+            if ph_ == 'show' and st['open'] and st['el'] > st['w'] + 2600:
                 for i, ph in enumerate(phones):
                     if random.random() > 0.5: continue
                     v = ph.evaluate('1')
