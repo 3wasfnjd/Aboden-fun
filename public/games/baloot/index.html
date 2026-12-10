@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a14">
+<meta name="robots" content="noindex">
+<title>بلوت — مجلس عبودين</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="preload" href="art/table.webp" as="image">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <img class="home-bg" src="art/majlis.webp" alt="">
+  <div class="home-card">
+    <div class="crest"><span></span></div>
+    <h1>بلوت</h1>
+    <p>مجلس عبودين</p>
+    <button id="btnTv" class="lux-btn gold">📺 هذا الجهاز هو الطاولة (التلفزيون)</button>
+    <button id="btnPhone" class="lux-btn">📱 أنا لاعب (جوال)</button>
+  </div>
+</section>
+
+<section id="tv" class="screen tv hidden">
+  <div id="stage">
+    <img class="table-bg" src="art/table.webp" alt="">
+
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <!-- الصالة -->
+    <div id="lobby" class="layer lobby">
+      <img class="lobby-bg" src="art/majlis.webp" alt="">
+      <div class="lobby-shade"></div>
+      <div class="lobby-title">
+        <div class="lt-small">مجلس عبودين</div>
+        <h1>بلوت</h1>
+        <div class="lt-rule"><i></i><span>✦</span><i></i></div>
+      </div>
+      <div class="lobby-body">
+        <div class="lux-panel join">
+          <div id="qr" class="qr"></div>
+          <div class="join-info">
+            <div class="j-title">امسح الرمز واجلس على الطاولة</div>
+            <div class="j-or">أو افتح</div>
+            <div id="joinUrl" class="j-url"></div>
+            <div class="j-or">واكتب رمز المجلس</div>
+            <div id="roomCode" class="j-code">----</div>
+          </div>
+        </div>
+        <div class="lux-panel seats-panel">
+          <div class="sp-title">الجلسة</div>
+          <div class="mini-table">
+            <div class="mt-felt"></div>
+            <div class="mt-seat ms0" data-seat="0"></div>
+            <div class="mt-seat ms1" data-seat="1"></div>
+            <div class="mt-seat ms2" data-seat="2"></div>
+            <div class="mt-seat ms3" data-seat="3"></div>
+          </div>
+          <div class="sp-teams"><span>اللي يقابلك على الطاولة هو خويّك</span></div>
+          <div class="sp-opts">
+            <div class="opt" id="optQayd"></div>
+          </div>
+          <div id="lobbyHint" class="sp-hint">بانتظار أول لاعب…</div>
+        </div>
+      </div>
+      <div id="netStatus" class="net-status"></div>
+    </div>
+
+    <!-- الطاولة -->
+    <div id="table" class="layer table-layer hidden">
+      <div class="seat-wrap" id="seats"></div>
+      <div class="trick" id="trick"></div>
+      <div class="center-face hidden" id="faceWrap"><div class="cf-label">الورقة المكشوفة</div><div id="faceCard"></div></div>
+      <div class="announce hidden" id="announce"><div class="an-text" id="anText"></div><div class="an-sub" id="anSub"></div></div>
+
+      <div class="contract-badge hidden" id="contract"></div>
+
+      <div class="sheet" id="sheet">
+        <div class="sh-head">النشرة</div>
+        <div class="sh-cols">
+          <div class="sh-col"><div class="sh-team t0" id="shT0"></div><div class="sh-total" id="shS0">0</div></div>
+          <div class="sh-col"><div class="sh-team t1" id="shT1"></div><div class="sh-total" id="shS1">0</div></div>
+        </div>
+        <div class="sh-rows" id="shRows"></div>
+        <div class="sh-target">الصكة على ١٥٢</div>
+      </div>
+      <div class="last-trick hidden" id="lastTrick"></div>
+    </div>
+
+    <!-- نهاية الصكة -->
+    <div id="handEnd" class="layer overlay hidden">
+      <div class="lux-panel result">
+        <div class="r-label" id="rLabel"></div>
+        <div class="r-sub" id="rSub"></div>
+        <table class="r-table" id="rTable"></table>
+        <div class="r-next">الجولة الجاية بعد لحظات…</div>
+      </div>
+    </div>
+
+    <!-- نهاية المباراة -->
+    <div id="matchEnd" class="layer overlay hidden">
+      <div class="lux-panel final">
+        <div class="f-crown">♛</div>
+        <div class="f-title" id="fTitle"></div>
+        <div class="f-names" id="fNames"></div>
+        <div class="f-score" id="fScore"></div>
+        <div class="f-next">«صكة جديدة» من أي جوال أو OK بالريموت</div>
+      </div>
+    </div>
+  </div>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<section id="phone" class="screen phone hidden">
+  <div id="pJoin" class="p-view p-join">
+    <div class="crest small"><span></span></div>
+    <div class="p-title">بلوت</div>
+    <div class="p-sub">مجلس عبودين</div>
+    <label>رمز المجلس (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="12" autocomplete="off" placeholder="مثلاً: بو ناصر">
+    <button id="btnJoin" class="lux-btn gold">اجلس على الطاولة</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+
+  <div id="pLobby" class="p-view p-lobby hidden">
+    <div class="p-me" id="pMe"></div>
+    <div class="p-h">اختر مكانك</div>
+    <div class="p-cross" id="pCross"></div>
+    <div class="p-note">اللي يقابلك هو خويّك. المكان الفاضي يكمّله لاعب آلي</div>
+    <button id="btnQayd" class="lux-toggle"></button>
+    <button id="btnStart" class="lux-btn gold">ابدأ اللعب</button>
+  </div>
+
+  <div id="pGame" class="p-game hidden">
+    <div class="pg-top">
+      <div class="pg-score"><div><span>لنا</span><b id="pgUs">0</b></div><div><span>لهم</span><b id="pgThem">0</b></div></div>
+      <div class="pg-contract" id="pgContract"></div>
+    </div>
+    <div class="pg-status" id="pgStatus"></div>
+    <div class="pg-actions" id="pgActions"></div>
+    <div class="pg-hand-wrap"><div class="pg-hand" id="pgHand"></div></div>
+  </div>
+
+  <div id="pEnd" class="p-view p-end hidden">
+    <div class="pe-big" id="peBig"></div>
+    <div class="pe-title" id="peTitle"></div>
+    <div class="pe-sub" id="peSub"></div>
+    <button id="btnAgain" class="lux-btn gold hidden">صكة جديدة</button>
+  </div>
+
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع</div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
