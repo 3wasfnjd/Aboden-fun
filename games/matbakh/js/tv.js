@@ -190,8 +190,10 @@ function onFx(f) {
     case 'fireOut': $('fireAlert').classList.add('hidden'); banner('انطفت الحريقة! 🧯'); say('fireOut', { priority: 2 }); break;
     case 'go': music(k.dayIndex >= 1 ? 'fast' : 'play'); banner('يلا نطبخ! 🍳'); say('go', { priority: 2 }); break;
     case 'intro': music(null); hurried.clear(); tenSaid = false; $('kitchen').classList.remove('dark'); $('fireAlert').classList.add('hidden');
-      setTimeout(() => say(k.dayIndex === 0 && !startedOnce ? 'start' : 'day' + (k.dayIndex + 1), { priority: 3 }), 400);
-      if (k.dayIndex === 0 && !startedOnce) { startedOnce = true; setTimeout(() => say('day1', { priority: 2 }), 600); }
+      { const first = k.dayIndex === 0 && !startedOnce; const dayLine = 'day' + (k.dayIndex + 1);
+        if (first) startedOnce = true;
+        setTimeout(() => say(first ? 'start' : dayLine, { priority: 3 }), 400);
+        if (first) setTimeout(() => say('day1', { priority: 2 }), 600); }
       break;
     case 'dayEnd': music(null); f.passed ? sfx.fanfare() : sfx.fail();
       setTimeout(() => say(f.passed ? (k.result && k.result.stars === 3 ? 'win3' : 'win') : 'fail', { priority: 3 }), 1300); break;
