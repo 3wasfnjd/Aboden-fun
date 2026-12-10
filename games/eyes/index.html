@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#f4f1ea">
+<meta name="theme-color" content="#3a0609">
 <meta name="robots" content="noindex">
 <title>تحدّى عيونك</title>
 <link rel="stylesheet" href="../shared/fonts.css">
@@ -14,27 +14,27 @@
 <body>
 
 <section id="home" class="screen home">
-  <div class="op-rings"></div>
+  <img class="home-bg" src="art/stage.webp" alt="">
   <div class="home-card">
     <div class="eye-mark"><i></i></div>
-    <h1>تحدّى<br><span>عيونك</span></h1>
-    <button id="btnTv" class="op-btn red">📺 هذا الجهاز هو الشاشة (التلفزيون)</button>
-    <button id="btnPhone" class="op-btn">📱 أنا لاعب (جوال)</button>
+    <h1>تحدّى عيونك</h1>
+    <p>مسرح الخدع</p>
+    <button id="btnTv" class="gold-btn">📺 هذا الجهاز هو الشاشة (التلفزيون)</button>
+    <button id="btnPhone" class="wine-btn">📱 أنا لاعب (جوال)</button>
   </div>
 </section>
 
 <section id="tv" class="screen tv hidden">
   <div id="stage">
-    <canvas id="bg" width="1920" height="1080"></canvas>
+    <img class="stage-bg" src="art/stage.webp" alt=""><div class="spot"></div>
     <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
 
     <div id="lobby" class="layer lobby">
       <div class="lb-title">
-        <div class="eye-mark big"><i></i></div>
-        <h1>تحدّى<br><span>عيونك</span></h1>
+        <div class="banner"><div class="lb-small">مسرح الخدع يقدّم</div><h1>تحدّى عيونك</h1></div>
         <p>عيونك ضد عيونهم… مين يلقطها أول؟</p>
       </div>
-      <div class="lb-join op-box">
+      <div class="lb-join poster">
         <div id="qr" class="qr"></div>
         <div>
           <div class="lj-h">امسح وادخل</div>
@@ -44,7 +44,7 @@
           <div id="roomCode" class="lj-code">----</div>
         </div>
       </div>
-      <div class="lb-players op-box">
+      <div class="lb-players poster">
         <div class="lp-h">اللاعبين <b id="pCount">٠/٨</b></div>
         <div id="lobbyList" class="lp-list"></div>
         <div id="lobbyHint" class="lp-hint">بانتظار اللاعبين…</div>
@@ -53,25 +53,21 @@
     </div>
 
     <div id="game" class="layer game hidden">
-      <div class="hud">
-        <div class="h-round" id="hRound"></div>
-        <div class="h-type" id="hType"></div>
-        <div class="h-hint" id="hHint"></div>
-        <div class="h-timer"><i id="hTimer"></i></div>
-      </div>
-      <div class="board-wrap op-box"><canvas id="ch" width="900" height="900"></canvas>
+      <div class="hud banner"><div class="h-type" id="hType"></div><div class="h-hint"><span id="hRound"></span> · <span id="hHint"></span></div></div>
+      <div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="t-bg"/><circle id="hTimer" cx="50" cy="50" r="44" class="t-fg" pathLength="100"/></svg><b id="hSec"></b></div>
+      <div class="board-wrap"><canvas id="ch" width="900" height="900"></canvas>
         <div id="watchTag" class="watch-tag hidden">ركّز… الأجوبة تنفتح بعد شوي</div>
       </div>
       <div class="side">
-        <div class="side-h">الترتيب</div>
+        <div class="side-h">الجمهور يشجّع</div>
         <div id="ranks" class="ranks"></div>
       </div>
-      <div id="intro" class="intro hidden"><div class="in-round" id="inRound"></div><div class="in-type" id="inType"></div><div class="in-hint" id="inHint"></div></div>
+      <div id="intro" class="intro hidden"><div class="curtain l"></div><div class="curtain r"></div><div class="intro-in"><div class="in-round" id="inRound"></div><div class="in-type" id="inType"></div><div class="in-hint" id="inHint"></div></div></div>
       <div id="toast" class="toast hidden"></div>
     </div>
 
-    <div id="board" class="layer overlay hidden"><div class="op-box big-board"><div class="bb-h" id="bbH">الترتيب</div><div id="bbList" class="bb-list"></div></div></div>
-    <div id="end" class="layer overlay hidden"><div class="op-box big-board end-box"><div class="end-eye"><div class="eye-mark big"><i></i></div></div><div class="bb-h">بطل المجلس</div><div class="end-name" id="endName"></div><div id="endList" class="bb-list"></div><div class="end-next">«العب مرة ثانية» من أي جوال أو OK بالريموت</div></div></div>
+    <div id="board" class="layer overlay hidden"><div class="poster big-board"><div class="bb-h" id="bbH">الترتيب</div><div id="bbList" class="bb-list"></div></div></div>
+    <div id="end" class="layer overlay hidden"><div class="poster big-board end-box"><div class="end-eye"><div class="eye-mark big"><i></i></div></div><div class="bb-h">بطل المجلس</div><div class="end-name" id="endName"></div><div id="endList" class="bb-list"></div><div class="end-next">«العب مرة ثانية» من أي جوال أو OK بالريموت</div></div></div>
   </div>
   <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
 </section>
@@ -79,12 +75,12 @@
 <section id="phone" class="screen phone hidden">
   <div id="pJoin" class="p-view">
     <div class="eye-mark"><i></i></div>
-    <h1 class="p-title">تحدّى <span>عيونك</span></h1>
+    <h1 class="p-title">تحدّى عيونك</h1><div class="p-sub">مسرح الخدع</div>
     <label>رمز الغرفة (من التلفزيون)</label>
     <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
     <label>اسمك</label>
     <input id="inName" maxlength="12" autocomplete="off" placeholder="اسمك">
-    <button id="btnJoin" class="op-btn red">ادخل</button>
+    <button id="btnJoin" class="gold-btn">ادخل</button>
     <div id="joinErr" class="p-err"></div>
   </div>
   <div id="pPlay" class="p-play hidden">
@@ -92,7 +88,7 @@
     <div class="pp-status" id="ppStatus"></div>
     <div class="pp-pad" id="ppPad"></div>
     <div class="pp-freeze hidden" id="ppFreeze"><div>❄️</div><b id="ppFreezeN"></b><span>غلط! انتظر</span></div>
-    <button id="btnStart" class="op-btn red hidden">ابدأ التحدي</button>
+    <button id="btnStart" class="gold-btn hidden">ابدأ التحدي</button>
   </div>
   <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع</div>
 </section>

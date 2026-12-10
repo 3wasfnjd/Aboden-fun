@@ -67,14 +67,14 @@ function render() {
   const reveal = v.phase === 'reveal';
   if (reveal) { st.textContent = v.gotIt ? `صح! +${AR(v.gain)}` : 'فاتتك هالمرة'; st.classList.add(v.gotIt ? 'ok' : 'bad'); }
   else if (v.done) { st.textContent = v.gotIt ? `✓ صح! +${AR(v.gain)}` : '✗ غلط'; st.classList.add(v.gotIt ? 'ok' : 'bad'); }
-  else if (!v.open) st.textContent = v.type === 'cups' ? 'تابع الكرة على التلفزيون…' : v.type === 'count' ? 'عدّ النقاط على التلفزيون…' : 'ركّز…';
-  else st.textContent = v.tries ? 'محاولة أخيرة (نص النقاط)' : (v.type === 'cups' ? 'وين الكرة؟' : v.type === 'count' ? 'كم نقطة؟' : 'وينها؟ اضغط رقمها');
+  else if (!v.open) st.textContent = v.type === 'cups' ? 'تابع الأرنب على التلفزيون…' : v.type === 'count' ? 'عدّ العملات على التلفزيون…' : 'ركّز…';
+  else st.textContent = v.tries ? 'محاولة أخيرة (نص النقاط)' : (v.type === 'cups' ? 'وين الأرنب؟' : v.type === 'count' ? 'كم عملة؟' : 'وينها؟ اضغط رقمها');
 
   const sig = JSON.stringify([v.type, v.cells, v.n, v.k, v.options, v.round, v.finalRound]);
   if (sig !== padSig) {
     padSig = sig;
     let cols, html = '';
-    if (v.type === 'cups') { cols = v.k; for (let i = 0; i < v.k; i++) html += `<button class="pad-btn cup" data-c="${i}">☕<br>${AR(i + 1)}</button>`; }
+    if (v.type === 'cups') { cols = v.k; for (let i = 0; i < v.k; i++) html += `<button class="pad-btn cup" data-c="${i}">🎩<br>${AR(i + 1)}</button>`; }
     else if (v.type === 'count') { cols = 3; v.options.forEach((o, i) => { html += `<button class="pad-btn wide" data-c="${i}">${AR(o)}</button>`; }); }
     else { cols = v.n; for (let i = 0; i < v.cells; i++) html += `<button class="pad-btn" data-c="${i}">${i + 1}</button>`; }
     pad.style.gridTemplateColumns = `repeat(${cols},1fr)`;
