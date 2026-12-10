@@ -65,7 +65,7 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit}
 .net-status{position:absolute;right:60px;bottom:40px;font-size:22px;opacity:.75}
 
 .hud{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:4px 60px 12px;min-width:640px;z-index:3}
-.h-type{font-family:var(--disp);font-size:72px;line-height:1.15;color:var(--gold2);text-shadow:0 4px 0 #4a0508}
+.h-type{font-family:'El Messiri',var(--ui);font-weight:700;font-size:60px;line-height:1.3;color:var(--gold2);text-shadow:0 4px 0 #4a0508}
 .h-hint{font-size:24px;font-weight:700;margin-top:-4px}
 .timer{position:absolute;left:60px;top:300px;width:210px;height:210px;border-radius:50%;background:radial-gradient(#3b1a0c,#1a0a05);box-shadow:0 0 0 6px #5b2410,0 14px 30px #000b}
 .timer svg{position:absolute;inset:0;transform:rotate(-90deg) scaleY(-1)}
@@ -94,7 +94,7 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit}
 @keyframes close{from{width:0}}
 .intro-in{position:relative;text-align:center;animation:zoomIn .6s .25s cubic-bezier(.2,1.3,.4,1) backwards}
 .in-round{font-size:38px;font-weight:800;text-shadow:0 3px 8px #000}
-.in-type{font-family:var(--disp);font-size:200px;line-height:1.1;color:var(--gold2);text-shadow:0 8px 0 #4a0508,0 0 40px #e7c26a66}
+.in-type{font-family:'El Messiri',var(--ui);font-weight:700;font-size:140px;line-height:1.4;margin:18px 0 8px;color:var(--gold2);text-shadow:0 8px 0 #4a0508,0 0 40px #e7c26a66}
 .in-hint{display:inline-block;font-size:42px;font-weight:700;padding:8px 40px;margin-top:10px;background:#2a0406cc;border:3px solid var(--gold);border-radius:999px}
 .intro.final .in-type{color:#ffb4a8}
 @keyframes zoomIn{from{transform:scale(2.2);opacity:0}}
