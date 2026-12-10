@@ -1,5 +1,5 @@
-import * as net from './net.js';
-import * as snd from './audio.js';
+import * as net from './net.js?v=3';
+import * as snd from './audio.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
 
