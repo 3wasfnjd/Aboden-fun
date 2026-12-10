@@ -1,6 +1,6 @@
 // رسم التحديات على خشبة مسرح الخدع
 // يستخدم الرسومات الحقيقية إذا موجودة (art/*.webp) وإلا يرسم بديل بالكود بنفس الأسلوب
-import { mulberry } from './game.js';
+import { mulberry } from './game.js?v=3';
 
 const TAU = Math.PI * 2;
 const GOLD = '#e7c26a', CREAM = '#fff3d0';
