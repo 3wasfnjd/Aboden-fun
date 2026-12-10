@@ -2,7 +2,7 @@ import * as net from './net.js';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';
-import { COATS, camel as drawCamel } from './camel.js';
+import { COATS, camel as drawCamel, onCamelReady } from './camel.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -138,7 +138,8 @@ function buildCoats() {
   grid.innerHTML = COATS.map(c => `<button class="coat${c.id === myCoat ? ' sel' : ''}" data-coat="${c.id}"><canvas width="120" height="70"></canvas>${c.n}</button>`).join('');
   grid.querySelectorAll('.coat').forEach(b => {
     const g = b.querySelector('canvas').getContext('2d');
-    drawCamel(g, 50, 68, 0.36, 0.8, { coat: b.dataset.coat, color: '#c9a24b' });
+    const paint = () => { g.clearRect(0, 0, 120, 70); drawCamel(g, 52, 66, 0.36, 0.8, { coat: b.dataset.coat, color: '#c9a24b' }); };
+    paint(); onCamelReady(paint);
     b.onclick = () => {
       myCoat = b.dataset.coat; store.set('hejn-coat', myCoat);
       grid.querySelectorAll('.coat').forEach(x => x.classList.toggle('sel', x === b));
