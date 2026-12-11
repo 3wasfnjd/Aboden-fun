@@ -420,7 +420,7 @@ function stars(n) {
 
 function renderDayEnd() {
   const r = k.result;
-  $('rTitle').textContent = r.passed ? (r.stars === 3 ? 'أم ناصر فخورة فيكم! 🤩' : 'عدّى اليوم على خير 👏') :
+  $('rTitle').textContent = r.passed ? (r.stars === 3 ? 'جدتي فخورة فيكم! 🤩' : 'عدّى اليوم على خير 👏') :
     (!r.survived ? 'زعّلتوا الضيوف! 😬' : 'ما وصلتوا الهدف 😅');
   $('rStars').innerHTML = stars(r.stars);
   $('rScore').textContent = toAr(r.score);
