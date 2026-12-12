@@ -39,14 +39,15 @@ function measure() {
   const headH = document.querySelector('.top').offsetHeight;
   const toolH = document.querySelector('.tools').offsetHeight;
   const fb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fb')) || 30;
-  const side = fb * 0.55 + 4;
-  const gap = Math.max(4, Math.min(14, W * 0.012));
-  let cw = Math.min((W - side * 2 - gap * 6) / 7, 118);
+  const narrow = W < 700;
+  const side = narrow ? 7 : fb * 0.5 + 5;
+  const gap = narrow ? 2.5 : Math.max(3, Math.min(14, W * 0.009));
+  let cw = Math.min((W - side * 2 - gap * 6) / 7, 160);
   // في الشاشات العريضة القصيرة نحد بالارتفاع
   const avail = H - headH - toolH;
-  cw = Math.min(cw, (avail - gap * 3) / (1.4 * 2 + 0.28 * 6));
+  cw = Math.min(cw, (avail - gap * 3) / (1.4 * 2 + 0.22 * 6));
   cw = Math.max(36, Math.floor(cw));
-  const ch = Math.round(cw * 1.4);
+  const ch = Math.round(cw * (narrow ? 1.5 : 1.4));
   document.documentElement.classList.toggle('compact', cw < 66);
   const total = cw * 7 + gap * 6;
   const x0 = Math.round((W - total) / 2);
@@ -73,7 +74,7 @@ function slots() {
 // ---------- مواقع الأوراق ----------
 function colOffsets(col) {
   const n = col.length;
-  let down = L.cw * 0.14, up = L.cw * 0.3;
+  let down = L.cw * 0.14, up = L.cw * (L.ch / L.cw > 1.45 ? 0.36 : 0.3);
   const space = L.bottom - L.colTop - L.ch;
   const need = col.slice(0, -1).reduce((a, x) => a + (x.up ? up : down), 0);
   if (n > 1 && need > space) { const k = space / need; down *= k; up *= k; }
