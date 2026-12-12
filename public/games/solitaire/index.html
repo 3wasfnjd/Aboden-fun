@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070b1a">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>سوليتير</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<img class="bg" src="art/table.webp" alt="">
+<div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+<header class="top">
+  <div class="brand">سوليتير</div>
+  <div class="stats">
+    <div><span>النقاط</span><b id="sScore">0</b></div>
+    <div><span>الوقت</span><b id="sTime">0:00</b></div>
+    <div><span>الحركات</span><b id="sMoves">0</b></div>
+  </div>
+</header>
+
+<main id="board" class="board"></main>
+
+<nav class="tools">
+  <button id="bNew"><i>✦</i><span>جديدة</span></button>
+  <button id="bUndo"><i>↶</i><span>تراجع</span></button>
+  <button id="bHint"><i>💡</i><span>تلميح</span></button>
+  <button id="bAuto" class="hidden gold"><i>⚡</i><span>أكمل</span></button>
+  <button id="bSet"><i>⚙</i><span>الإعدادات</span></button>
+</nav>
+
+<div id="settings" class="modal hidden">
+  <div class="panel">
+    <h2>الإعدادات</h2>
+    <div class="row"><span>السحب</span><div class="seg" id="segDraw"><button data-v="1">ورقة</button><button data-v="3">ثلاث ورقات</button></div></div>
+    <div class="row"><span>التوزيعة</span><div class="seg" id="segDeal"><button data-v="solv">قابلة للحل</button><button data-v="rand">عشوائية</button></div></div>
+    <div class="row"><span>الصوت</span><div class="seg" id="segSound"><button data-v="on">مفعّل</button><button data-v="off">مقفل</button></div></div>
+    <div class="stats-box" id="statsBox"></div>
+    <p class="note">تغيير السحب أو التوزيعة يطبّق على اللعبة الجديدة</p>
+    <button class="primary" id="bClose">تم</button>
+  </div>
+</div>
+
+<div id="win" class="modal hidden">
+  <div class="panel win-panel">
+    <div class="crown">♛</div>
+    <h2>مبروك! خلّصتها</h2>
+    <div class="win-stats" id="winStats"></div>
+    <button class="primary" id="bAgain">لعبة جديدة</button>
+  </div>
+</div>
+<canvas id="fx" class="fx"></canvas>
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
