@@ -1,6 +1,6 @@
 /* سوليتير — ليل أزرق، ذهب، عاج */
 :root{--gold:#e2c06e;--gold2:#f6e3a4;--gold-d:#8c6a28;--ivory:#fbf6ea;--ink:#17140f;--red:#a3141f;--night:#050806;
-  --ui:'El Messiri','Alexandria',Tahoma,sans-serif;--cw:60px;--ch:84px;--fb:30px}
+  --ui:'El Messiri','Alexandria',Tahoma,sans-serif;--cw:60px;--ch:84px;--fb:13px}
 @media (min-width:700px) and (min-height:520px){:root{--fb:52px}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{height:100%;overflow:hidden;background:var(--night);color:var(--ivory);font-family:var(--ui);touch-action:none;overscroll-behavior:none}
@@ -8,7 +8,7 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit;background:no
 .hidden{display:none!important}
 .bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;filter:brightness(.92) saturate(1.4) hue-rotate(30deg)}
 .spot{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(70% 55% at 50% 38%,#ffd98a1f,transparent 70%),radial-gradient(130% 100% at 50% 45%,transparent 55%,#000c)}
-.frame{position:fixed;inset:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom));z-index:1;pointer-events:none;
+.frame{position:fixed;inset:max(2px,env(safe-area-inset-top)) 1px max(2px,env(safe-area-inset-bottom));z-index:1;pointer-events:none;
   border:var(--fb) solid transparent;border-image:url(../art/frame.webp) 108 round;filter:drop-shadow(0 2px 3px #000a)}
 .dust{position:fixed;inset:0;z-index:1;pointer-events:none}
 
@@ -18,7 +18,7 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit;background:no
 @keyframes logoIn{0%{opacity:0;transform:scale(.92)}30%{opacity:1;transform:scale(1)}100%{opacity:1}}
 
 .top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:calc(max(4px,env(safe-area-inset-top)) + var(--fb)*.62) calc(var(--fb)*.75) 6px}
+  padding:calc(max(4px,env(safe-area-inset-top)) + var(--fb)*.62) calc(var(--fb)*.75 + 6px) 6px}
 .brand{font-family:'Aref Ruqaa',var(--ui);font-size:clamp(28px,4vw,40px);font-weight:700;line-height:1.15;padding:0 4px;
   background:linear-gradient(180deg,#fff4c8 10%,#e7c26a 45%,#a77a2b 70%,#f2d991);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 2px 1px #000c) drop-shadow(0 0 10px #e2c06e33)}
