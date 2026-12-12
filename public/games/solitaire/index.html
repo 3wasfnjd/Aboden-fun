@@ -3,15 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#070b1a">
+<meta name="theme-color" content="#050806">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>سوليتير</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
-<img class="bg" src="art/table.webp" alt="">
+<img class="bg" src="art/felt.webp" alt="">
+<div class="spot"></div>
+<canvas id="dust" class="dust"></canvas>
+<div class="frame"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d42a35"/><stop offset=".55" stop-color="#a3141f"/><stop offset="1" stop-color="#6e0a12"/></linearGradient>
+  <linearGradient id="gInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3530"/><stop offset=".6" stop-color="#15120e"/><stop offset="1" stop-color="#000"/></linearGradient>
+</defs></svg>
 <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
 
 <header class="top">
@@ -26,11 +33,12 @@
 <main id="board" class="board"></main>
 
 <nav class="tools">
-  <button id="bNew"><i>✦</i><span>جديدة</span></button>
-  <button id="bUndo"><i>↶</i><span>تراجع</span></button>
-  <button id="bHint"><i>💡</i><span>تلميح</span></button>
-  <button id="bAuto" class="hidden gold"><i>⚡</i><span>أكمل</span></button>
-  <button id="bSet"><i>⚙</i><span>الإعدادات</span></button>
+  <button id="bNew"><i><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9.3l-4.5 3.8L17 19l-5-3.2L7 19l1.5-5.9L4 9.3l5.8-.7z"/></svg></i><span>جديدة</span></button>
+  <button id="bUndo"><i><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i><span>تراجع</span></button>
+  <button id="bHint"><i><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></i><span>تلميح</span></button>
+  <button id="bAuto" class="hidden gold"><i><svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg></i><span>أكمل</span></button>
+  <button id="bMusic"><i><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i><span>الموسيقى</span></button>
+  <button id="bSet"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></i><span>الإعدادات</span></button>
 </nav>
 
 <div id="settings" class="modal hidden">
@@ -38,7 +46,8 @@
     <h2>الإعدادات</h2>
     <div class="row"><span>السحب</span><div class="seg" id="segDraw"><button data-v="1">ورقة</button><button data-v="3">ثلاث ورقات</button></div></div>
     <div class="row"><span>التوزيعة</span><div class="seg" id="segDeal"><button data-v="solv">قابلة للحل</button><button data-v="rand">عشوائية</button></div></div>
-    <div class="row"><span>الصوت</span><div class="seg" id="segSound"><button data-v="on">مفعّل</button><button data-v="off">مقفل</button></div></div>
+    <div class="row"><span>الموسيقى</span><div class="seg" id="segMusic"><button data-v="on">مفعّلة</button><button data-v="off">مقفلة</button></div></div>
+    <div class="row"><span>المؤثرات</span><div class="seg" id="segSound"><button data-v="on">مفعّل</button><button data-v="off">مقفل</button></div></div>
     <div class="stats-box" id="statsBox"></div>
     <p class="note">تغيير السحب أو التوزيعة يطبّق على اللعبة الجديدة</p>
     <button class="primary" id="bClose">تم</button>
@@ -54,7 +63,8 @@
   </div>
 </div>
 <canvas id="fx" class="fx"></canvas>
+<audio id="music" src="audio/calm.mp3" loop preload="auto"></audio>
 <div id="toast" class="toast hidden"></div>
-<script type="module" src="js/main.js?v=1"></script>
+<script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>
