@@ -1,5 +1,5 @@
 import { Klondike, rankVal } from './engine.js?v=1';
-import { cardEl, suitSvg } from './cards.js?v=1';
+import { cardEl, suitSvg } from './cards.js?v=2';
 import * as snd from './audio.js?v=1';
 import { keepAwake } from '../../shared/keepawake.js';
 
@@ -9,7 +9,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('sol-' + k); re
 const AR = n => String(n);
 
 let g, els = new Map(), L = {}, startT = 0, elapsed = 0, timerOn = false, won = false, autoRunning = false;
-const settings = Object.assign({ draw: 1, deal: 'solv', sound: 'on' }, store.get('settings', {}));
+const settings = Object.assign({ draw: 1, deal: 'solv', sound: 'on', music: 'on' }, store.get('settings', {}));
 const stats = Object.assign({ played: 0, won: 0, bestTime: 0, bestScore: 0, streak: 0, bestStreak: 0 }, store.get('stats', {}));
 
 // ---------- توزيعة قابلة للحل: نجرب بالمساعد الآلي ----------
@@ -38,16 +38,19 @@ function measure() {
   const W = innerWidth, H = innerHeight;
   const headH = document.querySelector('.top').offsetHeight;
   const toolH = document.querySelector('.tools').offsetHeight;
-  const gap = Math.max(5, Math.min(14, W * 0.014));
-  let cw = Math.min((W - gap * 8) / 7, 118);
+  const fb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fb')) || 30;
+  const side = fb * 0.55 + 4;
+  const gap = Math.max(4, Math.min(14, W * 0.012));
+  let cw = Math.min((W - side * 2 - gap * 6) / 7, 118);
   // في الشاشات العريضة القصيرة نحد بالارتفاع
   const avail = H - headH - toolH;
   cw = Math.min(cw, (avail - gap * 3) / (1.4 * 2 + 0.28 * 6));
   cw = Math.max(36, Math.floor(cw));
   const ch = Math.round(cw * 1.4);
+  document.documentElement.classList.toggle('compact', cw < 66);
   const total = cw * 7 + gap * 6;
   const x0 = Math.round((W - total) / 2);
-  L = { cw, ch, gap, x0, y0: headH + gap * 0.6, colTop: headH + gap * 0.6 + ch + gap * 1.4, bottom: H - toolH - 6 };
+  L = { cw, ch, gap, x0, y0: headH + gap * 0.8, colTop: headH + gap * 0.8 + ch + gap * 1.6, bottom: H - toolH - 6 };
   document.documentElement.style.setProperty('--cw', cw + 'px');
   document.documentElement.style.setProperty('--ch', ch + 'px');
   board.style.top = '0px'; board.style.height = H + 'px';
@@ -63,7 +66,7 @@ function slots() {
   const mk = (x, y, cls, html = '') => { const d = document.createElement('div'); d.className = 'slot ' + cls; d.style.transform = `translate(${x}px,${y}px)`; d.innerHTML = html; board.appendChild(d); return d; };
   const st = mk(...stockPos(), 'stock-slot'); st.onclick = () => doDraw();
   mk(...wastePos(), 'waste-slot');
-  ['S', 'H', 'D', 'C'].forEach((s, i) => { const d = mk(...foundPos(i), 'found-slot', suitSvg(s)); d.dataset.f = i; });
+  ['S', 'H', 'D', 'C'].forEach((s, i) => { const d = mk(...foundPos(i), 'found-slot', '<span class="ring"></span>' + suitSvg(s)); d.dataset.f = i; });
   for (let i = 0; i < 7; i++) { const d = mk(colX(i), L.colTop, 'tab-slot'); d.dataset.t = i; }
 }
 
@@ -77,7 +80,7 @@ function colOffsets(col) {
   return { down, up };
 }
 
-function layout(skipAnim) {
+function layout(skipAnim, delays) {
   const pos = new Map();
   g.stock.forEach((x, i) => pos.set(x.c, { x: stockPos()[0], y: stockPos()[1] - Math.min(i, 6) * 0.4, z: 10 + i, up: false, flat: i < g.stock.length - 2 }));
   const w = g.waste, fan = g.drawN === 3 ? 3 : 1;
@@ -98,7 +101,12 @@ function layout(skipAnim) {
     if (skipAnim) el.classList.add('nomove');
     el.style.transform = `translate(${p.x}px,${p.y}px)`;
     el.style.zIndex = p.z;
+    const wasDown = el.classList.contains('down');
+    const dl = delays && delays.get(c);
+    el.style.transitionDelay = dl ? dl + 'ms' : '';
+    el.querySelector('.flip').style.transitionDelay = dl ? (dl + 180) + 'ms' : '';
     el.classList.toggle('down', !p.up);
+    if (wasDown && p.up && !skipAnim) { el.classList.remove('shine'); setTimeout(() => { void el.offsetWidth; el.classList.add('shine'); }, 230 + (dl || 0)); }
     el.classList.toggle('flat', !!p.flat);
     el._pos = p;
     if (skipAnim) requestAnimationFrame(() => el.classList.remove('nomove'));
@@ -268,7 +276,10 @@ function newGame(confirmIfPlaying = true) {
   layout(true);
   Object.assign(g, real);
   snd.shuffle();
-  setTimeout(() => { layout(); snd.deal(10); }, 60);
+  const delays = new Map(); let k = 0;
+  for (let r = 0; r < 7; r++) for (let c = r; c < 7; c++) delays.set(g.tab[c][r].c, 120 + (k++) * 42);
+  setTimeout(() => { layout(false, delays); for (let i = 0; i < 7; i++) setTimeout(() => snd.deal(4), 120 + i * 170); }, 60);
+  setTimeout(() => els.forEach(el => { el.style.transitionDelay = ''; el.querySelector('.flip').style.transitionDelay = ''; }), 120 + 28 * 42 + 900);
   checkAuto(); save();
 }
 
@@ -311,7 +322,7 @@ function cascade() {
   const pipAt = (s, cx, cy, size) => { if (!paths[s]) return; x.save(); x.translate(cx - size / 2, cy - size / 2); x.scale(size / 100, size / 100); x.fill(paths[s]); x.restore(); };
   const drawCard = (c, px, py) => {
     const red = c[1] === 'H' || c[1] === 'D', w = L.cw, h = L.ch;
-    x.fillStyle = '#fbf6ea'; x.strokeStyle = '#c9a24c'; x.lineWidth = 1.2;
+    x.fillStyle = '#fbf6ea'; x.strokeStyle = '#d4a94a'; x.lineWidth = Math.max(1.5, w * 0.035);
     x.beginPath(); x.roundRect(px, py, w, h, w * 0.09); x.fill(); x.stroke();
     const court = { K: 'king', Q: 'queen', J: 'jack' }[c[0]];
     if (court && imgs[court].complete) {
@@ -361,6 +372,58 @@ function showSettings() {
   $('settings').classList.remove('hidden');
 }
 
+// ---------- الموسيقى الهادئة ----------
+let musicUnlocked = false, mctx = null, mgain = null;
+// الصوت يمر عبر مكبّر في المتصفح عشان نتحكم بالارتفاع حتى على الآيفون
+function musicGraph() {
+  if (mctx) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    mctx = new AC(); mgain = mctx.createGain(); mgain.gain.value = 0;
+    mctx.createMediaElementSource($('music')).connect(mgain); mgain.connect(mctx.destination);
+  } catch (e) { mctx = null; }
+}
+function applyMusic() {
+  const a = $('music'), want = settings.music === 'on' && musicUnlocked && !document.hidden;
+  $('bMusic').classList.toggle('off', settings.music !== 'on');
+  if (!musicUnlocked) return;
+  musicGraph();
+  if (!mctx) { a.volume = want ? 0.4 : 0; if (want) a.play().catch(() => { }); else a.pause(); return; }
+  const t = mctx.currentTime, gg = mgain.gain;
+  gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t);
+  if (want) {
+    if (mctx.state !== 'running') mctx.resume();
+    if (a.paused) a.play().catch(() => { });
+    gg.linearRampToValueAtTime(0.4, t + 2.5);
+  } else {
+    gg.linearRampToValueAtTime(0, t + 0.8);
+    setTimeout(() => { if (!(settings.music === 'on' && !document.hidden)) a.pause(); }, 900);
+  }
+}
+
+// ---------- غبار ذهبي خفيف في ضوء الطاولة ----------
+function dust() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('dust'), x = cv.getContext('2d');
+  let W, H; const dpr = Math.min(2, devicePixelRatio || 1);
+  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener('resize', size);
+  const P = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.4, s: 0.004 + Math.random() * 0.01, ph: Math.random() * 6 }));
+  let last = 0;
+  const step = t => {
+    requestAnimationFrame(step);
+    if (t - last < 50 || document.hidden) return; last = t;
+    x.clearRect(0, 0, W, H);
+    for (const p of P) {
+      p.y -= p.s * 0.05; p.x += Math.sin(t / 3000 + p.ph) * 0.0002;
+      if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+      const a = 0.25 + 0.25 * Math.sin(t / 900 + p.ph);
+      x.fillStyle = `rgba(246,222,150,${a})`; x.beginPath(); x.arc(p.x * W, p.y * H, p.r, 0, 7); x.fill();
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 // ---------- البداية ----------
 function init() {
   keepAwake();
@@ -379,6 +442,11 @@ function init() {
   $('bAgain').onclick = () => { $('win').classList.add('hidden'); newGame(false); };
   seg('segDraw', 'draw'); seg('segDeal', 'deal'); seg('segSound', 'sound', () => snd.setMuted(settings.sound === 'off'));
   snd.setMuted(settings.sound === 'off');
+  seg('segMusic', 'music', applyMusic);
+  $('bMusic').onclick = () => { settings.music = settings.music === 'on' ? 'off' : 'on'; store.set('settings', settings); seg('segMusic', 'music', applyMusic); applyMusic(); };
+  addEventListener('pointerdown', () => { musicUnlocked = true; applyMusic(); }, { once: true, capture: true });
+  document.addEventListener('visibilitychange', applyMusic);
+  applyMusic(); dust();
   addEventListener('resize', () => { measure(); slots(); layout(true); });
   addEventListener('pointerdown', () => snd.unlock(), { once: true });
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') undo(); });
