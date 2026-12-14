@@ -7,32 +7,55 @@
 <meta name="robots" content="noindex">
 <title>زحمة الألعاب</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
 <div id="splash" class="psplash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
 <section id="solo" class="screen solo hidden">
-  <img class="bg" src="art/table_p.webp" alt="">
-  <div class="s-play">
-    <div class="pp-top s-top"><button id="sLevels" class="chip">☰ <span id="sLvl"></span></button><button id="sMusic" class="chip">♪</button></div>
-    <canvas id="scv"></canvas>
-    <div class="pp-msg" id="sMsg"></div>
-    <div class="s-bar">
-      <button id="sHammer" class="boost"><i>🔨</i><b id="sHamN"></b><span>مطرقة</span></button>
-      <button id="sPlus" class="boost"><i>➕</i><b id="sPlusN"></b><span>مكان زيادة</span></button>
-      <button id="sHint" class="boost"><i>💡</i><span>تلميح</span></button>
-      <button id="sReset" class="boost"><i>⟲</i><span>إعادة</span></button>
+  <!-- الخريطة -->
+  <div id="map" class="map">
+    <img class="bg" src="art/worlds/w1.webp" alt="">
+    <div class="m-top">
+      <div class="chip big">🪙 <b id="mCoins"></b></div>
+      <div class="chip big">⭐ <b id="mStars"></b></div>
+      <button id="mShop" class="chip big">🛒 المتجر</button>
+      <button id="mMusic" class="chip big">♪</button>
+    </div>
+    <div class="m-title"><div class="logo-cars"><img src="art/car_red.webp" alt=""><img src="art/car_blue.webp" alt=""><img src="art/car_yellow.webp" alt=""></div><h1 class="title">زحمة الألعاب</h1></div>
+    <div id="mWorlds" class="m-worlds"></div>
+    <div class="m-bottom"><button id="mPlay" class="toy-btn yellow">▶ العب</button></div>
+  </div>
+  <!-- اللعب -->
+  <div id="play" class="play hidden">
+    <img class="bg" id="playBg" src="art/worlds/w1.webp" alt="">
+    <div class="s-play">
+      <div class="pp-top s-top"><button id="sBack" class="chip">🗺️</button><div class="chip" id="sLvl"></div><div class="chip hidden" id="sTimer"></div><button id="sShopBtn" class="chip">🪙 <b id="sCoins"></b></button><button id="sMusic" class="chip">♪</button></div>
+      <canvas id="scv"></canvas>
+      <div class="pp-msg" id="sMsg"></div>
+      <div class="s-bar">
+        <button id="sHammer" class="boost"><i>🔨</i><b id="sHamN"></b><span>مطرقة</span></button>
+        <button id="sPlus" class="boost"><i>➕</i><b id="sPlusN"></b><span>مكان زيادة</span></button>
+        <button id="sHint" class="boost"><i>💡</i><span>تلميح</span></button>
+        <button id="sReset" class="boost"><i>⟲</i><span>إعادة</span></button>
+      </div>
     </div>
   </div>
+  <!-- نوافذ -->
+  <div id="wIntro" class="s-modal hidden"><div class="plate s-box w-intro"><div class="w-art" id="wArt"><span id="wIco"></span></div><div class="w-num" id="wNum"></div><h2 class="title" id="wName"></h2><div class="w-ch" id="wCh"></div><p id="wTxt"></p><button id="wGo" class="toy-btn yellow">يلا! 🚦</button></div></div>
   <div id="sWin" class="s-modal hidden"><div class="plate s-box"><div class="s-stars" id="sStars"></div><h2 class="title" id="sWinT"></h2><p id="sWinInfo"></p>
-    <button id="sNext" class="toy-btn yellow">المرحلة الجاية ▶</button><button id="sAgain" class="toy-btn small">أعدها عشان ٣ نجوم</button></div></div>
-  <div id="sFail" class="s-modal hidden"><div class="plate s-box"><div class="fail-ico">🚦</div><h2 class="title">علقت الزحمة!</h2><p>ولا سيارة تقدر تدخل، والحلبة ما تقدر تاخذ أكثر</p>
-    <button id="fHammer" class="toy-btn yellow">🔨 استخدم المطرقة</button><button id="fPlus" class="toy-btn green">➕ مكان زيادة بالحلبة</button><button id="fRetry" class="toy-btn small red">⟲ أعد المرحلة</button></div></div>
-  <div id="sMap" class="s-modal hidden"><div class="plate s-box map"><h2 class="title">المراحل</h2><div id="sMapGrid" class="s-grid"></div><button id="sMapClose" class="toy-btn small">رجوع</button></div></div>
+    <button id="sNext" class="toy-btn yellow">المرحلة الجاية ▶</button><div class="row2"><button id="sAgain" class="toy-btn small">أعدها ⟲</button><button id="sWinMap" class="toy-btn small">الخريطة 🗺️</button></div></div></div>
+  <div id="sFail" class="s-modal hidden"><div class="plate s-box"><div class="fail-ico">🚦</div><h2 class="title" id="fTitle"></h2><p id="fTxt"></p>
+    <button id="fHammer" class="toy-btn yellow">🔨 استخدم المطرقة</button><button id="fPlus" class="toy-btn green">➕ مكان زيادة بالحلبة</button><button id="fTime" class="toy-btn yellow">⏱ +٢٠ ثانية (٣٠ 🪙)</button>
+    <div class="row2"><button id="fRetry" class="toy-btn small red">⟲ أعد المرحلة</button><button id="fMap" class="toy-btn small">الخريطة 🗺️</button></div></div></div>
+  <div id="sShop" class="s-modal hidden"><div class="plate s-box"><h2 class="title">المتجر</h2><div class="shop-coins">عندك 🪙 <b id="shopCoins"></b></div>
+    <div class="shop-item"><i>🔨</i><div><b>مطرقة</b><small>تطلّع السيارة اللي تحت في أي عمود · عندك <span id="shopHam"></span></small></div><button id="buyHam" class="toy-btn small yellow">٤٠ 🪙</button></div>
+    <div class="shop-item"><i>➕</i><div><b>مكان زيادة</b><small>مكان إضافي بالحلبة للمرحلة · عندك <span id="shopPlus"></span></small></div><button id="buyPlus" class="toy-btn small yellow">٦٠ 🪙</button></div>
+    <p class="shop-note">تجمع العملات من المراحل: كل نجمة ٥ 🪙 وأول مرة تخلّص مرحلة +١٠</p>
+    <button id="shopClose" class="toy-btn small">رجوع</button></div></div>
   <audio id="soloMusic" src="audio/toybox.mp3" loop preload="auto"></audio>
 </section>
 
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

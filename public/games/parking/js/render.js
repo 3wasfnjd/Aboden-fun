@@ -1,5 +1,5 @@
 // رسم الحلبة الدوّارة: حلبة رمادية حول المواقف، وطابور تحتها، وسيارات ألعاب ممتلئة
-import { geom, carPath, pathAt, CAR, COLORS, SPEED, trackCount, capOf } from './loop.js?v=4';
+import { geom, gOf, carPath, pathAt, CAR, COLORS, SPEED, trackCount, capOf, isFrozen } from './loop.js?v=5';
 
 export const IMG = {};
 export function loadArt(base) {
@@ -11,8 +11,8 @@ export const colHex = c => HEX[c] || '#999';
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 // تحويل من وحدات الموقف إلى الشاشة
-export function fit(n, x, y, w, h) {
-  const G = geom(n);
+export function fit(lot, x, y, w, h) {
+  const n = lot.n, G = gOf(lot);
   const k = Math.min(w / G.W, h / G.H);
   const ox = x + (w - G.W * k) / 2 - G.left * k, oy = y + (h - G.H * k) / 2 - G.top * k;
   return { G, k, ox, oy, n, X: ux => ox + ux * k, Y: uy => oy + uy * k, inv: (sx, sy) => [(sx - ox) / k, (sy - oy) / k] };
@@ -20,7 +20,7 @@ export function fit(n, x, y, w, h) {
 // وين ضغط اللاعب؟ (طابور يسار/يمين، أو عمود)
 export function hit(F, sx, sy) {
   const [x, y] = F.inv(sx, sy), G = F.G;
-  if (y > G.y1 + G.RW * 0.3) return { feed: x < 0 ? 0 : 1 };
+  if (y > G.y1 + G.RW * 0.3) { let best = 0; G.feedX.forEach((fx, i) => { if (Math.abs(x - fx) < Math.abs(x - G.feedX[best])) best = i; }); return { feed: best }; }
   if (y > G.y0 - G.RW && Math.abs(x) < G.matW / 2 + 0.3) {
     const i = Math.round(x / G.LW + (G.n - 1) / 2);
     if (i >= 0 && i < G.n) return { lane: i };
@@ -32,7 +32,7 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundR
 
 // الجوال يكمّل الحركة محلياً بين التحديثات
 export function predict(lot, dt) {
-  const G = geom(lot.n);
+  const G = gOf(lot);
   lot.t = (lot.t || 0) + dt;
   for (const c of Object.values(lot.cars)) {
     if (c.st === 'loop') { c.u += SPEED.loop * dt; if (c.u >= G.per) c.u -= G.per; }
@@ -45,6 +45,7 @@ export class LotView {
   event(e, F, now) {
     const G = F.G;
     if (e.k === 'match') this.glow[e.lane] = { t: now, c: e.c };
+    if (e.k === 'thaw') this.thaw(e.lane, F, now);
     if (e.k === 'cleared') {
       const x = G.laneX(e.lane), y = G.slotY(1.5);
       const c = this.glow[e.lane] ? this.glow[e.lane].c : 0;
@@ -52,37 +53,41 @@ export class LotView {
       delete this.glow[e.lane];
     }
   }
+  thaw(lane, F, now) {
+    const G = F.G, x = G.laneX(lane);
+    for (let q = 0; q < 36; q++) { const a = Math.random() * Math.PI * 2, sp = 0.03 + Math.random() * 0.08; this.parts.push({ x: x + (Math.random() - 0.5) * 0.8, y: (Math.random() - 0.5) * G.matH * 0.8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0.06 + Math.random() * 0.07, life: 900, t0: now, col: q % 2 ? '#e6f7ff' : '#9fd8ff', rot: Math.random() * 6 }); }
+  }
   bad(lane, now) { this.shake[lane] = now; }
 
   draw(ctx, F, lot, o) {
-    const now = o.now, G = F.G, k = F.k, X = F.X, Y = F.Y;
+    const now = o.now, G = F.G, k = F.k, X = F.X, Y = F.Y, TH = o.theme || { road: ['#62667f', '#4f536b'], edge: '#e2e4f7', mat: ['#41444e', '#363950'] };
     ctx.save();
     // ---- طريق الطابور (تحت) ----
-    const fw = 2.9, fx = -fw / 2, fyTop = G.y1, fyBot = G.feedY0 + G.feedSP * 3.4;
+    const fw = G.feedW, fx = -fw / 2, fyTop = G.y1, fyBot = G.feedY0 + G.feedSP * 3.4;
     ctx.save();
     ctx.shadowColor = 'rgba(30,15,0,.45)'; ctx.shadowBlur = 0.6 * k; ctx.shadowOffsetY = 0.15 * k;
-    rr(ctx, X(fx), Y(fyTop), fw * k, (fyBot - fyTop) * k, 0.55 * k); ctx.fillStyle = '#54586f'; ctx.fill();
+    rr(ctx, X(fx), Y(fyTop), fw * k, (fyBot - fyTop) * k, 0.55 * k); ctx.fillStyle = TH.road[1]; ctx.fill();
     ctx.restore();
-    rr(ctx, X(fx + 0.1), Y(fyTop + 0.1), (fw - 0.2) * k, (fyBot - fyTop - 0.2) * k, 0.46 * k); ctx.lineWidth = 0.07 * k; ctx.strokeStyle = '#d9dbf3'; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(X(0), Y(G.feedY0 - 0.3)); ctx.lineTo(X(0), Y(fyBot - 0.35)); ctx.setLineDash([0.25 * k, 0.25 * k]); ctx.lineWidth = 0.05 * k; ctx.strokeStyle = 'rgba(220,222,245,.45)'; ctx.stroke(); ctx.setLineDash([]);
+    rr(ctx, X(fx + 0.1), Y(fyTop + 0.1), (fw - 0.2) * k, (fyBot - fyTop - 0.2) * k, 0.46 * k); ctx.lineWidth = 0.07 * k; ctx.strokeStyle = TH.edge; ctx.stroke();
+    for (let q = 0; q < G.feedX.length - 1; q++) { const mxl = (G.feedX[q] + G.feedX[q + 1]) / 2; ctx.beginPath(); ctx.moveTo(X(mxl), Y(G.feedY0 - 0.3)); ctx.lineTo(X(mxl), Y(fyBot - 0.35)); ctx.setLineDash([0.25 * k, 0.25 * k]); ctx.lineWidth = 0.05 * k; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.stroke(); ctx.setLineDash([]); }
     // ---- الحلبة ----
     const R = G.r + G.RW / 2;
     const ring = (inset, rad) => rr(ctx, X(G.x0 - G.RW / 2 + inset), Y(G.y0 - G.RW / 2 + inset), (G.x1 - G.x0 + G.RW - inset * 2) * k, (G.y1 - G.y0 + G.RW - inset * 2) * k, Math.max(0.05, rad) * k);
     ctx.save();
     ctx.shadowColor = 'rgba(30,15,0,.5)'; ctx.shadowBlur = 0.9 * k; ctx.shadowOffsetY = 0.28 * k;
-    ring(0, R); ctx.fillStyle = '#54586f'; ctx.fill();
+    ring(0, R); ctx.fillStyle = TH.road[1]; ctx.fill();
     ctx.restore();
     const g1 = ctx.createLinearGradient(0, Y(G.y0), 0, Y(G.y1));
-    g1.addColorStop(0, '#62667f'); g1.addColorStop(1, '#4f536b');
+    g1.addColorStop(0, TH.road[0]); g1.addColorStop(1, TH.road[1]);
     ring(0, R); ctx.fillStyle = g1; ctx.fill();
-    ring(0.13, R - 0.13); ctx.lineWidth = 0.15 * k; ctx.strokeStyle = '#e2e4f7'; ctx.stroke();
+    ring(0.13, R - 0.13); ctx.lineWidth = 0.15 * k; ctx.strokeStyle = TH.edge; ctx.stroke();
     rr(ctx, X(G.x0), Y(G.y0), (G.x1 - G.x0) * k, (G.y1 - G.y0) * k, G.r * k);
     ctx.setLineDash([0.3 * k, 0.42 * k]); ctx.lineWidth = 0.05 * k; ctx.strokeStyle = 'rgba(225,228,250,.42)'; ctx.stroke(); ctx.setLineDash([]);
     // ---- أرضية المواقف ----
     const mx = -G.matW / 2, my = -G.matH / 2;
-    rr(ctx, X(mx - 0.11), Y(my - 0.11), (G.matW + 0.22) * k, (G.matH + 0.22) * k, 0.56 * k); ctx.fillStyle = '#e2e4f7'; ctx.fill();
+    rr(ctx, X(mx - 0.11), Y(my - 0.11), (G.matW + 0.22) * k, (G.matH + 0.22) * k, 0.56 * k); ctx.fillStyle = TH.edge; ctx.fill();
     const g2 = ctx.createLinearGradient(0, Y(my), 0, Y(my + G.matH));
-    g2.addColorStop(0, '#41445e'); g2.addColorStop(1, '#363950');
+    g2.addColorStop(0, TH.mat[0]); g2.addColorStop(1, TH.mat[1]);
     rr(ctx, X(mx), Y(my), G.matW * k, G.matH * k, 0.48 * k); ctx.fillStyle = g2; ctx.fill();
     const t = lot.t || 0;
     for (let i = 0; i < G.n; i++) {
@@ -103,8 +108,20 @@ export class LotView {
         const v = this.vis[id] || (this.vis[id] = { y: ty });
         v.y += (ty - v.y) * 0.25; if (Math.abs(ty - v.y) < 0.01) v.y = ty;
         const glowing = gl && j >= L.length - 4;
-        drawCar(ctx, F, c.c, x + sh, v.y, Math.PI / 2, glowing ? 1 + 0.07 * Math.sin((now - gl.t) / 45) : 1, glowing ? (now - gl.t) / 550 : 0);
+        drawCar(ctx, F, c.h ? -1 : c.c, x + sh, v.y, Math.PI / 2, glowing ? 1 + 0.07 * Math.sin((now - gl.t) / 45) : 1, glowing ? (now - gl.t) / 550 : 0);
       });
+      if (isFrozen(lot, i)) {
+        rr(ctx, X(lx), Y(ly), lw * k, lh * k, 0.3 * k);
+        const ig = ctx.createLinearGradient(X(lx), Y(ly), X(lx + lw), Y(ly + lh));
+        ig.addColorStop(0, 'rgba(210,240,255,.78)'); ig.addColorStop(0.5, 'rgba(160,215,250,.62)'); ig.addColorStop(1, 'rgba(220,245,255,.8)');
+        ctx.fillStyle = ig; ctx.fill(); ctx.lineWidth = 0.08 * k; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.04 * k;
+        for (let q = 0; q < 3; q++) { const yy = ly + lh * (0.2 + q * 0.3); ctx.beginPath(); ctx.moveTo(X(lx + 0.1), Y(yy)); ctx.lineTo(X(lx + lw - 0.15), Y(yy - 0.35)); ctx.stroke(); }
+        const left = lot.frozen[i] - lot.cleared;
+        ctx.beginPath(); ctx.arc(X(x), Y(0), 0.42 * k, 0, 7); ctx.fillStyle = '#1d6fb8'; ctx.fill(); ctx.lineWidth = 0.07 * k; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.font = `800 ${0.48 * k}px 'Baloo Bhaijaan 2',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(AR(left), X(x), Y(0.03));
+        ctx.font = `${0.42 * k}px sans-serif`; ctx.fillText('❄', X(x), Y(-0.75));
+      }
       if (blocked) {
         const ci = IMG.cone, cw = 0.9;
         if (ci) { ctx.save(); ctx.translate(X(x), Y(my + 0.15)); ctx.rotate(Math.sin(now / 120) * 0.1); ctx.drawImage(ci, -cw * k / 2, -cw * k * 0.85, cw * k, cw * k * ci.height / ci.width); ctx.restore(); }
@@ -128,10 +145,19 @@ export class LotView {
         const ty = G.feedY0 + j * G.feedSP;
         const v = this.vis[id] || (this.vis[id] = { y: ty + 1.5 });
         v.y += (ty - v.y) * 0.2;
-        if (v.y > fyBot - 0.25) return;
+        if (v.y > fyBot - 0.75) return;
         const pulse = o.feedHint === ci && j === 0 ? 1 + 0.07 * Math.sin(now / 110) : 1;
-        drawCar(ctx, F, o.fog && j > 0 ? -1 : c.c, G.feedX[ci], v.y, -Math.PI / 2, pulse);
+        drawCar(ctx, F, (o.fog && j > 0) || c.h ? -1 : c.c, G.feedX[ci], v.y, -Math.PI / 2, pulse);
       });
+    });
+    // كم سيارة باقية تحت ما تبان
+    lot.feed.forEach((col, ci) => {
+      const vis = Math.floor((fyBot - 0.75 - G.feedY0) / G.feedSP) + 1, more = col.length - vis;
+      if (more > 0) {
+        const bx = X(G.feedX[ci]), by = Y(fyBot - 0.3);
+        ctx.beginPath(); ctx.arc(bx, by, 0.3 * k, 0, 7); ctx.fillStyle = '#2b2d3d'; ctx.fill(); ctx.lineWidth = 0.05 * k; ctx.strokeStyle = TH.edge; ctx.stroke();
+        ctx.font = `800 ${0.32 * k}px 'Baloo Bhaijaan 2',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('+' + AR(more), bx, by + 0.02 * k);
+      }
     });
     // السيارات اللي تمشي
     for (const c of Object.values(lot.cars)) {

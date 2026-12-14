@@ -17,11 +17,13 @@ try:
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', content_type='text/javascript'))
         ph = ctx.new_page(); ph.on('pageerror', lambda e: errors.append(str(e)))
         ph.goto('http://localhost:8784/parking/'); time.sleep(0.8); ph.screenshot(path=f'{OUT}/00_splash.png')
-        time.sleep(3)
+        time.sleep(3.2); ph.screenshot(path=f'{OUT}/01_map.png'); ph.click('#mPlay'); time.sleep(0.8)
+        if ph.is_visible('#wGo'): ph.click('#wGo')
         for lvl in LEVELS:
             ph.evaluate(f'__solo.load({lvl})'); time.sleep(0.6)
+            if ph.is_visible('#wGo'): ph.screenshot(path=f'{OUT}/L{lvl:02d}_intro.png'); ph.click('#wGo'); time.sleep(0.3)
             ph.screenshot(path=f'{OUT}/L{lvl:02d}_a.png')
-            sol = ph.evaluate(f'__solo.levels.solo[{lvl - 1}].s')
+            sol = ph.evaluate(f'__solo.levels[{lvl}].s')
             t = time.time(); i = 0; shot = False
             while time.time() - t < 150 and not ph.evaluate('__solo.done'):
                 q = ph.evaluate(QUIET)
@@ -35,7 +37,8 @@ try:
             results[lvl] = ph.evaluate('__solo.done')
             time.sleep(1.4); ph.screenshot(path=f'{OUT}/L{lvl:02d}_c.png')
             ph.evaluate("document.getElementById('sWin').classList.add('hidden');document.getElementById('sFail').classList.add('hidden')")
-        ph.click('#sLevels'); time.sleep(0.5); ph.screenshot(path=f'{OUT}/map.png'); ph.click('#sMapClose')
+        ph.click('#sBack'); time.sleep(0.6); ph.screenshot(path=f'{OUT}/map.png')
+        ph.click('#mShop'); time.sleep(0.3); ph.click('#buyHam'); time.sleep(0.3); ph.screenshot(path=f'{OUT}/shop.png')
         ctx.close()
 finally:
     srv.terminate()
