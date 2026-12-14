@@ -16,8 +16,8 @@ try:
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2, record_video_dir=OUT, record_video_size={'width': 390, 'height': 844})
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', content_type='text/javascript'))
         ph = ctx.new_page(); ph.on('pageerror', lambda e: errors.append(str(e)))
-        ph.goto('http://localhost:8784/parking/'); time.sleep(1.2)
-        ph.click('#btnSolo'); time.sleep(1.5)
+        ph.goto('http://localhost:8784/parking/'); time.sleep(0.8); ph.screenshot(path=f'{OUT}/00_splash.png')
+        time.sleep(3)
         for lvl in LEVELS:
             ph.evaluate(f'__solo.load({lvl})'); time.sleep(0.6)
             ph.screenshot(path=f'{OUT}/L{lvl:02d}_a.png')

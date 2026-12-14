@@ -1,5 +1,5 @@
 // رسم الحلبة الدوّارة: حلبة رمادية حول المواقف، وطابور تحتها، وسيارات ألعاب ممتلئة
-import { geom, carPath, pathAt, CAR, COLORS, SPEED, trackCount, capOf } from './loop.js?v=3';
+import { geom, carPath, pathAt, CAR, COLORS, SPEED, trackCount, capOf } from './loop.js?v=4';
 
 export const IMG = {};
 export function loadArt(base) {

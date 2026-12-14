@@ -1,7 +1,7 @@
 // «العب لحالي»: مراحل الحلبة الدوّارة على الجوال
-import { makeLot, step, settle, send, hammer, trackCount, capOf, laneTops } from './loop.js?v=3';
-import { LotView, fit, hit, loadArt } from './render.js?v=3';
-import * as snd from './audio.js?v=3';
+import { makeLot, step, settle, send, hammer, trackCount, capOf, laneTops, solveFrom } from './loop.js?v=4';
+import { LotView, fit, hit, loadArt } from './render.js?v=4';
+import * as snd from './audio.js?v=4';
 import { keepAwake } from '../../shared/keepawake.js';
 
 const $ = id => document.getElementById(id);
@@ -35,7 +35,7 @@ export async function startSolo() {
   music = $('soloMusic');
   addEventListener('pointerdown', () => { snd.unlock(); applyMusic(); }, { once: true, capture: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) snd.musicOff(music); else applyMusic(); });
-  LV = await fetch(BASE + 'levels.json?v=3').then(r => r.json());
+  LV = await fetch(BASE + 'levels.json?v=4').then(r => r.json());
   window.__solo = { get lot() { return lot; }, get done() { return done; }, load, send: k => doSend(k), get level() { return st.cur; }, levels: LV };
   load(Math.min(st.level, LV.solo.length));
   requestAnimationFrame(frame);
@@ -83,9 +83,11 @@ function onTap(e) {
 function hint() {
   if (done) return;
   const tops = laneTops(lot);
+  // نفكر خطوات لقدّام: أي طابور يوصلنا للفوز؟
+  let sol = null; try { sol = solveFrom(JSON.parse(JSON.stringify(lot)), 2500); } catch (e) { sol = null; }
   const good = [0, 1].filter(k => lot.feed[k].length && (tops.includes(lot.cars[lot.feed[k][0]].c) || tops.includes(-1)));
   const any = [0, 1].filter(k => lot.feed[k].length);
-  hintCol = good.length ? good[0] : any.length ? any[0] : -1;
+  hintCol = sol && sol.length ? sol[0] : good.length ? good[0] : any.length ? any[0] : -1;
   msg(hintCol < 0 ? 'استنى السيارات اللي بالحلبة تلقى مكانها' : trackCount(lot) >= capOf(lot) ? 'الحلبة مليانة… استنى شوي' : 'جرّب السيارة اللي تنبض');
 }
 function win() {

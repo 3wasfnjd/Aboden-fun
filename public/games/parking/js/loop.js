@@ -200,7 +200,7 @@ export function levelSpec(level) {
 }
 export function makeSpec(seed, k, n, cap) {
   const r = rng(seed);
-  for (let tries = 0; tries < 4000; tries++) {
+  for (let tries = 0; tries < 20000; tries++) {
     const cars = []; for (let c = 0; c < k; c++) for (let i = 0; i < MATCH; i++) cars.push(c);
     for (let i = cars.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cars[i], cars[j]] = [cars[j], cars[i]]; }
     const lanes = []; for (let i = 0; i < n; i++) lanes.push(cars.slice(i * 4, i * 4 + 4));
@@ -212,7 +212,7 @@ export function makeSpec(seed, k, n, cap) {
     const tops = lanes.map(l => l[l.length - 1]);
     if (!feed.some(f => f.length && tops.includes(f[0]))) continue;
     const sol = solveQ(spec, 1500);
-    if (sol && sol.length >= Math.min(3, feed[0].length + feed[1].length) && [1 / 60, 1 / 30, 1 / 45, 1 / 120, 1 / 50].every(d => verify(spec, sol, d))) { spec.sol = sol; return spec; }
+    if (sol && sol.length >= Math.min(3, feed[0].length + feed[1].length) && [1 / 60, 1 / 30].every(d => verify(spec, sol, d)) && robust(spec, sol, r)) { spec.sol = sol; return spec; }
   }
   return null;
 }
@@ -277,10 +277,28 @@ export function solveQ(spec, budget = 4000) {
     }
     return null;
   };
-  const lot = makeLot(spec); runQuiet(lot);
+  const lot = spec.cars ? cloneLot(spec) : makeLot(spec); if (!spec.cars) runQuiet(lot);
   return dfs(lot);
 }
+// حل من حالة لعب حالية (للتلميح والاختبار)
+export const solveFrom = (lot, budget = 3000) => solveQ(lot, budget);
 
+// نفس الحل لكن اللاعب يتأخر شوي عشوائياً بكل ضغطة (مثل اللاعب الحقيقي) — المرحلة لازم تتحمل هالشي
+export function robust(spec, sol, r, runs = 10, need = 9) {
+  let okN = 0;
+  for (let t = 0; t < runs; t++) {
+    const lot = makeLot(spec); let i = 0, wait = -1, res = false;
+    while (lot.t < 400) {
+      step(lot, 1 / 60); settle(lot); lot.events.length = 0;
+      if (lot.won) { res = true; break; }
+      if (lot.stuck) break;
+      if (quiet(lot)) { if (wait < 0) wait = lot.t + r() * 0.9; if (lot.t >= wait) { if (i >= sol.length) break; send(lot, sol[i++]); wait = -1; } }
+    }
+    if (res) okN++;
+    if (runs - t - 1 + okN < need) return false;
+  }
+  return okN >= need;
+}
 // نعيد الحل بخطوات ناعمة (مثل اللعب الحقيقي) ونتأكد إنه يوصل للفوز
 export function verify(spec, sol, dt = 1 / 60) {
   const lot = makeLot(spec); let i = 0;
