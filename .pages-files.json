@@ -191,6 +191,7 @@
   "games/parking/js/net.js",
   "games/parking/js/phone.js",
   "games/parking/js/render.js",
+  "games/parking/js/solo.js",
   "games/parking/js/tv.js",
   "games/shared/awake.mp4",
   "games/shared/fonts.css",

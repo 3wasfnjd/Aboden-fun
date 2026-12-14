@@ -127,5 +127,29 @@ button{font-family:inherit;cursor:pointer}
 .pp-bar{display:flex;gap:10px;justify-content:center}
 .pp-bar .toy-btn{flex:1;max-width:200px}
 .p-lost{position:fixed;top:0;left:0;right:0;background:#e5342e;color:#fff;text-align:center;padding:10px;font-weight:800;z-index:50}
-.home-card .title,.p-view .title{text-shadow:4.0px 0.0px 0 #1c3d8c,3.6px 1.7px 0 #1c3d8c,2.5px 3.1px 0 #1c3d8c,0.9px 3.9px 0 #1c3d8c,-0.9px 3.9px 0 #1c3d8c,-2.5px 3.1px 0 #1c3d8c,-3.6px 1.7px 0 #1c3d8c,-4.0px 0.0px 0 #1c3d8c,-3.6px -1.7px 0 #1c3d8c,-2.5px -3.1px 0 #1c3d8c,-0.9px -3.9px 0 #1c3d8c,0.9px -3.9px 0 #1c3d8c,2.5px -3.1px 0 #1c3d8c,3.6px -1.7px 0 #1c3d8c,2.0px 0.0px 0 #1c3d8c,1.6px 1.2px 0 #1c3d8c,0.6px 1.9px 0 #1c3d8c,-0.6px 1.9px 0 #1c3d8c,-1.6px 1.2px 0 #1c3d8c,-2.0px 0.0px 0 #1c3d8c,-1.6px -1.2px 0 #1c3d8c,-0.6px -1.9px 0 #1c3d8c,0.6px -1.9px 0 #1c3d8c,1.6px -1.2px 0 #1c3d8c,0 7px 0 #10265e,0 10px 16px rgba(0,0,0,.4);color:#ffd23a;background:none;-webkit-background-clip:initial}
+.home-card .title,.p-view .title,.s-box .title{text-shadow:4.0px 0.0px 0 #1c3d8c,3.6px 1.7px 0 #1c3d8c,2.5px 3.1px 0 #1c3d8c,0.9px 3.9px 0 #1c3d8c,-0.9px 3.9px 0 #1c3d8c,-2.5px 3.1px 0 #1c3d8c,-3.6px 1.7px 0 #1c3d8c,-4.0px 0.0px 0 #1c3d8c,-3.6px -1.7px 0 #1c3d8c,-2.5px -3.1px 0 #1c3d8c,-0.9px -3.9px 0 #1c3d8c,0.9px -3.9px 0 #1c3d8c,2.5px -3.1px 0 #1c3d8c,3.6px -1.7px 0 #1c3d8c,2.0px 0.0px 0 #1c3d8c,1.6px 1.2px 0 #1c3d8c,0.6px 1.9px 0 #1c3d8c,-0.6px 1.9px 0 #1c3d8c,-1.6px 1.2px 0 #1c3d8c,-2.0px 0.0px 0 #1c3d8c,-1.6px -1.2px 0 #1c3d8c,-0.6px -1.9px 0 #1c3d8c,0.6px -1.9px 0 #1c3d8c,1.6px -1.2px 0 #1c3d8c,0 7px 0 #10265e,0 10px 16px rgba(0,0,0,.4);color:#ffd23a;background:none;-webkit-background-clip:initial}
 .lb-title .title{text-shadow:7.0px 0.0px 0 #1c3d8c,6.7px 2.2px 0 #1c3d8c,5.7px 4.1px 0 #1c3d8c,4.1px 5.7px 0 #1c3d8c,2.2px 6.7px 0 #1c3d8c,0.0px 7.0px 0 #1c3d8c,-2.2px 6.7px 0 #1c3d8c,-4.1px 5.7px 0 #1c3d8c,-5.7px 4.1px 0 #1c3d8c,-6.7px 2.2px 0 #1c3d8c,-7.0px 0.0px 0 #1c3d8c,-6.7px -2.2px 0 #1c3d8c,-5.7px -4.1px 0 #1c3d8c,-4.1px -5.7px 0 #1c3d8c,-2.2px -6.7px 0 #1c3d8c,-0.0px -7.0px 0 #1c3d8c,2.2px -6.7px 0 #1c3d8c,4.1px -5.7px 0 #1c3d8c,5.7px -4.1px 0 #1c3d8c,6.7px -2.2px 0 #1c3d8c,4.0px 0.0px 0 #1c3d8c,3.5px 2.0px 0 #1c3d8c,2.0px 3.5px 0 #1c3d8c,0.0px 4.0px 0 #1c3d8c,-2.0px 3.5px 0 #1c3d8c,-3.5px 2.0px 0 #1c3d8c,-4.0px 0.0px 0 #1c3d8c,-3.5px -2.0px 0 #1c3d8c,-2.0px -3.5px 0 #1c3d8c,-0.0px -4.0px 0 #1c3d8c,2.0px -3.5px 0 #1c3d8c,3.5px -2.0px 0 #1c3d8c,0 14px 0 #10265e,0 20px 30px rgba(0,0,0,.45);color:#ffd23a;background:none}
+
+/* اللعب الفردي */
+.solo{display:flex;flex-direction:column}
+.s-play{z-index:1;flex:1;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom))}
+.s-top{padding:0}
+.chip{border:0;font-family:inherit;background:#fff;border-radius:999px;padding:5px 14px;font-weight:800;font-size:18px;box-shadow:0 4px 0 #d9a35c;color:#1c3d8c}
+.chip.off{color:#b9a58a;text-decoration:line-through}
+#scv{flex:1;width:100%;min-height:0;touch-action:none}
+.pp-bar .toy-btn b{font-size:14px}
+.s-modal{position:fixed;inset:0;z-index:20;background:rgba(50,20,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.s-box{width:min(380px,100%);padding:24px 22px 26px;text-align:center;display:flex;flex-direction:column;gap:12px;animation:pop .5s ease-out}
+.s-box .title{font-size:44px}
+.s-box p{font-size:19px;font-weight:700;color:#7a4a1c;line-height:1.5}
+.s-box p small{font-size:15px;color:#a07a50}
+.s-stars{display:flex;justify-content:center;gap:6px;font-size:66px;line-height:1}
+.s-stars span{color:#e4d6bd;text-shadow:0 4px 0 #c9b48f}
+.s-stars span.on{color:#ffc21a;text-shadow:0 4px 0 #c97800,0 0 18px #ffd84a;animation:pop .6s ease-out both}
+.s-box.map{max-height:88vh}
+.s-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;overflow:auto;padding:4px}
+.lv{border:0;font-family:inherit;border-radius:16px;background:linear-gradient(180deg,#5aa2ff,#2f6fe0);color:#fff;box-shadow:0 5px 0 #1d4aa8;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center}
+.lv b{font-size:22px;line-height:1.1}
+.lv i{direction:ltr;font-style:normal;font-size:11px;color:#ffd84a;letter-spacing:-1px}
+.lv.cur{background:linear-gradient(180deg,#ffe066,#ffb81a);color:#5a2c00;box-shadow:0 5px 0 #c97800}
+.lv.lock{background:#cfc2aa;box-shadow:0 5px 0 #9c8a6c}
