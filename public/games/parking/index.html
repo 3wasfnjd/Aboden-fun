@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#8a4f1f">
+<meta name="robots" content="noindex">
+<title>زحمة الألعاب</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <img class="bg" src="art/table_p.webp" alt="">
+  <div class="home-card plate">
+    <div class="logo-cars"><img src="art/car_red.webp" alt=""><img src="art/car_blue.webp" alt=""><img src="art/car_yellow.webp" alt=""></div>
+    <h1 class="title">زحمة الألعاب</h1>
+    <p>رتّب السيارات… قبلهم!</p>
+    <button id="btnTv" class="toy-btn yellow">📺 هذا الجهاز هو الشاشة</button>
+    <button id="btnPhone" class="toy-btn blue">📱 أنا لاعب (جوال)</button>
+  </div>
+</section>
+
+<section id="tv" class="screen tv hidden">
+  <div id="stage">
+    <img class="bg" src="art/table.webp" alt="" style="position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover">
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <div id="lobby" class="layer lobby">
+      <div class="lb-title">
+        <div class="logo-cars big"><img src="art/car_green.webp" alt=""><img src="art/car_red.webp" alt=""><img src="art/car_blue.webp" alt=""><img src="art/car_yellow.webp" alt=""></div>
+        <h1 class="title">زحمة الألعاب</h1>
+        <p>كل عمود بلون واحد… ومين يرتّب موقفه أول يفوز!</p>
+      </div>
+      <div class="lb-join plate">
+        <div id="qr" class="qr"></div>
+        <div>
+          <div class="lj-h">امسح بجوالك وادخل</div>
+          <div class="lj-s">أو افتح</div>
+          <div id="joinUrl" class="lj-url"></div>
+          <div class="lj-s">واكتب الرمز</div>
+          <div id="roomCode" class="lj-code">----</div>
+        </div>
+      </div>
+      <div class="lb-players plate">
+        <div class="lp-h"><span id="modeName">سباق</span><b id="pCount">٠/٨</b></div>
+        <div id="lobbyList" class="lp-list"></div>
+        <div id="lobbyHint" class="lp-hint">بانتظار اللاعبين…</div>
+      </div>
+      <div class="how plate">
+        <div><b>١</b> اضغط عمود: تطلع سيارته</div>
+        <div><b>٢</b> اضغط عمود بنفس اللون أو فاضي: تلف وتوقف فيه</div>
+        <div><b>٣</b> كمّلت عمود؟ ترسل زحمة لخصمك 🚧</div>
+      </div>
+      <div id="netStatus" class="net-status"></div>
+    </div>
+
+    <div id="game" class="layer game hidden">
+      <canvas id="cv" width="1920" height="1080"></canvas>
+      <div id="tags"></div>
+      <div class="hud">
+        <div class="hud-round plate small"><span id="hRound"></span><b id="hLabel"></b></div>
+        <div class="hud-timer plate small"><span>⏱</span><b id="hTime"></b></div>
+      </div>
+      <div id="count" class="count hidden"><div class="c-round" id="cRound"></div><div class="c-num" id="cNum"></div><div class="c-label" id="cLabel"></div></div>
+      <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <div id="result" class="layer overlay hidden"><div class="plate big-board"><div class="bb-h" id="rH"></div><div id="rList" class="bb-list"></div><div class="bb-s" id="rS"></div></div></div>
+    <div id="end" class="layer overlay hidden"><div class="plate big-board end-box"><div class="trophy">🏆</div><div class="bb-h">بطل الزحمة</div><div class="end-name" id="endName"></div><div id="endList" class="bb-list"></div><div class="bb-s">«العب مرة ثانية» من أي جوال أو OK بالريموت</div></div></div>
+  </div>
+  <audio id="music" src="audio/toybox.mp3" loop preload="auto"></audio>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<section id="phone" class="screen phone hidden">
+  <img class="bg" src="art/table_p.webp" alt="">
+  <div id="pJoin" class="p-view plate">
+    <div class="logo-cars"><img src="art/car_red.webp" alt=""><img src="art/car_blue.webp" alt=""><img src="art/car_yellow.webp" alt=""></div>
+    <h1 class="title">زحمة الألعاب</h1>
+    <label>رمز الغرفة (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="12" autocomplete="off" placeholder="اسمك">
+    <button id="btnJoin" class="toy-btn yellow">ادخل</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+  <div id="pWait" class="p-view plate hidden">
+    <div class="p-me" id="pMe"></div>
+    <div class="p-msg" id="pMsg"></div>
+    <div id="pTeam" class="p-team hidden"></div>
+    <div id="pMode" class="p-mode hidden"><button data-m="solo" class="toy-btn small">🏁 كل واحد لحاله</button><button data-m="team" class="toy-btn small">🤝 فرق</button></div>
+    <button id="btnStart" class="toy-btn yellow hidden">ابدأ</button>
+  </div>
+  <div id="pPlay" class="p-play hidden">
+    <div class="pp-top"><div class="pp-me" id="ppMe"></div><div class="pp-time" id="ppTime"></div><div class="pp-score" id="ppScore"></div></div>
+    <canvas id="pcv"></canvas>
+    <div class="pp-msg" id="ppMsg"></div>
+    <div class="pp-bar"><button id="btnUndo" class="toy-btn small">↩︎ تراجع <b id="undoN"></b></button><button id="btnReset" class="toy-btn small red">⟲ علقت؟ من جديد</button></div>
+  </div>
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع</div>
+</section>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
