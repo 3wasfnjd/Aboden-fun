@@ -15,8 +15,9 @@ export function rng(seed) {
 const LW = 1.0, SP = 1.12, RW = 1.3;
 export const CAR = { w: 0.76, h: 0.76 * 167 / 120 };
 const geoCache = new Map();
-export function geom(n) {
-  if (geoCache.has(n)) return geoCache.get(n);
+export function geom(n, nf = 2) {
+  const ck = n + ':' + nf;
+  if (geoCache.has(ck)) return geoCache.get(ck);
   const laneLen = LANE_CAP * SP + 0.36;
   const matW = n * LW + 0.36, matH = laneLen + 0.3;
   const x0 = -matW / 2 - RW / 2, x1 = matW / 2 + RW / 2, y0 = -matH / 2 - RW / 2, y1 = matH / 2 + RW / 2;
@@ -52,24 +53,36 @@ export function geom(n) {
     topU.push(L[iTop] + ((x1 - r) - laneX(i)));
     botU.push(laneX(i) >= 0 ? laneX(i) : per + laneX(i));
   }
-  const feedX = [-0.62, 0.62];
+  const feedX = nf === 3 ? [-1.02, 0, 1.02] : [-0.62, 0.62];
   const feedY0 = y1 + RW / 2 + 0.75;
-  const G = { n, LW, SP, RW, laneLen, matW, matH, x0, x1, y0, y1, r, per, at, laneX, slotY, topU, botU, feedX, feedY0, feedSP: 1.02, P,
+  const G = { n, nf, feedW: nf === 3 ? 3.9 : 2.9, LW, SP, RW, laneLen, matW, matH, x0, x1, y0, y1, r, per, at, laneX, slotY, topU, botU, feedX, feedY0, feedSP: 1.02, P,
     feedU: x => (x >= 0 ? x : per + x),
     W: x1 - x0 + RW, H: (feedY0 + 4 * 1.02) - (y0 - RW / 2), top: y0 - RW / 2, left: x0 - RW / 2 };
-  geoCache.set(n, G); void topStart;
+  geoCache.set(ck, G); void topStart;
   return G;
 }
+
+export const gOf = lot => geom(lot.n, lot.feed.length);
 
 // ---------- الحالة ----------
 // lot = { n, lanes: [[id...]] (0 = تحت), cars: {id: car}, feed: [[id...],[id...]] (0 = قدّام), cap, ... }
 export function makeLot(spec) {
-  const lot = { n: spec.lanes.length, cap: spec.cap, cars: {}, lanes: [], feed: [[], []], nextId: 1, t: 0, cleared: 0, lastEvt: 0, stuck: false, won: false, blocked: {}, fog: 0, extra: 0, events: [] };
+  const lot = { n: spec.lanes.length, cap: spec.cap, cars: {}, lanes: [], feed: spec.feed.map(() => []), frozen: { ...(spec.frz || {}) }, nextId: 1, t: 0, cleared: 0, lastEvt: 0, stuck: false, won: false, blocked: {}, fog: 0, extra: 0, events: [] };
   const mk = c => { const id = lot.nextId++; lot.cars[id] = { id, c, st: 'q', u: 0, p: 0 }; return id; };
   spec.lanes.forEach((l, i) => { lot.lanes.push(l.map((c, j) => { const id = mk(c); Object.assign(lot.cars[id], { st: 'lane', lane: i }); return id; })); });
   spec.feed.forEach((col, k) => { lot.feed[k] = col.map(c => mk(c)); });
-  (spec.track || []).forEach((c, k) => { const id = mk(c); Object.assign(lot.cars[id], { st: 'loop', u: geom(lot.n).per * (0.55 + k * 0.12), d: 0 }); });
+  // سيارات مخفية ❓ (شكل بس — ما تغيّر المنطق)
+  if (spec.hid) {
+    const r = rng(spec.hs || 1);
+    lot.lanes.forEach(L => L.forEach((id, j) => { if (j < L.length - 1 && r() < spec.hid) lot.cars[id].h = true; }));
+    lot.feed.forEach(F => F.forEach((id, j) => { if (j > 0 && r() < spec.hid) lot.cars[id].h = true; }));
+  }
+  (spec.track || []).forEach((c, k) => { const id = mk(c); Object.assign(lot.cars[id], { st: 'loop', u: gOf(lot).per * (0.55 + k * 0.12), d: 0 }); });
   return lot;
+}
+function reveal(lot) {
+  for (const L of lot.lanes) if (L.length) { const c = lot.cars[L[L.length - 1]]; if (c.h) { c.h = false; lot.events.push({ k: 'reveal' }); } }
+  for (const F of lot.feed) if (F.length) { const c = lot.cars[F[0]]; if (c.h) c.h = false; }
 }
 export const trackCount = lot => Object.values(lot.cars).filter(c => c.st === 'loop' || c.st === 'exit' || c.st === 'feed').length;
 export const capOf = lot => lot.cap + lot.extra;
@@ -82,7 +95,7 @@ export function pathAt(pts, d) {
 }
 // مسارات الحركة (تتحسب من الحالة عشان الجوال يرسمها بنفس الطريقة)
 export function carPath(lot, car) {
-  const G = geom(lot.n);
+  const G = gOf(lot);
   if (car.st === 'enter') { const j = Math.max(0, lot.lanes[car.lane].indexOf(car.id)); return [[G.laneX(car.lane), G.y0], [G.laneX(car.lane), G.slotY(j)]]; }
   if (car.st === 'exit') return [[G.laneX(car.lane), G.slotY(0)], [G.laneX(car.lane), G.y1]];
   if (car.st === 'feed') { const x = G.feedX[car.col]; return [[x, G.feedY0], [x, G.y1 + 0.2], [x, G.y1]]; }
@@ -94,31 +107,34 @@ export function canSend(lot, col) { return !lot.won && lot.feed[col] && lot.feed
 export function send(lot, col) {
   if (!canSend(lot, col)) return false;
   const id = lot.feed[col].shift(), car = lot.cars[id];
-  Object.assign(car, { st: 'feed', col, p: 0 });
+  Object.assign(car, { st: 'feed', col, p: 0, h: false }); reveal(lot);
   lot.lastEvt = lot.t; lot.events.push({ k: 'send', c: car.c });
   return true;
 }
 // المطرقة: تطلع السيارة اللي تحت في العمود للحلبة
 export function hammer(lot, lane) {
   const L = lot.lanes[lane];
+  if (isFrozen(lot, lane)) return false;
   if (!L || !L.length || trackCount(lot) >= capOf(lot) + 1) return false;
   const id = L.shift(), car = lot.cars[id];
-  Object.assign(car, { st: 'exit', lane, p: 0 });
+  Object.assign(car, { st: 'exit', lane, p: 0, h: false }); reveal(lot);
   lot.lastEvt = lot.t; lot.events.push({ k: 'hammer', lane });
   return true;
 }
 const topColor = (lot, i) => { const L = lot.lanes[i]; return L.length ? lot.cars[L[L.length - 1]].c : -1; };
 export function laneTops(lot) { return lot.lanes.map((_, i) => topColor(lot, i)); }
 
+export const isFrozen = (lot, i) => (lot.frozen && lot.frozen[i] || 0) > lot.cleared;
 function accept(lot, car, i) {
   const L = lot.lanes[i];
+  if (isFrozen(lot, i)) return false;
   if (lot.clearing && lot.clearing[i]) return false;
   if ((lot.blocked[i] || 0) > lot.t) return false;
   if (L.length && topColor(lot, i) !== car.c) return false;
   if (L.length >= LANE_CAP) {
     // تطلع السيارة اللي تحت
     const out = L.shift(), oc = lot.cars[out];
-    Object.assign(oc, { st: 'exit', lane: i, p: 0 });
+    Object.assign(oc, { st: 'exit', lane: i, p: 0, h: false });
     lot.events.push({ k: 'push', lane: i });
   }
   L.push(car.id);
@@ -131,7 +147,7 @@ function accept(lot, car, i) {
 export function step(lot, dt) {
   if (lot.won) return;
   lot.t += dt;
-  const G = geom(lot.n);
+  const G = gOf(lot);
   lot.clearing = lot.clearing || {};
   for (const car of Object.values(lot.cars)) {
     if (car.st === 'loop') {
@@ -163,18 +179,21 @@ export function step(lot, dt) {
     delete lot.clearing[k];
     lot.cleared++; lot.lastEvt = lot.t;
     lot.events.push({ k: 'cleared', lane: i });
+    for (const f in lot.frozen) if (lot.frozen[f] === lot.cleared) lot.events.push({ k: 'thaw', lane: +f });
   }
+  reveal(lot);
   // الفوز / الزحمة
   if (!Object.keys(lot.cars).length) { lot.won = true; lot.events.push({ k: 'win' }); return; }
   const loopers = Object.values(lot.cars).filter(c => c.st === 'loop');
   const moving = Object.values(lot.cars).some(c => c.st === 'enter' || c.st === 'exit' || c.st === 'feed') || Object.keys(lot.clearing).length;
-  const canFeed = (lot.feed[0].length || lot.feed[1].length) && trackCount(lot) < capOf(lot);
+  const anyFeed = lot.feed.some(f => f.length);
+  const canFeed = anyFeed && trackCount(lot) < capOf(lot);
   if (lot.lastEvt >= lot.t - dt / 2) for (const c of loopers) c.d = 0;
   const wasStuck = lot.stuck;
   lot.stuck = !moving && !canFeed && loopers.length > 0 && loopers.every(c => (c.d || 0) >= G.per + 0.5) && !Object.values(lot.blocked).some(t => t > lot.t);
   if (!lot.stuck && !moving && !canFeed && !loopers.length && !Object.values(lot.cars).some(c => c.st === 'enter')) {
     // ما فيه شي يتحرك ولا نقدر نرسل (الطابور فاضي والحلبة فاضية لكن باقي سيارات بالمواقف)
-    lot.stuck = !(lot.feed[0].length || lot.feed[1].length);
+    lot.stuck = !anyFeed;
   }
   if (lot.stuck && !wasStuck) lot.events.push({ k: 'stuck' });
 }
@@ -198,7 +217,8 @@ export function levelSpec(level) {
   const cap = level < 9 ? 5 : 6;
   return { k, n, cap };
 }
-export function makeSpec(seed, k, n, cap) {
+export function makeSpec(seed, k, n, cap, opt = {}) {
+  const nf = opt.feeds || 2;
   const r = rng(seed);
   for (let tries = 0; tries < 20000; tries++) {
     const cars = []; for (let c = 0; c < k; c++) for (let i = 0; i < MATCH; i++) cars.push(c);
@@ -206,13 +226,19 @@ export function makeSpec(seed, k, n, cap) {
     const lanes = []; for (let i = 0; i < n; i++) lanes.push(cars.slice(i * 4, i * 4 + 4));
     const rest = cars.slice(n * 4);
     if (lanes.some(l => l.every(c => c === l[0]))) continue;
-    const feed = [[], []]; rest.forEach((c, i) => feed[i % 2].push(c));
+    const feed = Array.from({ length: nf }, () => []); rest.forEach((c, i) => feed[i % nf].push(c));
     const spec = { lanes, feed, cap };
+    if (opt.frozen) {
+      const frz = {}; const idx = lanes.map((_, i) => i).sort(() => r() - 0.5).slice(0, opt.frozen);
+      idx.forEach((i, j) => frz[i] = 1 + j + (r() < 0.4 ? 1 : 0));
+      spec.frz = frz;
+    }
+    if (opt.hidden) { spec.hid = opt.hidden; spec.hs = (seed + tries * 7) >>> 0; }
     // لازم أول سيارة بالطابور تطابق شي (عشان البداية تكون واضحة)
-    const tops = lanes.map(l => l[l.length - 1]);
+    const tops = lanes.map((l, i) => (spec.frz && spec.frz[i]) ? -9 : l[l.length - 1]);
     if (!feed.some(f => f.length && tops.includes(f[0]))) continue;
     const sol = solveQ(spec, 1500);
-    if (sol && sol.length >= Math.min(3, feed[0].length + feed[1].length) && [1 / 60, 1 / 30].every(d => verify(spec, sol, d)) && robust(spec, sol, r)) { spec.sol = sol; return spec; }
+    if (sol && sol.length >= Math.min(3, feed.flat().length) && [1 / 60, 1 / 30].every(d => verify(spec, sol, d)) && robust(spec, sol, r)) { spec.sol = sol; return spec; }
   }
   return null;
 }
@@ -233,7 +259,7 @@ export function autoplay(spec, r, style = 0, maxT = 240) {
     wait -= dt;
     if (wait <= 0) {
       const tops = laneTops(lot);
-      const opts = [0, 1].filter(k => canSend(lot, k));
+      const opts = lot.feed.map((_, k) => k).filter(k => canSend(lot, k));
       if (opts.length) {
         const good = opts.filter(k => tops.includes(lot.cars[lot.feed[k][0]].c) || tops.includes(-1));
         const pick = good.length && r() > 0.15 * (style % 3) ? good[Math.floor(r() * good.length)] : opts[Math.floor(r() * opts.length)];
@@ -248,7 +274,7 @@ export function autoplay(spec, r, style = 0, maxT = 240) {
 // حلّال: نرسل سيارة، ننتظر لين تهدأ الحلبة، ونجرب الطابورين (بحث بالعمق)
 const cloneLot = lot => JSON.parse(JSON.stringify(lot));
 function quiet(lot) {
-  const G = geom(lot.n);
+  const G = gOf(lot);
   const cars = Object.values(lot.cars);
   if (cars.some(c => c.st === 'enter' || c.st === 'exit' || c.st === 'feed')) return false;
   if (lot.clearing && Object.keys(lot.clearing).length) return false;
@@ -270,7 +296,7 @@ export function solveQ(spec, budget = 4000) {
     if (lot.stuck || ++nodes > budget) return null;
     const s = sig(lot); if (seen.has(s)) return null; seen.add(s);
     const tops = laneTops(lot);
-    const order = [0, 1].filter(k => canSend(lot, k)).sort((a, b) => (tops.includes(lot.cars[lot.feed[b][0]].c) ? 1 : 0) - (tops.includes(lot.cars[lot.feed[a][0]].c) ? 1 : 0));
+    const order = lot.feed.map((_, k) => k).filter(k => canSend(lot, k)).sort((a, b) => (tops.includes(lot.cars[lot.feed[b][0]].c) ? 1 : 0) - (tops.includes(lot.cars[lot.feed[a][0]].c) ? 1 : 0));
     for (const k of order) {
       const L = cloneLot(lot); send(L, k); runQuiet(L);
       const r = dfs(L); if (r) return [k, ...r];
@@ -309,4 +335,19 @@ export function verify(spec, sol, dt = 1 / 60) {
     if (quiet(lot)) { if (i >= sol.length) return false; send(lot, sol[i++]); }
   }
   return false;
+}
+
+// كم ياخذ حل المرحلة من وقت (لتحدي الوقت)
+export function playTimes(spec, sol, r, runs = 6) {
+  const out = [];
+  for (let t = 0; t < runs; t++) {
+    const lot = makeLot(spec); let i = 0, wait = -1;
+    while (lot.t < 600) {
+      step(lot, 1 / 60); settle(lot); lot.events.length = 0;
+      if (lot.won) { out.push(lot.t); break; }
+      if (lot.stuck) break;
+      if (quiet(lot)) { if (wait < 0) wait = lot.t + r() * 0.9; if (lot.t >= wait) { if (i >= sol.length) break; send(lot, sol[i++]); wait = -1; } }
+    }
+  }
+  return out.sort((a, b) => a - b);
 }
