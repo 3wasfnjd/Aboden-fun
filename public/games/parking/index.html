@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>زحمة الألعاب</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -21,6 +21,7 @@
     <p>رتّب السيارات… قبلهم!</p>
     <button id="btnTv" class="toy-btn yellow">📺 هذا الجهاز هو الشاشة</button>
     <button id="btnPhone" class="toy-btn blue">📱 أنا لاعب (جوال)</button>
+    <button id="btnSolo" class="toy-btn green">🎮 العب لحالي على الجوال</button>
   </div>
 </section>
 
@@ -104,6 +105,20 @@
   <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع</div>
 </section>
 
-<script type="module" src="js/main.js?v=1"></script>
+<section id="solo" class="screen solo hidden">
+  <img class="bg" src="art/table_p.webp" alt="">
+  <div class="s-play">
+    <div class="pp-top s-top"><button id="sLevels" class="chip">☰ <span id="sLvl"></span></button><div class="chip" id="sMoves"></div><button id="sMusic" class="chip">♪</button></div>
+    <canvas id="scv"></canvas>
+    <div class="pp-msg" id="sMsg"></div>
+    <div class="pp-bar"><button id="sUndo" class="toy-btn small">↩︎ تراجع</button><button id="sHint" class="toy-btn small green">💡 تلميح <b id="sHintN"></b></button><button id="sReset" class="toy-btn small red">⟲ إعادة</button></div>
+  </div>
+  <div id="sWin" class="s-modal hidden"><div class="plate s-box"><div class="s-stars" id="sStars"></div><h2 class="title" id="sWinT"></h2><p id="sWinInfo"></p>
+    <button id="sNext" class="toy-btn yellow">المرحلة الجاية ▶</button><button id="sAgain" class="toy-btn small">أعدها عشان ٣ نجوم</button></div></div>
+  <div id="sMap" class="s-modal hidden"><div class="plate s-box map"><h2 class="title">المراحل</h2><div id="sMapGrid" class="s-grid"></div><button id="sMapClose" class="toy-btn small">رجوع</button></div></div>
+  <audio id="soloMusic" src="audio/toybox.mp3" loop preload="auto"></audio>
+</section>
+
+<script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

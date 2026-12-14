@@ -1,7 +1,7 @@
-import { LotView, layout, laneAt, loadArt } from './render.js?v=1';
-import { TEAMS } from './game.js?v=1';
-import * as net from './net.js?v=1';
-import * as snd from './audio.js?v=1';
+import { LotView, layout, laneAt, loadArt } from './render.js?v=2';
+import { TEAMS } from './game.js?v=2';
+import * as net from './net.js?v=2';
+import * as snd from './audio.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
 

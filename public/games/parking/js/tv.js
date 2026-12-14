@@ -1,7 +1,7 @@
-import { Parking, ROUNDS, TEAMS } from './game.js?v=1';
-import { LotView, layout, loadArt, IMG } from './render.js?v=1';
-import * as net from './net.js?v=1';
-import * as snd from './audio.js?v=1';
+import { Parking, ROUNDS, TEAMS } from './game.js?v=2';
+import { LotView, layout, loadArt, IMG } from './render.js?v=2';
+import * as net from './net.js?v=2';
+import * as snd from './audio.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
 
@@ -24,7 +24,7 @@ export async function startTv() {
   setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 1000); }, 2900);
   await loadArt(BASE);
   g = new Parking();
-  window.__game = g; import('./lot.js?v=1').then(m => window.__lot = m);
+  window.__game = g; import('./lot.js?v=2').then(m => window.__lot = m);
   tvHome($('stage'), () => g.phase !== 'lobby', () => g.home(), 'bottom');
   $('netStatus').textContent = 'جاري تجهيز الغرفة…';
   let err = null;

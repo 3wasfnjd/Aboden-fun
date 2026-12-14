@@ -1,5 +1,5 @@
 // منطق «زحمة الألعاب» على التلفزيون: سباق (٢–٤ لاعبين) أو فرق (فريقين حتى ٨ لاعبين)
-import { makePuzzle, move, movable, laneDone, solved, doneCount, progress, clone, CAP } from './lot.js?v=1';
+import { makePuzzle, move, movable, laneDone, solved, doneCount, progress, clone, CAP } from './lot.js?v=2';
 
 export const ROUNDS = [
   { k: 4, hidden: 0, label: 'تحمية' },

@@ -1,5 +1,5 @@
 // رسم الموقف: حلبة ألعاب حول أعمدة المواقف، وسيارات تلف في الحلبة لين توصل مكانها
-import { CAP, COLORS } from './lot.js?v=1';
+import { CAP, COLORS } from './lot.js?v=2';
 
 export const IMG = {};
 export function loadArt(base) {
