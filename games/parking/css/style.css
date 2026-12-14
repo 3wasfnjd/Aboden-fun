@@ -153,3 +153,13 @@ button{font-family:inherit;cursor:pointer}
 .lv i{direction:ltr;font-style:normal;font-size:11px;color:#ffd84a;letter-spacing:-1px}
 .lv.cur{background:linear-gradient(180deg,#ffe066,#ffb81a);color:#5a2c00;box-shadow:0 5px 0 #c97800}
 .lv.lock{background:#cfc2aa;box-shadow:0 5px 0 #9c8a6c}
+
+.s-bar{display:flex;gap:8px;justify-content:center;padding:2px 4px}
+.boost{position:relative;flex:1;max-width:92px;border:0;font-family:inherit;border-radius:20px;padding:6px 2px 5px;background:linear-gradient(180deg,#fff,#f1e3c8);box-shadow:0 6px 0 #c9955a,0 10px 14px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;color:#5a2c00;font-weight:800}
+.boost i{font-style:normal;font-size:26px;line-height:1.1}
+.boost span{font-size:12px}
+.boost b{position:absolute;top:-6px;left:-4px;background:#e5342e;color:#fff;border-radius:999px;min-width:22px;height:22px;font-size:14px;line-height:22px;box-shadow:0 2px 0 #9c1d1d}
+.boost:active{transform:translateY(4px);box-shadow:0 2px 0 #c9955a}
+.boost:disabled{opacity:.45;filter:grayscale(.7)}
+.boost.on{background:linear-gradient(180deg,#ffe066,#ffb81a);box-shadow:0 6px 0 #c97800,0 0 0 4px #fff,0 0 20px #ffd84a}
+.fail-ico{font-size:70px;line-height:1}

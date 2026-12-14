@@ -1,7 +1,7 @@
-import { Parking, ROUNDS, TEAMS } from './game.js?v=2';
-import { LotView, layout, loadArt, IMG } from './render.js?v=2';
-import * as net from './net.js?v=2';
-import * as snd from './audio.js?v=2';
+import { Parking, ROUNDS, TEAMS } from './game.js?v=3';
+import { LotView, fit as fitLot, loadArt, IMG } from './render.js?v=3';
+import * as net from './net.js?v=3';
+import * as snd from './audio.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
 
@@ -23,8 +23,9 @@ export async function startTv() {
   setInterval(() => $('tvTapAudio').classList.toggle('hidden', snd.ready() || !g || g.phase === 'lobby'), 800);
   setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 1000); }, 2900);
   await loadArt(BASE);
-  g = new Parking();
-  window.__game = g; import('./lot.js?v=2').then(m => window.__lot = m);
+  const LV = await fetch(BASE + 'levels.json?v=3').then(r => r.json());
+  g = new Parking(LV);
+  window.__game = g; window.__levels = LV;
   tvHome($('stage'), () => g.phase !== 'lobby', () => g.home(), 'bottom');
   $('netStatus').textContent = 'جاري تجهيز الغرفة…';
   let err = null;
@@ -62,8 +63,9 @@ function onMsg(pid, m) {
   if (m.t === 'start') g.start();
   else if (m.t === 'again') { if (g.phase === 'end') g.start(); }
   else if (m.t === 'home') g.home();
-  else if (m.t === 'tap') g.tap(pid, m.lane | 0);
-  else if (m.t === 'undo') g.undo(pid);
+  else if (m.t === 'send') g.send(pid, m.col ? 1 : 0);
+  else if (m.t === 'hammer') g.hammer(pid, m.lane | 0);
+  else if (m.t === 'plus') g.plus(pid);
   else if (m.t === 'reset') g.reset(pid);
   else if (m.t === 'mode') { const p = g.players.get(pid); if (p && g.active()[0] === p) g.setMode(m.m); }
   else if (m.t === 'team') g.switchTeam(pid);
@@ -99,9 +101,14 @@ function onEvent(e) {
       break;
     }
     case 'go': $('count').classList.add('hidden'); snd.honk(); break;
-    case 'move': snd.vroom(e.n); break;
-    case 'bad': { const v = views.get(e.key); if (v) v.bad(e.lane, performance.now()); break; }
-    case 'lane': snd.laneDone(); break;
+    case 'lot': {
+      const v = views.get(e.key), G = geo.get(e.key);
+      if (v && G) v.event(e.e, G, performance.now());
+      if (e.e.k === 'send') snd.vroom(1);
+      else if (e.e.k === 'match') snd.laneDone();
+      break;
+    }
+    case 'reset': { views.delete(e.key); break; }
     case 'finish': snd.finish(); toast(`🏁 ${lotName(e.key)} رتّب موقفه${e.rank === 1 ? ' أول واحد!' : ''}`, 2400); break;
     case 'attack': {
       snd.attack(e.kind);
@@ -125,10 +132,10 @@ function countdown(n) {
 }
 
 function rects(n) {
-  if (n <= 1) return [[180, 150, 1560, 900]];
-  if (n === 2) return [[40, 160, 910, 890], [970, 160, 910, 890]];
-  const W = 900, H = 450;
-  return [[50, 140, W, H], [970, 140, W, H], [50, 610, W, H], [970, 610, W, H]].slice(0, n);
+  if (n <= 1) return [[460, 110, 1000, 960]];
+  if (n === 2) return [[160, 110, 760, 960], [1000, 110, 760, 960]];
+  if (n === 3) return [[30, 110, 620, 960], [650, 110, 620, 960], [1270, 110, 620, 960]];
+  return [[20, 110, 470, 960], [490, 110, 470, 960], [960, 110, 470, 960], [1430, 110, 470, 960]];
 }
 
 function render(now, cx) {
@@ -147,14 +154,13 @@ function render(now, cx) {
     const [x, y, w, h] = R[i];
     const top = 64;
     let G = geo.get(L.key);
-    if (!G || G.n !== L.lanes.length) { G = layout(L.lanes.length, x, y + top, w, h - top); G.c = [x + w / 2, y + top + (h - top) / 2]; geo.set(L.key, G); }
+    if (!G || G.n !== L.lot.n) { G = fitLot(L.lot.n, x, y + top, w, h - top); G.c = [x + w / 2, y + top + (h - top) / 2]; geo.set(L.key, G); }
     let v = views.get(L.key); if (!v) { v = new LotView(); views.set(L.key, v); }
-    v.update(g.lotView(L), G, now);
-    const mates = [...g.players.values()].filter(p => p.lot === L.key && p.sel >= 0 && !p.away).map(p => [p.sel, p.color]);
-    v.draw(cx, G, { now, mates });
+    v.draw(cx, G, L.lot, { now, fog: L.fog > g.now });
     const pts = g.scores.get(L.key) || 0;
     const members = g.modeNow === 'team' ? [...g.players.values()].filter(p => p.lot === L.key && !p.away).map(p => esc(p.name)).join('، ') : '';
-    tags += `<div class="tag${L.doneAt ? ' done' : ''}" style="--c:${L.col};left:${x + w / 2}px;top:${y + 26}px"><i></i>${esc(L.name)}${L.doneAt ? ' 🏁' : ''}${members ? `<span class="lanes">(${members})</span>` : ''}<span class="lanes">${AR(g.lotView(L).lanesDone)}/${AR(L.lanes.filter(l => l.length).length)}</span><span class="pts">${AR(pts)}</span></div>`;
+    const tot = L.spec.lanes.length + Math.ceil((L.spec.feed[0].length + L.spec.feed[1].length) / 4);
+    tags += `<div class="tag${L.doneAt ? ' done' : ''}" style="--c:${L.col};left:${x + w / 2}px;top:${y + 26}px"><i></i>${esc(L.name)}${L.doneAt ? ' 🏁' : L.lot.stuck ? ' 🚦' : ''}${members ? `<span class="lanes">(${members})</span>` : ''}<span class="lanes">${AR(L.lot.cleared)}/${AR(tot)}</span><span class="pts">${AR(pts)}</span></div>`;
   });
   if ($('tags')._h !== tags) { $('tags').innerHTML = tags; $('tags')._h = tags; }
   // الهجمات الطايرة
