@@ -1,51 +1,43 @@
-"""اختبار «العب لحالي» على الجوال"""
-import subprocess, time, sys, os
+"""اختبار «العب لحالي» (الحلبة الدوّارة) على مقاس جوال، ويسجل فيديو"""
+import subprocess, time, sys, os, glob
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'public', 'games')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/psolo'
+LEVELS = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else '1,2,3,8,20,40').split(',')]
 os.makedirs(OUT, exist_ok=True)
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8781'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(1); errors = []
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8784'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1); errors = []; results = {}
+QUIET = """(()=>{const l=__solo.lot,per=__soloF.G.per;const cs=Object.values(l.cars);
+  if(l.stuck)return 'stuck'; if(cs.some(c=>c.st==='feed'||c.st==='enter'||c.st==='exit')||Object.keys(l.clearing||{}).length)return 0;
+  return cs.filter(c=>c.st==='loop').every(c=>(c.d||0)>=per+0.5)?1:0})()"""
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-        ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2, record_video_dir=OUT, record_video_size={'width': 390, 'height': 844})
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', content_type='text/javascript'))
         ph = ctx.new_page(); ph.on('pageerror', lambda e: errors.append(str(e)))
-        ph.goto('http://localhost:8781/parking/'); time.sleep(1.5)
-        ph.screenshot(path=f'{OUT}/00_home.png')
-        ph.click('#btnSolo'); time.sleep(1.2)
-        ph.screenshot(path=f'{OUT}/01_level1.png')
-        box = ph.locator('#scv').bounding_box()
-        def tap(i):
-            x, y = ph.evaluate(f'__soloTap({i})'); ph.mouse.click(box['x'] + x, box['y'] + y)
-        def solve(shot=None):
-            for step in range(80):
-                if ph.evaluate('__solo.won'): return True
-                mv = ph.evaluate("(()=>{const m=window.__lotm;return null})()")
-                path = ph.evaluate("import('./js/lot.js?v=2').then(m=>{const p=m.solvePath(__solo.lanes,40000);return p&&p[0]})")
-                if not path: return False
-                tap(path[0]); time.sleep(0.05); tap(path[1]); time.sleep(0.25)
-                if shot and step == 1: time.sleep(0.15); ph.screenshot(path=shot)
-            return ph.evaluate('__solo.won')
-        assert solve(f'{OUT}/02_moving.png'), 'level 1 solved'
-        time.sleep(1.4); ph.screenshot(path=f'{OUT}/03_win.png')
-        ph.click('#sNext'); time.sleep(0.8)
-        assert ph.evaluate('__solo.level') == 2
-        # تلميح + تراجع
-        ph.click('#sHint'); time.sleep(0.4); ph.screenshot(path=f'{OUT}/04_hint.png')
-        tap(0); time.sleep(0.05)
-        ph.click('#sReset') if False else None
-        for lv in (2, 3, 4, 5, 6, 7):
-            ph.evaluate(f'__solo.load({lv})'); time.sleep(0.4)
-            assert solve(f'{OUT}/05_l{lv}.png' if lv in (7,) else None), f'level {lv}'
-            time.sleep(1.2)
-            ph.evaluate("document.getElementById('sWin').classList.add('hidden')")
-        ph.evaluate('__solo.load(16)'); time.sleep(0.6); ph.screenshot(path=f'{OUT}/06_l16.png')
-        ph.click('#sLevels'); time.sleep(0.5); ph.screenshot(path=f'{OUT}/07_map.png')
-        st = ph.evaluate("localStorage.getItem('park-solo')"); print('saved', st[:120])
-        ph.reload(); time.sleep(0.5); ph.click('#btnSolo'); time.sleep(0.8)
-        print('resume level', ph.evaluate('__solo.level'))
+        ph.goto('http://localhost:8784/parking/'); time.sleep(1.2)
+        ph.click('#btnSolo'); time.sleep(1.5)
+        for lvl in LEVELS:
+            ph.evaluate(f'__solo.load({lvl})'); time.sleep(0.6)
+            ph.screenshot(path=f'{OUT}/L{lvl:02d}_a.png')
+            sol = ph.evaluate(f'__solo.levels.solo[{lvl - 1}].s')
+            t = time.time(); i = 0; shot = False
+            while time.time() - t < 150 and not ph.evaluate('__solo.done'):
+                q = ph.evaluate(QUIET)
+                if q == 'stuck': break
+                if q == 1 and i < len(sol):
+                    # نضغط فعلياً على الطابور بالشاشة
+                    xy = ph.evaluate(f"(()=>{{const F=__soloF,G=F.G;return [F.X(G.feedX[{sol[i]}]),F.Y(G.feedY0)]}})()")
+                    box = ph.locator('#scv').bounding_box(); ph.mouse.click(box['x'] + xy[0], box['y'] + xy[1]); i += 1
+                    if i == 2 and not shot: time.sleep(0.9); ph.screenshot(path=f'{OUT}/L{lvl:02d}_b.png'); shot = True
+                time.sleep(0.08)
+            results[lvl] = ph.evaluate('__solo.done')
+            time.sleep(1.4); ph.screenshot(path=f'{OUT}/L{lvl:02d}_c.png')
+            ph.evaluate("document.getElementById('sWin').classList.add('hidden');document.getElementById('sFail').classList.add('hidden')")
+        ph.click('#sLevels'); time.sleep(0.5); ph.screenshot(path=f'{OUT}/map.png'); ph.click('#sMapClose')
+        ctx.close()
 finally:
     srv.terminate()
-print('errors:', errors[:8]); sys.exit(1 if errors else 0)
+print('results', results); print('errors:', errors[:6])
+sys.exit(1 if errors or not all(results.values()) else 0)

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>زحمة الألعاب</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -52,9 +52,9 @@
         <div id="lobbyHint" class="lp-hint">بانتظار اللاعبين…</div>
       </div>
       <div class="how plate">
-        <div><b>١</b> اضغط عمود: تطلع سيارته</div>
-        <div><b>٢</b> اضغط عمود بنفس اللون أو فاضي: تلف وتوقف فيه</div>
-        <div><b>٣</b> كمّلت عمود؟ ترسل زحمة لخصمك 🚧</div>
+        <div><b>١</b> اضغط الطابور: تطلع سيارة وتلف بالحلبة</div>
+        <div><b>٢</b> تدخل لحالها العمود اللي فوقه نفس لونها</div>
+        <div><b>٣</b> كل ٤ بنفس اللون تختفي… وترسل زحمة لخصمك 🚧</div>
       </div>
       <div id="netStatus" class="net-status"></div>
     </div>
@@ -100,7 +100,11 @@
     <div class="pp-top"><div class="pp-me" id="ppMe"></div><div class="pp-time" id="ppTime"></div><div class="pp-score" id="ppScore"></div></div>
     <canvas id="pcv"></canvas>
     <div class="pp-msg" id="ppMsg"></div>
-    <div class="pp-bar"><button id="btnUndo" class="toy-btn small">↩︎ تراجع <b id="undoN"></b></button><button id="btnReset" class="toy-btn small red">⟲ علقت؟ من جديد</button></div>
+    <div class="s-bar">
+      <button id="pHammer" class="boost"><i>🔨</i><b id="pHamN"></b><span>مطرقة</span></button>
+      <button id="pPlus" class="boost"><i>➕</i><b id="pPlusN"></b><span>مكان زيادة</span></button>
+      <button id="btnReset" class="boost"><i>⟲</i><span>من جديد</span></button>
+    </div>
   </div>
   <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع</div>
 </section>
@@ -108,17 +112,24 @@
 <section id="solo" class="screen solo hidden">
   <img class="bg" src="art/table_p.webp" alt="">
   <div class="s-play">
-    <div class="pp-top s-top"><button id="sLevels" class="chip">☰ <span id="sLvl"></span></button><div class="chip" id="sMoves"></div><button id="sMusic" class="chip">♪</button></div>
+    <div class="pp-top s-top"><button id="sLevels" class="chip">☰ <span id="sLvl"></span></button><button id="sMusic" class="chip">♪</button></div>
     <canvas id="scv"></canvas>
     <div class="pp-msg" id="sMsg"></div>
-    <div class="pp-bar"><button id="sUndo" class="toy-btn small">↩︎ تراجع</button><button id="sHint" class="toy-btn small green">💡 تلميح <b id="sHintN"></b></button><button id="sReset" class="toy-btn small red">⟲ إعادة</button></div>
+    <div class="s-bar">
+      <button id="sHammer" class="boost"><i>🔨</i><b id="sHamN"></b><span>مطرقة</span></button>
+      <button id="sPlus" class="boost"><i>➕</i><b id="sPlusN"></b><span>مكان زيادة</span></button>
+      <button id="sHint" class="boost"><i>💡</i><span>تلميح</span></button>
+      <button id="sReset" class="boost"><i>⟲</i><span>إعادة</span></button>
+    </div>
   </div>
   <div id="sWin" class="s-modal hidden"><div class="plate s-box"><div class="s-stars" id="sStars"></div><h2 class="title" id="sWinT"></h2><p id="sWinInfo"></p>
     <button id="sNext" class="toy-btn yellow">المرحلة الجاية ▶</button><button id="sAgain" class="toy-btn small">أعدها عشان ٣ نجوم</button></div></div>
+  <div id="sFail" class="s-modal hidden"><div class="plate s-box"><div class="fail-ico">🚦</div><h2 class="title">علقت الزحمة!</h2><p>ولا سيارة تقدر تدخل، والحلبة ما تقدر تاخذ أكثر</p>
+    <button id="fHammer" class="toy-btn yellow">🔨 استخدم المطرقة</button><button id="fPlus" class="toy-btn green">➕ مكان زيادة بالحلبة</button><button id="fRetry" class="toy-btn small red">⟲ أعد المرحلة</button></div></div>
   <div id="sMap" class="s-modal hidden"><div class="plate s-box map"><h2 class="title">المراحل</h2><div id="sMapGrid" class="s-grid"></div><button id="sMapClose" class="toy-btn small">رجوع</button></div></div>
   <audio id="soloMusic" src="audio/toybox.mp3" loop preload="auto"></audio>
 </section>
 
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

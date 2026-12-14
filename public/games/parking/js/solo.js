@@ -1,7 +1,7 @@
-// «العب لحالي»: مراحل على الجوال بدون تلفزيون
-import { makePuzzle, move, movable, laneDone, solved, clone, solvePath, CAP } from './lot.js?v=2';
-import { LotView, layout, laneAt, loadArt } from './render.js?v=2';
-import * as snd from './audio.js?v=2';
+// «العب لحالي»: مراحل الحلبة الدوّارة على الجوال
+import { makeLot, step, settle, send, hammer, trackCount, capOf, laneTops } from './loop.js?v=3';
+import { LotView, fit, hit, loadArt } from './render.js?v=3';
+import * as snd from './audio.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 
 const $ = id => document.getElementById(id);
@@ -10,119 +10,109 @@ const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e)
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } } };
 const BASE = new URL('../', import.meta.url).href;
 
-// صعوبة المرحلة: عدد الألوان ونسبة السيارات المخفية
-export function levelSpec(n) {
-  const k = Math.min(8, 3 + Math.floor((n + 1) / 3));          // ١–٢: ٣ ألوان … ١٥+: ٨ ألوان
-  const hidden = n < 6 ? 0 : Math.min(0.5, 0.15 + (n - 6) * 0.03);
-  const empties = 2;
-  return { k, hidden, empties, par: Math.round(k * 2.6 + (hidden ? 3 : 0) + (empties < 2 ? 4 : 0)) };
-}
-function puzzleFor(n) {
-  const s = levelSpec(n);
-  for (let t = 0; t < 30; t++) { try { return makePuzzle(n * 7919 + 13 + t * 104729, s.k, s.hidden, s.empties); } catch (e) { /* نجرب بذرة ثانية */ } }
-  return makePuzzle(n * 7919 + 13, s.k, s.hidden, 2);
-}
+let acc = 0, LV = null, st, lot, spec, lv, F, cv, cx, dpr = 1, ham = 0, plus = 0, hamMode = false, used = false, t0 = 0, done = false, music, last = 0, msgT = 0, hintCol = -1;
 
-let st, lv, G, cv, cx, dpr = 1, sel = -1, lanes, base, moves = 0, hist = [], t0 = 0, hintLeft = 3, hintMv = null, hintT = 0, won = false, seq = 0, last = [], music;
-
-export function startSolo() {
+export async function startSolo() {
   keepAwake();
   loadArt(BASE);
-  st = store.get('park-solo', { level: 1, best: {} });
   $('solo').classList.remove('hidden');
+  st = store.get('park-loop', { level: 1, best: {} });
   cv = $('scv'); cx = cv.getContext('2d');
   cv.addEventListener('pointerdown', onTap);
-  addEventListener('resize', () => { G = null; });
-  $('sUndo').onclick = undo;
+  addEventListener('resize', () => { F = null; });
+  $('sHammer').onclick = () => { if (!ham || done) return; hamMode = !hamMode; $('sHammer').classList.toggle('on', hamMode); msg(hamMode ? '🔨 اضغط عمود تطلع منه السيارة اللي تحت' : ''); };
+  $('sPlus').onclick = () => { if (!plus || done) return; plus--; lot.extra++; used = true; snd.join(); msg('➕ صار بالحلبة مكان زيادة'); hud(); hideFail(); };
   $('sHint').onclick = hint;
-  $('sReset').onclick = () => { if (moves && !confirm('تعيد المرحلة من أولها؟')) return; load(st.cur || st.level); };
-  $('sNext').onclick = () => { $('sWin').classList.add('hidden'); load((st.cur || 1) + 1); };
+  $('sReset').onclick = () => load(st.cur);
+  $('sNext').onclick = () => { $('sWin').classList.add('hidden'); load(Math.min(LV.solo.length, st.cur + 1)); };
   $('sAgain').onclick = () => { $('sWin').classList.add('hidden'); load(st.cur); };
-  $('sLevels').onclick = () => showLevels();
+  $('sLevels').onclick = showLevels;
   $('sMapClose').onclick = () => $('sMap').classList.add('hidden');
-  $('sMusic').onclick = () => { st.mute = !st.mute; store.set('park-solo', st); applyMusic(); };
+  $('fRetry').onclick = () => { hideFail(); load(st.cur); };
+  $('fHammer').onclick = () => { hideFail(); if (ham) { hamMode = true; $('sHammer').classList.add('on'); msg('🔨 اضغط عمود تطلع منه السيارة اللي تحت'); } };
+  $('fPlus').onclick = () => $('sPlus').click();
+  $('sMusic').onclick = () => { st.mute = !st.mute; store.set('park-loop', st); applyMusic(); };
   music = $('soloMusic');
-  const first = () => { snd.unlock(); applyMusic(); };
-  addEventListener('pointerdown', first, { once: true, capture: true });
+  addEventListener('pointerdown', () => { snd.unlock(); applyMusic(); }, { once: true, capture: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) snd.musicOff(music); else applyMusic(); });
-  window.__solo = { get lanes() { return lanes; }, get won() { return won; }, get moves() { return moves; }, tapLane: i => tapLane(i), load, levelSpec, get level() { return st.cur; } };
-  load(st.level);
+  LV = await fetch(BASE + 'levels.json?v=3').then(r => r.json());
+  window.__solo = { get lot() { return lot; }, get done() { return done; }, load, send: k => doSend(k), get level() { return st.cur; }, levels: LV };
+  load(Math.min(st.level, LV.solo.length));
   requestAnimationFrame(frame);
 }
 function applyMusic() { $('sMusic').classList.toggle('off', !!st.mute); if (st.mute) snd.musicOff(music); else snd.musicOn(music, 0.22); }
 
+const specOf = s => ({ lanes: s.l, feed: s.f, cap: s.cap });
 function load(n) {
-  st.cur = n; store.set('park-solo', st);
-  base = puzzleFor(n); lanes = clone(base);
-  moves = 0; hist = []; sel = -1; won = false; hintLeft = 3; hintMv = null; seq++; last = [];
-  t0 = performance.now();
-  lv = new LotView(); G = null;
-  const s = levelSpec(n);
+  st.cur = n; store.set('park-loop', st);
+  spec = LV.solo[n - 1];
+  lot = makeLot(specOf(spec));
+  lv = new LotView(); F = null; done = false; used = false; hamMode = false; ham = 2; plus = 1; t0 = performance.now(); hintCol = -1;
+  $('sHammer').classList.remove('on'); hideFail();
   $('sLvl').textContent = `المرحلة ${AR(n)}`;
-  $('sMsg').textContent = n === 1 ? 'اضغط عمود تطلع سيارته، بعدين اضغط عمود بنفس اللون أو فاضي' : s.hidden && n === 6 ? 'جديد: سيارات مخفية ❓ يبان لونها لما تصير فوق' : 'رتّب كل عمود بلون واحد';
+  msg(n === 1 ? 'اضغط على الطابور تحت: السيارة تلف وتدخل العمود اللي فوقه نفس لونها' : n === 2 ? 'كل ٤ سيارات بنفس اللون في عمود تختفي!' : n === 3 ? 'لو امتلى العمود، السيارة اللي تحت تطلع وتلف بالحلبة' : '', n <= 3 ? 0 : 1500);
   hud();
 }
 function hud() {
-  $('sMoves').textContent = `🚗 ${AR(moves)}`;
-  $('sHintN').textContent = `(${AR(hintLeft)})`;
-  $('sHint').disabled = !hintLeft || won;
-  $('sUndo').disabled = !hist.length || won;
+  $('sHamN').textContent = AR(ham); $('sPlusN').textContent = AR(plus);
+  $('sHammer').disabled = !ham || done; $('sPlus').disabled = !plus || done;
 }
-const view = () => ({ lanes: lanes.map(l => l.map(x => x.h ? -1 : x.c)), cones: [], last, seq });
+function msg(t, ms = 2200) { $('sMsg').textContent = t; clearTimeout(msgT); if (ms && t) msgT = setTimeout(() => { $('sMsg').textContent = ''; }, ms); }
+function hideFail() { $('sFail').classList.add('hidden'); }
 
-function tapLane(lane) {
-  if (won || lane < 0 || lane >= lanes.length) return;
-  if (sel < 0) {
-    if (!lanes[lane].length || laneDone(lanes[lane])) { snd.bad(); lv.bad(lane, performance.now()); return; }
-    sel = lane; snd.pick(); buzz(10); return;
-  }
-  if (sel === lane) { sel = -1; return; }
-  const from = sel, tLen = lanes[lane].length;
-  const before = clone(lanes);
-  const r = move(lanes, from, lane);
-  if (!r) {
-    snd.bad(); buzz(60); lv.bad(lane, performance.now());
-    sel = lanes[lane].length && !laneDone(lanes[lane]) ? lane : -1;
+function doSend(k) {
+  if (done) return;
+  if (!lot.feed[k] || !lot.feed[k].length) { const other = lot.feed[1 - k] && lot.feed[1 - k].length; if (other) k = 1 - k; else { msg('ما فيه سيارات بالطابور'); snd.bad(); return; } }
+  if (trackCount(lot) >= capOf(lot)) { msg('الحلبة مليانة! انتظر لين تدخل سيارة'); snd.bad(); buzz(60); return; }
+  if (send(lot, k)) { snd.vroom(1); buzz(8); hintCol = -1; }
+}
+function onTap(e) {
+  if (!F || done) return;
+  snd.unlock();
+  const r = cv.getBoundingClientRect();
+  const h = hit(F, e.clientX - r.left, e.clientY - r.top);
+  if (!h) return;
+  if (hamMode && h.lane !== undefined) {
+    if (hammer(lot, h.lane)) { ham--; used = true; hamMode = false; $('sHammer').classList.remove('on'); snd.attack('cone'); buzz([30, 30, 60]); hud(); msg(''); hideFail(); }
+    else { snd.bad(); lv.bad(h.lane, performance.now()); }
     return;
   }
-  sel = -1; hintMv = null;
-  hist.push(before); moves++; seq++;
-  last.push({ s: seq, from, to: lane, n: r.n, c: r.c, tLen }); if (last.length > 4) last.shift();
-  snd.vroom(r.n);
-  if (laneDone(lanes[lane])) buzz([20, 40, 20]);
-  if (solved(lanes)) win();
-  hud();
-}
-function undo() {
-  if (!hist.length || won) return;
-  lanes = hist.pop(); moves++; seq++; last = []; sel = -1; hintMv = null; snd.pick(); hud();
+  if (h.feed !== undefined) doSend(h.feed);
+  else if (h.lane !== undefined) msg('اضغط على الطابور تحت عشان ترسل سيارة');
 }
 function hint() {
-  if (!hintLeft || won) return;
-  const p = solvePath(lanes, 40000);
-  if (!p) { $('sMsg').textContent = 'علقت 😅 تراجع خطوات أو أعد المرحلة'; snd.bad(); return; }
-  if (!p.length) return;
-  hintLeft--; hintMv = p[0]; hintT = performance.now(); sel = -1;
-  $('sMsg').textContent = 'جرّب: من العمود اللي ينبض إلى العمود اللي عليه السهم'; hud();
+  if (done) return;
+  const tops = laneTops(lot);
+  const good = [0, 1].filter(k => lot.feed[k].length && (tops.includes(lot.cars[lot.feed[k][0]].c) || tops.includes(-1)));
+  const any = [0, 1].filter(k => lot.feed[k].length);
+  hintCol = good.length ? good[0] : any.length ? any[0] : -1;
+  msg(hintCol < 0 ? 'استنى السيارات اللي بالحلبة تلقى مكانها' : trackCount(lot) >= capOf(lot) ? 'الحلبة مليانة… استنى شوي' : 'جرّب السيارة اللي تنبض');
 }
 function win() {
-  won = true;
-  const n = st.cur, s = levelSpec(n), secs = Math.round((performance.now() - t0) / 1000);
-  const stars = moves <= s.par ? 3 : moves <= Math.round(s.par * 1.5) ? 2 : 1;
-  st.best[n] = Math.max(st.best[n] || 0, stars);
-  st.level = Math.max(st.level, n + 1); store.set('park-solo', st);
+  done = true; hud();
+  const secs = Math.round((performance.now() - t0) / 1000);
+  const feedN = spec.f[0].length + spec.f[1].length;
+  const par = Math.round(12 + feedN * 3.2 + spec.l.length * 4);
+  const stars = !used && secs <= par ? 3 : !used || secs <= par ? 2 : 1;
+  st.best[st.cur] = Math.max(st.best[st.cur] || 0, stars);
+  st.level = Math.max(st.level, st.cur + 1); store.set('park-loop', st);
   setTimeout(() => {
     snd.finish(); buzz([40, 60, 40, 60, 120]);
     $('sStars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}" style="animation-delay:${i * 0.18}s">★</span>`).join('');
     $('sWinT').textContent = stars === 3 ? 'خرافي! 🏆' : stars === 2 ? 'ممتاز!' : 'خلّصتها!';
-    $('sWinInfo').innerHTML = `${AR(moves)} حركة · ${AR(secs)} ثانية<br><small>للثلاث نجوم: ${AR(s.par)} حركة أو أقل</small>`;
+    $('sWinInfo').innerHTML = `${AR(secs)} ثانية${used ? ' · استخدمت مساعدة' : ''}<br><small>للثلاث نجوم: بدون مساعدات وبأقل من ${AR(par)} ثانية</small>`;
     $('sWin').classList.remove('hidden');
-  }, 900);
+  }, 700);
+}
+function stuck() {
+  snd.bad(); buzz([100, 60, 100]);
+  $('fHammer').classList.toggle('hidden', !ham);
+  $('fPlus').classList.toggle('hidden', !plus);
+  $('sFail').classList.remove('hidden');
 }
 function showLevels() {
-  const max = st.level;
-  let h = '';
-  for (let i = 1; i <= Math.max(30, max + 5); i++) {
+  const max = st.level; let h = '';
+  for (let i = 1; i <= LV.solo.length; i++) {
     const b = st.best[i] || 0, open = i <= max;
     h += `<button class="lv${open ? '' : ' lock'}${i === st.cur ? ' cur' : ''}" data-n="${i}" ${open ? '' : 'disabled'}><b>${open ? AR(i) : '🔒'}</b><i>${open ? '★'.repeat(b) + '☆'.repeat(3 - b) : ''}</i></button>`;
   }
@@ -135,38 +125,29 @@ function size() {
   dpr = Math.min(2.5, devicePixelRatio || 1);
   const r = cv.getBoundingClientRect();
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  const n = lanes.length;
-  const a = layout(n, 0, 0, r.width, r.height, true), b = layout(n, 0, 0, r.height, r.width, true);
-  if (r.height > r.width * 1.3 && b.s > a.s * 0.9) { G = b; G.rot = true; } else G = a;
-  G.W = r.width;
-  window.__soloTap = i => { const lx = G.laneX(i), ly = G.mat.y + G.mat.h / 2; return G.rot ? [G.W - ly, lx] : [lx, ly]; };
-}
-function onTap(e) {
-  if (!G) return;
-  snd.unlock();
-  const r = cv.getBoundingClientRect();
-  const sx = e.clientX - r.left, sy = e.clientY - r.top;
-  tapLane(laneAt(G, G.rot ? sy : sx));
+  F = fit(lot.n, 6, 4, r.width - 12, r.height - 8);
+  window.__soloF = F;
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!lanes) return;
+  if (!lot) return;
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
   const r = cv.getBoundingClientRect();
-  if (!G || Math.round(r.width * dpr) !== cv.width || Math.round(r.height * dpr) !== cv.height) { size(); lv.anims = []; }
-  lv.update(view(), G, now, k => { if (k === 'lane') snd.laneDone(); });
+  if (!F || Math.round(r.width * dpr) !== cv.width || Math.round(r.height * dpr) !== cv.height) size();
+  if (!done) {
+    const wasStuck = lot.stuck;
+    acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; step(lot, 1 / 60); settle(lot); if (lot.won) break; }
+    for (const e of lot.events.splice(0)) {
+      lv.event(e, F, now);
+      if (e.k === 'enter') snd.park();
+      else if (e.k === 'push') snd.pick();
+      else if (e.k === 'match') { snd.laneDone(); buzz([20, 40, 20]); }
+      else if (e.k === 'win') win();
+    }
+    if (lot.stuck && !wasStuck) stuck();
+    if (!lot.stuck && wasStuck) hideFail();
+  }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.clearRect(0, 0, r.width, r.height);
-  if (G.rot) { cx.translate(r.width, 0); cx.rotate(Math.PI / 2); }
-  lv.draw(cx, G, { now, sel, selColor: '#ffd23a' });
-  // التلميح: العمود الأول ينبض بالأخضر والثاني عليه سهم
-  if (hintMv && now - hintT < 6000) {
-    const [a, b] = hintMv, m = G.mat, s = G.s, pulse = 0.5 + 0.5 * Math.sin(now / 160);
-    cx.save(); cx.lineWidth = s * 0.14;
-    cx.strokeStyle = `rgba(60,230,110,${0.5 + pulse * 0.5})`; cx.shadowColor = '#3ce66e'; cx.shadowBlur = s * 0.8;
-    cx.beginPath(); cx.roundRect(G.laneX(a) - G.laneW / 2 + s * 0.06, m.y + G.pad * 0.5, G.laneW - s * 0.12, m.h - G.pad, s * 0.25); cx.stroke();
-    cx.shadowBlur = 0; cx.fillStyle = '#3ce66e';
-    const x = G.laneX(b), y = m.y - s * 0.55 - pulse * s * 0.25;
-    cx.beginPath(); cx.moveTo(x - s * 0.4, y - s * 0.35); cx.lineTo(x + s * 0.4, y - s * 0.35); cx.lineTo(x, y + s * 0.2); cx.closePath(); cx.fill();
-    cx.restore();
-  }
+  lv.draw(cx, F, lot, { now, hammer: hamMode, feedHint: hintCol });
 }

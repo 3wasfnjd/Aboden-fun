@@ -19,6 +19,7 @@ try:
         tv.on('pageerror', lambda e: errors.append('tv: ' + str(e)))
         tv.on('console', lambda m: m.type == 'error' and 'jsdelivr' not in m.text and errors.append('tvc: ' + m.text))
         tv.goto('http://localhost:8779/parking/?tv&local=1'); time.sleep(4)
+        tv.evaluate("import('./js/loop.js?v=3').then(m=>window.__F_per=n=>m.geom(n).per)"); time.sleep(0.3)
         code = tv.inner_text('#roomCode')
         phones = []
         for n in NAMES:
@@ -30,39 +31,41 @@ try:
         tv.screenshot(path=f'{OUT}/01_lobby.png'); phones[0].screenshot(path=f'{OUT}/02_phone_lobby.png')
         phones[0].click('#btnStart'); time.sleep(1.3)
         tv.screenshot(path=f'{OUT}/03_count.png')
-        shots = set(); skill = [0.9, 0.6, 0.8, 0.7]
+        shots = set(); idx = {}
         end = time.time() + 600
         while time.time() < end:
             ph_ = tv.evaluate('__game.phase')
             if ph_ == 'end': break
             if ph_ == 'play':
                 for i, ph in enumerate(phones):
-                    if random.random() < 0.4: continue
                     pid = ph.evaluate('window.__pid')
-                    mv = tv.evaluate(f"""(()=>{{const p=__game.players.get('{pid}');const L=__game.lots.get(p.lot);if(!L||L.doneAt)return null;
-                       const path=__lot.solvePath(L.lanes,20000);if(!path||!path.length)return 'stuck';
-                       const c=Object.keys(L.cones).map(Number);const m=path[0];if(c.includes(m[0])||c.includes(m[1]))return null;return m;}})()""")
-                    if mv is None: continue
-                    G = ph.evaluate('window.__G && [...Array(__G.n).keys()].map(i=>__tapXY(i))')
-                    if not G: continue
+                    q = tv.evaluate(f"""(()=>{{const p=__game.players.get('{pid}');const L=__game.lots.get(p.lot);if(!L||L.doneAt)return null;
+                       const lot=L.lot;if(lot.stuck)return 'stuck';const per=__F_per(lot.n);const cs=Object.values(lot.cars);
+                       if(cs.some(c=>c.st==='enter'||c.st==='exit'||c.st==='feed')||Object.keys(lot.clearing||{{}}).length)return null;
+                       if(!cs.filter(c=>c.st==='loop').every(c=>(c.d||0)>=per+0.5))return null;
+                       const pool=__levels.rounds[__game.round].find(s=>s.l===L.spec.lanes);return {{key:L.key,sol:pool?pool.s:[],feed:lot.feed.map(f=>f.length)}};}})()""")
+                    if q is None: continue
+                    if q == 'stuck':
+                        ph.evaluate("window.confirm=()=>true;document.getElementById('btnReset').click()"); idx[pid] = 0; continue
+                    key = q['key']; j = idx.get(key, 0)
+                    k = q['sol'][j] if j < len(q['sol']) else (0 if q['feed'][0] else 1)
+                    xy = ph.evaluate(f'__tapFeed({k})')
+                    if not xy: continue
                     box = ph.locator('#pcv').bounding_box()
-                    if mv == 'stuck':
-                        if random.random() < 0.3: ph.evaluate("document.getElementById('btnUndo').click()")
-                        continue
-                    a, bb = mv
-                    if random.random() > skill[i]: bb = random.randrange(len(G))
-                    ph.mouse.click(box['x'] + G[a][0], box['y'] + G[a][1]); time.sleep(0.05)
-                    ph.mouse.click(box['x'] + G[bb][0], box['y'] + G[bb][1])
-                    if 'mv' not in shots: shots.add('mv'); time.sleep(0.35); tv.screenshot(path=f'{OUT}/10_tv_moving.png'); ph.screenshot(path=f'{OUT}/11_phone_moving.png')
+                    ph.mouse.click(box['x'] + xy[0], box['y'] + xy[1]); idx[key] = j + 1
+                    time.sleep(0.15)
+                    if 'mv' not in shots and j >= 1: shots.add('mv'); time.sleep(0.5); tv.screenshot(path=f'{OUT}/10_tv_moving.png'); ph.screenshot(path=f'{OUT}/11_phone_moving.png')
                 r = tv.evaluate('__game.round')
-                if f'mid{r}' not in shots and tv.evaluate('[...__game.lots.values()].some(l=>__lot.doneCount(l.lanes)>=2)'):
+                if f'mid{r}' not in shots and tv.evaluate('[...__game.lots.values()].some(l=>l.lot.cleared>=2)'):
                     shots.add(f'mid{r}'); tv.screenshot(path=f'{OUT}/20_tv_r{r}.png'); phones[0].screenshot(path=f'{OUT}/21_phone_r{r}.png'); phones[-1].screenshot(path=f'{OUT}/22_phone2_r{r}.png')
-                if 'atk' not in shots and tv.evaluate('[...__game.lots.values()].some(l=>Object.keys(l.cones).length)'):
-                    shots.add('atk'); time.sleep(0.1); tv.screenshot(path=f'{OUT}/25_tv_attack.png')
+                if 'atk' not in shots and tv.evaluate('[...__game.lots.values()].some(l=>Object.values(l.lot.blocked).some(t=>t>l.lot.t))'):
+                    shots.add('atk'); tv.screenshot(path=f'{OUT}/25_tv_attack.png')
                     for ph in phones: ph.screenshot(path=f'{OUT}/26_phone_attack_{phones.index(ph)}.png')
-            if ph_ == 'result' and f'res{tv.evaluate("__game.round")}' not in shots:
-                shots.add(f'res{tv.evaluate("__game.round")}'); time.sleep(0.6); tv.screenshot(path=f'{OUT}/30_result_{tv.evaluate("__game.round")}.png'); phones[0].screenshot(path=f'{OUT}/31_phone_result.png')
-            time.sleep(0.25)
+            if ph_ == 'result':
+                idx = {}
+                rr = tv.evaluate("__game.round")
+                if f'res{rr}' not in shots: shots.add(f'res{rr}'); time.sleep(0.6); tv.screenshot(path=f'{OUT}/30_result_{rr}.png'); phones[0].screenshot(path=f'{OUT}/31_phone_result.png')
+            time.sleep(0.12)
         print('phase', tv.evaluate('__game.phase'), 'mode', tv.evaluate('__game.modeNow'))
         print('standings', tv.evaluate('JSON.stringify(__game.standings())'))
         assert tv.evaluate('__game.phase') == 'end'

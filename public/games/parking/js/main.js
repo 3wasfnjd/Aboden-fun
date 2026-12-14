@@ -1,15 +1,14 @@
-import { startTv } from './tv.js?v=2';
-import { startPhone } from './phone.js?v=2';
-import { unlock } from './audio.js?v=2';
-import { startSolo } from './solo.js?v=2';
-
 const qs = new URLSearchParams(location.search);
 const home = document.getElementById('home');
-if (qs.has('room') || qs.has('play')) { home.classList.add('hidden'); startPhone(); }
-else if (qs.has('tv')) { home.classList.add('hidden'); startTv(); }
-else if (qs.has('solo')) { home.classList.add('hidden'); startSolo(); }
+const tv = () => import('./tv.js?v=3').then(m => m.startTv());
+const phone = () => import('./phone.js?v=3').then(m => m.startPhone());
+const solo = () => import('./solo.js?v=3').then(m => m.startSolo());
+const unlock = () => import('./audio.js?v=3').then(m => m.unlock());
+if (qs.has('room') || qs.has('play')) { home.classList.add('hidden'); phone(); }
+else if (qs.has('tv')) { home.classList.add('hidden'); tv(); }
+else if (qs.has('solo')) { home.classList.add('hidden'); solo(); }
 else {
-  document.getElementById('btnTv').onclick = () => { unlock(); home.classList.add('hidden'); startTv(); };
-  document.getElementById('btnPhone').onclick = () => { home.classList.add('hidden'); startPhone(); };
-  document.getElementById('btnSolo').onclick = () => { unlock(); home.classList.add('hidden'); startSolo(); };
+  document.getElementById('btnTv').onclick = () => { unlock(); home.classList.add('hidden'); tv(); };
+  document.getElementById('btnPhone').onclick = () => { home.classList.add('hidden'); phone(); };
+  document.getElementById('btnSolo').onclick = () => { unlock(); home.classList.add('hidden'); solo(); };
 }

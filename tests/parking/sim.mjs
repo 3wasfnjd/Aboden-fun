@@ -1,95 +1,80 @@
-import { makePuzzle, movable, move, solved, clone, laneDone, CAP } from '../../public/games/parking/js/lot.js';
-import { Parking, ROUNDS } from '../../public/games/parking/js/game.js';
+// اختبار منطق «زحمة الألعاب» (الحلبة الدوّارة)
+import { readFileSync } from 'fs';
+import * as M from '../../public/games/parking/js/loop.js';
+import { Parking, ROUNDS, snap, unsnap } from '../../public/games/parking/js/game.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } };
+const LV = JSON.parse(readFileSync(new URL('../../public/games/parking/levels.json', import.meta.url)));
+const spec = s => ({ lanes: s.l, feed: s.f, cap: s.cap });
 
-function solvePath(lanes, limit = 200000) {
-  const L = lanes.map(l => l.map(x => ({ c: x.c, h: false })));
-  const seen = new Set(), path = []; let nodes = 0;
-  const key = () => L.map(l => l.map(x => x.c).join('')).sort().join('|');
-  const dfs = () => {
-    if (solved(L)) return true; if (++nodes > limit) return false;
-    const k = key(); if (seen.has(k)) return false; seen.add(k);
-    for (let a = 0; a < L.length; a++) for (let b = 0; b < L.length; b++) {
-      const n = movable(L, a, b); if (!n) continue;
-      for (let i = 0; i < n; i++) L[b].push(L[a].pop()); path.push([a, b]);
-      if (dfs()) return true;
-      path.pop(); for (let i = 0; i < n; i++) L[a].push(L[b].pop());
-    }
-    return false;
-  };
-  return dfs() ? path : null;
+// ١) كل مرحلة تنحل بالحل المحفوظ وبسرعات تحديث مختلفة
+ok(LV.solo.length === 60 && LV.rounds.length === 3, 'levels count');
+for (const [i, s] of [...LV.solo.entries(), ...LV.rounds.flat().map((s, i) => [100 + i, s])]) {
+  const cars = s.l.flat().length + s.f.flat().length;
+  const k = new Set([...s.l.flat(), ...s.f.flat()]).size;
+  ok(cars === k * 4, `level ${i} cars multiple of 4`);
+  for (const c of new Set(s.l.flat())) ok([...s.l.flat(), ...s.f.flat()].filter(x => x === c).length === 4, `level ${i} color ${c} x4`);
+  ok(!s.l.some(l => l.every(c => c === l[0])), `level ${i} no pre-solved lane`);
+  for (const dt of [1 / 60, 1 / 30]) ok(M.verify(spec(s), s.s, dt), `level ${i} solvable @${dt.toFixed(3)}`);
 }
-
-// 1) التوزيعات
-for (let s = 1; s <= 150; s++) {
-  for (const R of ROUNDS) {
-    const p = makePuzzle(s * 7 + R.k, R.k, R.hidden);
-    ok(p.length === R.k + 2, 'lanes');
-    ok(p.flat().length === R.k * CAP, 'cars');
-    for (let c = 0; c < R.k; c++) ok(p.flat().filter(x => x.c === c).length === CAP, 'color count');
-    ok(p.every(l => !l.length || !l[l.length - 1].h), 'tops visible');
-    ok(!solved(p), 'not solved');
-    const path = solvePath(p); ok(path, 'solvable');
-    const L = clone(p).map(l => l.map(x => ({ c: x.c, h: false }))); for (const [a, b] of path) ok(move(L, a, b), 'move ok'); ok(solved(L), 'solved by path');
-  }
-}
-// قواعد
+// ٢) قواعد أساسية
 {
-  const L = [[{ c: 0, h: false }, { c: 1, h: false }, { c: 1, h: false }], [{ c: 2, h: false }], [], [{ c: 1, h: false }, { c: 1, h: false }, { c: 1, h: false }, { c: 0, h: false }]];
-  ok(movable(L, 0, 1) === 0, 'mismatch');
-  ok(movable(L, 0, 2) === 2, 'run of 2 to empty');
-  ok(movable(L, 3, 1) === 0, 'mismatch2');
-  const M = [[{ c: 1, h: false }], [{ c: 1, h: false }, { c: 1, h: false }, { c: 1, h: false }]];
-  ok(movable(M, 0, 1) === 1, 'fill'); move(M, 0, 1); ok(laneDone(M[1]), 'done');
-  ok(movable(M, 1, 0) === 0, 'no pick from done');
+  const lot = M.makeLot({ lanes: [[1, 0, 0, 0]], feed: [[0], []], cap: 3 });
+  ok(M.canSend(lot, 0) && !M.canSend(lot, 1), 'canSend');
+  M.send(lot, 0);
+  let t = 0; while (!lot.won && t < 30) { M.step(lot, 1 / 60); M.settle(lot); t += 1 / 60; }
+  // السيارة الحمراء تدخل وتدف الزرقاء للحلبة، والأحمر ٤ يختفي، والزرقاء تلف للأبد = عالقة
+  ok(lot.cleared === 1, 'match cleared');
+  ok(lot.stuck, 'stuck with lone blue looping');
+  ok(M.hammer(M.makeLot({ lanes: [[1, 2]], feed: [[], []], cap: 3 }), 0), 'hammer');
+  const s = snap(lot), u = unsnap(JSON.parse(JSON.stringify(s)));
+  ok(Object.keys(u.cars).length === Object.keys(lot.cars).length && u.n === lot.n, 'snap roundtrip');
 }
-
-// 2) لعبة كاملة ببوتات (سباق ثم فرق)
-function play(nPlayers, mode, sloppy = 0) {
-  const g = new Parking(); let now = 0; g.tick(now);
-  for (let i = 0; i < nPlayers; i++) g.addPlayer('p' + i, 'لاعب' + i);
+// ٣) لعبة كاملة ببوتات تتبع الحل
+function play(nP, mode) {
+  const g = new Parking(LV); let now = 0; g.tick(now);
+  for (let i = 0; i < nP; i++) g.addPlayer('p' + i, 'لاعب' + i);
   g.setMode(mode); g.start();
-  const ev = []; let rounds = 0, attacks = 0, finishes = 0, guard = 0;
-  while (g.phase !== 'end' && guard++ < 200000) {
-    now += 50; g.tick(now);
-    for (const e of g.events.splice(0)) { ev.push(e); if (e.type === 'attack') attacks++; if (e.type === 'result') rounds++; if (e.type === 'finish') finishes++; }
+  const step = new Map(); let attacks = 0, rounds = 0, finishes = 0, guard = 0;
+  while (g.phase !== 'end' && guard++ < 400000) {
+    now += 1000 / 30; g.tick(now);
+    for (const e of g.events.splice(0)) { if (e.type === 'attack') attacks++; if (e.type === 'result') { rounds++; step.clear(); } if (e.type === 'finish') finishes++; if (e.type === 'reset') step.set(e.key, 0); }
     if (g.phase !== 'play') continue;
-    for (const p of g.players.values()) {
-      if (Math.random() < 0.6) continue;
-      const L = g.lots.get(p.lot); if (!L || L.doneAt) continue;
-      if ((L.cones && Object.keys(L.cones).length)) { /* ننتظر */ }
-      if (Math.random() < sloppy) { g.tap(p.id, Math.floor(Math.random() * L.lanes.length)); continue; }
-      const path = solvePath(L.lanes, 30000); if (!path || !path.length) continue;
-      const [a, b] = path[0];
-      if (L.cones[a] > now || L.cones[b] > now) continue;
-      p.sel = -1; g.tap(p.id, a); g.tap(p.id, b);
+    for (const L of g.lots.values()) {
+      if (L.doneAt) continue;
+      const lot = L.lot, G = M.geom(lot.n);
+      const p = [...g.players.values()].find(q => q.lot === L.key);
+      if (lot.stuck) { g.reset(p.id); continue; }
+      const cs = Object.values(lot.cars);
+      const quiet = !cs.some(c => c.st === 'enter' || c.st === 'exit' || c.st === 'feed') && !Object.keys(lot.clearing || {}).length && cs.filter(c => c.st === 'loop').every(c => (c.d || 0) >= G.per + 0.5);
+      if (!quiet) continue;
+      const i = step.get(L.key) || 0, sol = LV.rounds[g.round].find(s => s.l === L.spec.lanes)?.s || null;
+      const pool = LV.rounds[g.round].find(s => JSON.stringify(s.l) === JSON.stringify(L.spec.lanes));
+      const k = pool && i < pool.s.length ? pool.s[i] : (lot.feed[0].length ? 0 : 1);
+      g.send(p.id, k); step.set(L.key, i + 1); void sol;
     }
   }
-  ok(g.phase === 'end', `${mode}/${nPlayers} reached end (phase ${g.phase})`);
+  ok(g.phase === 'end', `${mode}/${nP} end (${g.phase})`);
   ok(rounds === ROUNDS.length, 'rounds ' + rounds);
-  const st = g.standings();
-  ok(st.length === (g.modeNow === 'team' ? Math.min(2, nPlayers) : nPlayers), 'standings ' + st.length);
   for (const p of g.players.values()) { const v = g.viewFor(p.id); ok(v.phase === 'end' && v.place >= 1, 'view end'); }
-  return { attacks, finishes, mode: g.modeNow, st };
+  return { attacks, finishes, mode: g.modeNow, st: g.standings() };
 }
-const r1 = play(1, 'auto'); ok(r1.finishes >= 2, 'solo finishes ' + r1.finishes); 
-const r2 = play(2, 'solo', 0.1); ok(r2.attacks > 0, 'attacks in race');
-const r4 = play(4, 'solo', 0.2);
+const r1 = play(1, 'auto'); ok(r1.finishes >= 2, 'solo finishes ' + r1.finishes);
+const r2 = play(2, 'solo'); ok(r2.attacks > 0, 'attacks in race');
+const r4 = play(4, 'solo');
 const r6 = play(6, 'auto'); ok(r6.mode === 'team', '6 → team');
-const r8 = play(8, 'team', 0.15); ok(r8.st.length === 2, 'two teams');
-console.log('race2 attacks', r2.attacks, 'race4', r4.attacks, 'team8', r8.attacks, r8.st.map(s => s.name + ':' + s.pts).join(' '));
-
-// 3) التراجع + المخروط
+const r8 = play(8, 'team'); ok(r8.st.length === 2, 'two teams');
+console.log('finishes', r1.finishes, r2.finishes, r4.finishes, r8.finishes, 'attacks', r2.attacks, r4.attacks, r8.attacks);
+// ٤) أوامر اللاعب
 {
-  const g = new Parking(); let now = 0; g.addPlayer('a', 'A'); g.addPlayer('b', 'B'); g.setMode('solo'); g.start();
+  const g = new Parking(LV); let now = 0; g.addPlayer('a', 'A'); g.addPlayer('b', 'B'); g.setMode('solo'); g.start();
   now = 4000; g.tick(now); ok(g.phase === 'play', 'play');
-  const L = g.lots.get('a'); const path = solvePath(L.lanes);
-  const before = JSON.stringify(L.lanes.map(l => l.map(x => x.c)));
-  g.tap('a', path[0][0]); g.tap('a', path[0][1]); ok(L.seq === 1, 'moved');
-  g.undo('a'); ok(JSON.stringify(L.lanes.map(l => l.map(x => x.c))) === before && L.undoLeft === 2, 'undo');
-  const B = g.lots.get('b'); B.cones[0] = now + 5000; g.tap('b', 0); ok(g.players.get('b').sel === -1, 'cone blocks');
-  // دخول متأخر في السباق ينتظر
+  const L = g.lots.get('a'); const before = L.lot.feed[0].length + L.lot.feed[1].length;
+  g.send('a', 0); ok(L.lot.feed[0].length + L.lot.feed[1].length === before - 1, 'send');
+  g.hammer('a', 0); ok(L.ham === 1, 'hammer used');
+  g.plus('a'); ok(L.lot.extra === 1 && L.plus === 0, 'plus');
+  g.reset('a'); ok(L.lot.feed[0].length + L.lot.feed[1].length === before, 'reset');
   g.addPlayer('c', 'C'); ok(g.viewFor('c').waiting, 'late waits');
+  const v = g.viewFor('a'); ok(v.lot && v.lot.s && v.lot.s.cars.length > 0, 'view has lot');
 }
 console.log(fail ? `❌ ${fail} failures` : '✅ parking sim ok');
 process.exit(fail ? 1 : 0);
