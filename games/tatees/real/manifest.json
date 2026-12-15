@@ -1,0 +1,51 @@
+{
+ "landcruiser": {
+  "hi": "landcruiser.glb",
+  "length": 4.98,
+  "lo": "landcruiser_lo.glb"
+ },
+ "patrol": {
+  "hi": "patrol.glb",
+  "length": 5.17,
+  "lo": "patrol_lo.glb"
+ },
+ "hilux": {
+  "hi": "hilux.glb",
+  "length": 5.33,
+  "lo": "hilux_lo.glb"
+ },
+ "lc79": {
+  "hi": "lc79.glb",
+  "length": 5.22,
+  "lo": "lc79_lo.glb"
+ },
+ "man_casual": {
+  "hi": "man_casual.glb",
+  "height": 1.76,
+  "lo": "man_casual_lo.glb"
+ },
+ "man_bisht": {
+  "hi": "man_bisht.glb",
+  "height": 1.72,
+  "lo": "man_bisht_lo.glb"
+ },
+ "man_old": {
+  "hi": "man_old.glb",
+  "height": 1.72,
+  "lo": "man_old_lo.glb"
+ },
+ "sky": "sky_1k.hdr",
+ "sand_nor": "sand_nor.jpg",
+ "gmc": {
+  "hi": "gmc.glb",
+  "lo": "gmc_lo.glb",
+  "length": 5.5,
+  "from": "Kassab"
+ },
+ "haval": {
+  "hi": "haval.glb",
+  "lo": "haval_lo.glb",
+  "length": 4.86,
+  "from": "Kassab"
+ }
+}
