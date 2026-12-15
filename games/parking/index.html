@@ -7,14 +7,20 @@
 <meta name="robots" content="noindex">
 <title>زحمة الألعاب</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
 <div id="splash" class="psplash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
 <section id="solo" class="screen solo hidden">
+  <!-- البوستر -->
+  <div id="poster" class="poster">
+    <img class="bg pz" src="art/poster.webp" alt="">
+    <div class="p-head"><h1 class="title">زحمة الألعاب</h1><p>رتّب السيارات… وفضّ الزحمة!</p></div>
+    <div class="p-foot"><button id="pStart" class="toy-btn yellow">ابدأ اللعب ▶</button><div class="p-info" id="pInfo"></div></div>
+  </div>
   <!-- الخريطة -->
-  <div id="map" class="map">
+  <div id="map" class="map hidden">
     <img class="bg" src="art/worlds/w1.webp" alt="">
     <div class="m-top">
       <div class="chip big">🪙 <b id="mCoins"></b></div>
@@ -56,6 +62,6 @@
   <audio id="soloMusic" src="audio/toybox.mp3" loop preload="auto"></audio>
 </section>
 
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
