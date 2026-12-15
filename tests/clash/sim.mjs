@@ -1,6 +1,6 @@
 // اختبار منطق «حلبة التصادم»: جولات كاملة بالبوتات، الصدمات، الأسلحة، النهاية
 import assert from 'node:assert/strict';
-import { Clash, CFG, WEAPONS } from '../../public/games/clash/js/game.js';
+import { Clash, CFG, WEAPONS, wallInfo } from '../../public/games/clash/js/game.js';
 function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const dt = 1 / 60;
 
@@ -23,7 +23,7 @@ for (let seed = 1; seed <= 12; seed++) {
       if (f.k === 'roundEnd') { totals.rounds++; totals.len += g.t; if (!f.pid) totals.draws++; }
       if (f.k === 'intro') g.cars.forEach(c => { if (!c.bot) c.bot = { t: 0 }; });
     }
-    for (const c of g.cars) { assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y)); assert.ok(Math.hypot(c.x, c.y) <= g.R + 0.01, 'inside'); }
+    for (const c of g.cars) { assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y)); assert.ok(Math.max(Math.abs(c.x), Math.abs(c.y)) <= g.R + 0.01, 'inside'); }
   }
   assert.equal(g.phase, 'final', 'match ends seed ' + seed);
   const st = g.standings();
@@ -85,5 +85,12 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 90, 'r
   assert.equal(g.players.length, 8); assert.equal(g.humans().length, 8);
   assert.equal(new Set(g.players.map(p => p.color)).size, 8);
   g.setDisconnected('a'); assert.equal(g.player('a'), undefined);
+}
+// الزوايا المدوّرة: سيارة مدفوعة للزاوية ترجع داخل
+{
+  const R = CFG.R0;
+  assert.equal(wallInfo(0, 0, R, CFG.CAR_R), null);
+  const w = wallInfo(R, 0, R, CFG.CAR_R); assert.ok(w && w.nx === 1 && w.pen > 0.9);
+  const c = wallInfo(R - 0.5, R - 0.5, R, CFG.CAR_R); assert.ok(c && c.nx > 0.6 && c.ny > 0.6);
 }
 console.log('clash sim ok');

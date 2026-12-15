@@ -23,8 +23,8 @@ export const WEAPONS = {
 const WKEYS = Object.keys(WEAPONS);
 
 export const CFG = {
-  R0: 10, RMIN: 5.6, SHRINK_AT: 50, SHRINK_RATE: 0.13, ROUND_MAX: 95,
-  CAR_R: 0.78, MAX_V: 7.6, ACC: 16, TURN: 6.2, DRAG: 1.5, GRIP: 3.5,
+  R0: 10.2, RMIN: 5.8, CORNER: 2.2, SHRINK_AT: 50, SHRINK_RATE: 0.13, ROUND_MAX: 95,
+  CAR_R: 0.92, MAX_V: 7.6, ACC: 16, TURN: 6.2, DRAG: 1.5, GRIP: 3.5,
   BOOST_V: 8.5, BOOST_T: 0.4, BOOST_CD: 2.6,
   RAM_MIN: 6.4, INVULN: 1.1, HEARTS: 3,
   BOXES: 3, BOX_EVERY: 3.5, BOX_R: 0.6,
@@ -34,6 +34,20 @@ export const CFG = {
 const TAU = Math.PI * 2;
 const ang = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; };
 const len = (x, y) => Math.hypot(x, y);
+// الحلبة مربعة بزوايا مدوّرة: R = نصف الضلع
+export function wallInfo(x, y, R, r) {
+  const rc = Math.min(CFG.CORNER, R * 0.4), inner = R - rc;
+  const ax = Math.abs(x), ay = Math.abs(y), sx = Math.sign(x) || 1, sy = Math.sign(y) || 1;
+  const qx = ax - inner, qy = ay - inner;
+  if (qx > 0 && qy > 0) {
+    const d = Math.hypot(qx, qy), pen = d - (rc - r);
+    return pen > 0 ? { nx: sx * qx / d, ny: sy * qy / d, pen } : null;
+  }
+  const px = ax - (R - r), py = ay - (R - r);
+  if (px <= 0 && py <= 0) return null;
+  return px > py ? { nx: sx, ny: 0, pen: px } : { nx: 0, ny: sy, pen: py };
+}
+export const inside = (x, y, R, m = 0) => !wallInfo(x, y, R, m);
 const BOT_NAMES = ['بوت ١', 'بوت ٢', 'بوت ٣', 'بوت ٤', 'بوت ٥', 'بوت ٦', 'بوت ٧'];
 
 export class Clash {
@@ -122,7 +136,7 @@ export class Clash {
     const n = ps.length;
     const off = this.rng() * TAU;
     this.cars = ps.map((p, i) => {
-      const a = off + i / n * TAU, r = n > 4 ? 6.6 : 6;
+      const a = off + i / n * TAU, r = n > 4 ? 7 : 6.4;
       return {
         pid: p.id, x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, h: a + Math.PI,
         ix: 0, iy: 0, hearts: CFG.HEARTS, alive: true, inv: 0, boostT: 0, boostCd: 0,
@@ -236,10 +250,10 @@ export class Clash {
       if (sp > cap) { c.vx *= cap / sp; c.vy *= cap / sp; }
       c.x += c.vx * dt; c.y += c.vy * dt;
       // الجدار
-      const d = len(c.x, c.y), lim = R - CFG.CAR_R;
-      if (d > lim) {
-        const nx = c.x / d, ny = c.y / d;
-        c.x = nx * lim; c.y = ny * lim;
+      const wi = wallInfo(c.x, c.y, R, CFG.CAR_R);
+      if (wi) {
+        const nx = wi.nx, ny = wi.ny;
+        c.x -= nx * wi.pen; c.y -= ny * wi.pen;
         const vn = c.vx * nx + c.vy * ny;
         if (vn > 0) {
           c.vx -= 1.75 * vn * nx; c.vy -= 1.75 * vn * ny;
@@ -309,8 +323,8 @@ export class Clash {
     if (this.boxT <= 0 && this.boxes.length < CFG.BOXES) {
       this.boxT = CFG.BOX_EVERY;
       for (let k = 0; k < 20; k++) {
-        const a = this.rng() * TAU, r = Math.sqrt(this.rng()) * (this.R - 2);
-        const x = Math.cos(a) * r, y = Math.sin(a) * r;
+        const x = (this.rng() * 2 - 1) * (this.R - 2), y = (this.rng() * 2 - 1) * (this.R - 2);
+        if (!inside(x, y, this.R, 1.5)) continue;
         if (cs.every(c => len(c.x - x, c.y - y) > 2.2) && this.boxes.every(b => len(b.x - x, b.y - y) > 2.5)) {
           this.boxes.push({ x, y, t: 0, id: Math.floor(this.rng() * 1e9) }); this.emit({ k: 'box', x, y }); break;
         }
@@ -318,7 +332,7 @@ export class Clash {
     }
     for (const b of this.boxes) b.t += dt;
     this.boxes = this.boxes.filter(b => {
-      if (len(b.x, b.y) > this.R - 1) return false;
+      if (!inside(b.x, b.y, this.R, 1)) return false;
       const c = cs.find(c => c.weapon === null && len(c.x - b.x, c.y - b.y) < CFG.CAR_R + CFG.BOX_R);
       if (!c) return true;
       const w = this.pickWeapon();
@@ -365,8 +379,7 @@ export class Clash {
         if (perp < CFG.CAR_R + 0.25 && t < bt) { bt = t; best = o; }
       }
       // طول الشعاع حتى الجدار
-      const b = c.x * hx + c.y * hy, cc = c.x * c.x + c.y * c.y - this.R * this.R;
-      const tw = -b + Math.sqrt(Math.max(0, b * b - cc));
+      let tw = 0; while (tw < 40 && inside(c.x + hx * tw, c.y + hy * tw, this.R, 0)) tw += 0.1;
       const t = best ? bt : tw;
       this.emit({ k: 'laser', pid: id, x1: ox, y1: oy, x2: c.x + hx * t, y2: c.y + hy * t });
       if (best) this.damage(best, id, 'laser', hx, hy, 7);
@@ -420,7 +433,7 @@ export class Clash {
           dead = true; break;
         }
       }
-      if (!dead && len(s.x, s.y) > this.R - 0.2) {
+      if (!dead && !inside(s.x, s.y, this.R, 0.2)) {
         dead = true;
         if (s.k === 'firework') this.explode(s);
         else this.emit({ k: s.k === 'rocket' ? 'boom' : 'spark', x: s.x, y: s.y, big: 0 });
@@ -465,8 +478,7 @@ export class Clash {
     }
     if (tx === undefined) { tx = 0; ty = 0; }
     // ابعد عن الجدار
-    const dc = len(c.x, c.y);
-    if (dc > this.R - 2.2) { tx = tx * 0.4 - c.x * 0.3; ty = ty * 0.4 - c.y * 0.3; }
+    if (!inside(c.x, c.y, this.R, 2.4)) { tx = tx * 0.4 - c.x * 0.3; ty = ty * 0.4 - c.y * 0.3; }
     let ix = tx - c.x, iy = ty - c.y; const m = len(ix, iy) || 1;
     // تردد بسيط يخليه أقل مثالية
     if (B.t <= 0) { B.t = 0.4 + this.rng() * 0.6; B.wob = (this.rng() - 0.5) * 0.9; B.lazy = this.rng() < 0.18; }

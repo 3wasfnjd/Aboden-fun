@@ -1,7 +1,7 @@
 // رسم الحلبة على التلفزيون (1920×1080)
-import { CFG, COLORS, WEAPONS } from './game.js?v=1';
+import { CFG, COLORS, WEAPONS } from './game.js?v=2';
 
-export const W = 1920, H = 1080, CX = 960, CY = 540, S = 47;
+export const W = 1920, H = 1080, CX = 960, CY = 540, S = 48;
 const sx = x => CX + x * S, sy = y => CY + y * S;
 const TAU = Math.PI * 2;
 const colorOf = id => (COLORS.find(c => c.id === id) || COLORS[0]);
@@ -13,6 +13,14 @@ function img(name) {
 }
 export function preload() { img('park'); img('box'); COLORS.forEach(c => img('car_' + c.id)); }
 const okImg = i => i.complete && i.naturalWidth > 0;
+// مربع بزوايا مدوّرة حول المركز
+function rbox(g, cx, cy, h, rc, ccw = false) {
+  const L = cx - h, T = cy - h, Rr = cx + h, B = cy + h;
+  if (!ccw) { g.moveTo(L + rc, T); g.arcTo(Rr, T, Rr, B, rc); g.arcTo(Rr, B, L, B, rc); g.arcTo(L, B, L, T, rc); g.arcTo(L, T, Rr, T, rc); }
+  else { g.moveTo(L + rc, T); g.arcTo(L, T, L, B, rc); g.arcTo(L, B, Rr, B, rc); g.arcTo(Rr, B, Rr, T, rc); g.arcTo(Rr, T, L, T, rc); }
+  g.closePath();
+}
+const rcOf = R => Math.min(CFG.CORNER, R * 0.4) * S;
 
 // ---------- الأرضية الثابتة (تنرسم مرة) ----------
 let floor = null;
@@ -21,24 +29,27 @@ function buildFloor() {
   const c = document.createElement('canvas'); c.width = c.height = (R + pad) * 2;
   const g = c.getContext('2d'); const o = R + pad;
   g.translate(o, o);
-  const rg = g.createRadialGradient(0, -R * 0.3, R * 0.1, 0, 0, R);
+  const rg = g.createRadialGradient(0, -R * 0.3, R * 0.1, 0, 0, R * 1.3);
   rg.addColorStop(0, '#26306b'); rg.addColorStop(0.7, '#151a45'); rg.addColorStop(1, '#0c0f2e');
-  g.fillStyle = rg; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
-  g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+  const rc = rcOf(CFG.R0);
+  g.fillStyle = rg; g.beginPath(); rbox(g, 0, 0, R, rc); g.fill();
+  g.save(); g.beginPath(); rbox(g, 0, 0, R, rc); g.clip();
   // سداسيات
   g.strokeStyle = 'rgba(120,140,255,.08)'; g.lineWidth = 2;
   const hs = 34, hw = hs * Math.sqrt(3);
-  for (let row = -12; row <= 12; row++) for (let col = -10; col <= 10; col++) {
+  for (let row = -14; row <= 14; row++) for (let col = -12; col <= 12; col++) {
     const x = col * hw + (row % 2 ? hw / 2 : 0), y = row * hs * 1.5;
     g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(x + Math.cos(a) * hs, y + Math.sin(a) * hs); } g.closePath(); g.stroke();
   }
   // خطوط نيون من المركز
   const neon = ['#ff3fd0', '#38e8ff'];
   for (let k = 0; k < 8; k++) {
-    const a = k / 8 * TAU + Math.PI / 8;
-    g.strokeStyle = neon[k % 2]; g.lineWidth = 5; g.shadowColor = neon[k % 2]; g.shadowBlur = 18; g.globalAlpha = 0.55;
-    g.beginPath(); g.moveTo(Math.cos(a) * R * 0.32, Math.sin(a) * R * 0.32); g.lineTo(Math.cos(a) * R * 0.86, Math.sin(a) * R * 0.86); g.stroke();
+    const a = k / 8 * TAU, far = k % 2 ? R * 1.12 : R * 0.84;
+    g.strokeStyle = neon[k % 2]; g.lineWidth = 5; g.shadowColor = neon[k % 2]; g.shadowBlur = 18; g.globalAlpha = 0.5;
+    g.beginPath(); g.moveTo(Math.cos(a) * R * 0.32, Math.sin(a) * R * 0.32); g.lineTo(Math.cos(a) * far, Math.sin(a) * far); g.stroke();
   }
+  g.globalAlpha = 0.35; g.strokeStyle = '#38e8ff'; g.lineWidth = 3; g.shadowColor = '#38e8ff';
+  g.beginPath(); rbox(g, 0, 0, R * 0.62, R * 0.12); g.stroke();
   g.globalAlpha = 0.5; g.strokeStyle = '#7b6bff'; g.lineWidth = 4; g.shadowColor = '#7b6bff';
   g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.stroke();
   g.globalAlpha = 1; g.shadowBlur = 0;
@@ -105,14 +116,13 @@ export function draw(ctx, game, dt, now) {
   if (okImg(park)) ctx.drawImage(park, -20, -20, W + 40, H + 40); else { ctx.fillStyle = '#0b0d26'; ctx.fillRect(0, 0, W, H); }
   // ظل حول الحلبة
   const R0 = CFG.R0 * S, R = game.R * S;
-  const vg = ctx.createRadialGradient(CX, CY, R0 * 0.9, CX, CY, R0 * 1.25);
-  vg.addColorStop(0, 'rgba(5,5,20,.75)'); vg.addColorStop(1, 'rgba(5,5,20,0)');
-  ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(CX, CY, R0 * 1.25, 0, TAU); ctx.fill();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 90; ctx.fillStyle = 'rgba(5,5,20,.6)';
+  ctx.beginPath(); rbox(ctx, CX, CY, R0 + 40, rcOf(CFG.R0) + 40); ctx.fill(); ctx.restore();
   ctx.drawImage(floor, CX - floor.width / 2, CY - floor.height / 2);
   // منطقة الخطر لما تضيق الحلبة
   if (R < R0 - 1) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(CX, CY, R0, 0, TAU); ctx.arc(CX, CY, R, 0, TAU, true);
+    ctx.beginPath(); rbox(ctx, CX, CY, R0, rcOf(CFG.R0)); rbox(ctx, CX, CY, R, rcOf(game.R), true);
     ctx.fillStyle = `rgba(255,40,70,${0.28 + 0.1 * Math.sin(t * 6)})`; ctx.fill();
     ctx.clip('evenodd');
     ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 18;
@@ -133,7 +143,7 @@ export function draw(ctx, game, dt, now) {
 
   // ظلال ثم السيارات
   const cars = game.cars;
-  for (const c of cars) if (c.alive || c.deadT < 1.4) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(sx(c.x) + 6, sy(c.y) + 10, 46, 40, 0, 0, TAU); ctx.fill(); }
+  for (const c of cars) if (c.alive || c.deadT < 1.4) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(sx(c.x) + 7, sy(c.y) + 12, 58, 48, 0, 0, TAU); ctx.fill(); }
   for (const c of cars) drawCar(ctx, game, c, t, dt);
 
   // الطلقات
@@ -198,27 +208,22 @@ export function draw(ctx, game, dt, now) {
 }
 
 function drawWall(ctx, R, t, danger) {
-  const segs = 48, wall = 30;
+  const wall = 28, rc = rcOf(R / S), h = R + wall / 2 - 3;
   ctx.save();
-  // توهج نيون خارجي
   ctx.strokeStyle = danger ? '#ff3a5a' : '#38e8ff'; ctx.lineWidth = 6; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 30;
   ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * (danger ? 10 : 2));
-  ctx.beginPath(); ctx.arc(CX, CY, R + wall / 2 + 8, 0, TAU); ctx.stroke();
+  ctx.beginPath(); rbox(ctx, CX, CY, R + wall + 6, rc + wall + 6); ctx.stroke();
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   // الحاجز المطاطي المخطط
-  ctx.lineWidth = wall;
-  for (let k = 0; k < segs; k++) {
-    ctx.strokeStyle = k % 2 ? '#f4f1ff' : '#e8263f';
-    ctx.beginPath(); ctx.arc(CX, CY, R + wall / 2 - 4, k / segs * TAU, (k + 1) / segs * TAU + 0.004); ctx.stroke();
-  }
-  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.35)';
-  ctx.beginPath(); ctx.arc(CX, CY, R + 2, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
-  ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.3)';
-  ctx.beginPath(); ctx.arc(CX, CY, R + wall - 6, 0.1, Math.PI * 0.9); ctx.stroke();
+  ctx.lineWidth = wall; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#f4f1ff'; ctx.beginPath(); rbox(ctx, CX, CY, h, rc + wall / 2); ctx.stroke();
+  ctx.strokeStyle = '#e8263f'; ctx.setLineDash([46, 46]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); rbox(ctx, CX, CY, R + 2, rc); ctx.stroke();
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); rbox(ctx, CX, CY, R + wall - 4, rc + wall - 4); ctx.stroke();
   ctx.restore();
 }
 
-const CW = 104, CH = 65;
+const CW = 128, CH = 80;
 function drawCar(ctx, game, c, t, dt) {
   const p = game.player(c.pid); if (!p) return;
   const x = sx(c.x), y = sy(c.y), col = colorOf(p.color);
@@ -233,7 +238,7 @@ function drawCar(ctx, game, c, t, dt) {
   }
   // نار الدفعة
   if (c.boostT > 0) {
-    for (let i = 0; i < 3; i++) parts.push({ x: x - Math.cos(c.h) * 48 + (Math.random() - .5) * 16, y: y - Math.sin(c.h) * 48 + (Math.random() - .5) * 16, vx: -Math.cos(c.h) * 300, vy: -Math.sin(c.h) * 300, life: 0.25, t: 0, c: ['#fff6b0', '#ffb347', '#ff5a3a'][i], s: 10, kind: 'dot' });
+    for (let i = 0; i < 3; i++) parts.push({ x: x - Math.cos(c.h) * 62 + (Math.random() - .5) * 16, y: y - Math.sin(c.h) * 62 + (Math.random() - .5) * 16, vx: -Math.cos(c.h) * 300, vy: -Math.sin(c.h) * 300, life: 0.25, t: 0, c: ['#fff6b0', '#ffb347', '#ff5a3a'][i], s: 10, kind: 'dot' });
   }
   const sp = Math.hypot(c.vx, c.vy);
   if (sp > 5 && Math.random() < 0.3) smoke(x - Math.cos(c.h) * 40, y - Math.sin(c.h) * 40, 1, 'rgba(160,170,220,', 8, 0.5);
@@ -241,17 +246,31 @@ function drawCar(ctx, game, c, t, dt) {
   ctx.save(); ctx.translate(x, y);
   if (c.bubble > 0) ctx.translate(0, -8 + Math.sin(t * 6) * 6);
   // هالة لون اللاعب تحت السيارة
-  ctx.fillStyle = col.c; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(0, 0, 50, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = col.c; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(0, 0, 60, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   ctx.rotate(c.h);
+  // ضوء الكشافات على الأرض قدّام السيارة
+  const beam = ctx.createLinearGradient(CW * 0.4, 0, CW * 1.55, 0);
+  beam.addColorStop(0, 'rgba(255,245,190,.42)'); beam.addColorStop(1, 'rgba(255,245,190,0)');
+  ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(CW * 0.42, -CH * 0.36); ctx.lineTo(CW * 1.55, -CH * 0.85); ctx.lineTo(CW * 1.55, CH * 0.85); ctx.lineTo(CW * 0.42, CH * 0.36); ctx.closePath(); ctx.fill();
   if (blink) ctx.globalAlpha = 0.45;
   const im = img('car_' + p.color);
   if (okImg(im)) ctx.drawImage(im, -CW / 2, -CH / 2, CW, CH);
   else { ctx.fillStyle = col.c; ctx.beginPath(); ctx.ellipse(0, 0, CW / 2, CH / 2, 0, 0, TAU); ctx.fill(); }
+  // المقدمة: سهم أبيض + كشافات صفراء، والخلف: أضواء حمراء
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(CW * 0.33, 0); ctx.lineTo(CW * 0.17, -CH * 0.2); ctx.lineTo(CW * 0.17, -CH * 0.08); ctx.lineTo(CW * 0.06, -CH * 0.08); ctx.lineTo(CW * 0.06, CH * 0.08); ctx.lineTo(CW * 0.17, CH * 0.08); ctx.lineTo(CW * 0.17, CH * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (const sgn of [-1, 1]) {
+    ctx.fillStyle = '#fff7c2'; ctx.shadowColor = '#ffe680'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.ellipse(CW * 0.4, sgn * CH * 0.27, 6, 9, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff2a3a'; ctx.shadowColor = '#ff2a3a';
+    ctx.beginPath(); ctx.ellipse(-CW * 0.41, sgn * CH * 0.3, 4, 8, 0, 0, TAU); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
   // خوذة السائق
   const hx = -CW * 0.1;
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, 0, 13, 0, TAU); ctx.fill();
-  ctx.fillStyle = col.c; ctx.fillRect(hx - 13, -4, 26, 8);
-  ctx.fillStyle = 'rgba(20,30,60,.85)'; ctx.beginPath(); ctx.arc(hx + 4, 0, 13, -0.9, 0.9); ctx.lineTo(hx + 4, 0); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, 0, 16, 0, TAU); ctx.fill();
+  ctx.fillStyle = col.c; ctx.fillRect(hx - 16, -5, 32, 10);
+  ctx.fillStyle = 'rgba(20,30,60,.85)'; ctx.beginPath(); ctx.arc(hx + 5, 0, 16, -0.9, 0.9); ctx.lineTo(hx + 5, 0); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(hx - 4, -5, 4, 0, TAU); ctx.fill();
   // شرارة الهوائي
   const ax = -CW * 0.44;
@@ -260,7 +279,7 @@ function drawCar(ctx, game, c, t, dt) {
   if (c.hitT > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,80,80,${c.hitT})`; ctx.beginPath(); ctx.ellipse(0, 0, CW / 2, CH / 2, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
   ctx.restore();
   if (c.bubble > 0) {
-    const r = 66 + Math.sin(t * 8) * 3, by = y - 8 + Math.sin(t * 6) * 6;
+    const r = 80 + Math.sin(t * 8) * 3, by = y - 8 + Math.sin(t * 6) * 6;
     const g = ctx.createRadialGradient(x - 20, by - 25, 5, x, by, r);
     g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.5, 'rgba(160,230,255,.12)'); g.addColorStop(0.85, 'rgba(255,150,240,.22)'); g.addColorStop(1, 'rgba(150,220,255,.6)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, by, r, 0, TAU); ctx.fill();
@@ -270,7 +289,7 @@ function drawCar(ctx, game, c, t, dt) {
 
 function drawTag(ctx, game, c, t) {
   const p = game.player(c.pid); if (!p) return;
-  const x = sx(c.x), y = sy(c.y) - 74 - (c.bubble > 0 ? 14 : 0);
+  const x = sx(c.x), y = sy(c.y) - 88 - (c.bubble > 0 ? 16 : 0);
   const col = colorOf(p.color);
   ctx.font = '800 24px Alexandria, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const hearts = '❤️'.repeat(Math.max(0, c.hearts));
