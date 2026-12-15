@@ -127,7 +127,7 @@ button{font-family:inherit;cursor:pointer}
 .pp-bar{display:flex;gap:10px;justify-content:center}
 .pp-bar .toy-btn{flex:1;max-width:200px}
 .p-lost{position:fixed;top:0;left:0;right:0;background:#e5342e;color:#fff;text-align:center;padding:10px;font-weight:800;z-index:50}
-.home-card .title,.p-view .title,.s-box .title,.m-title .title{text-shadow:4.0px 0.0px 0 #1c3d8c,3.6px 1.7px 0 #1c3d8c,2.5px 3.1px 0 #1c3d8c,0.9px 3.9px 0 #1c3d8c,-0.9px 3.9px 0 #1c3d8c,-2.5px 3.1px 0 #1c3d8c,-3.6px 1.7px 0 #1c3d8c,-4.0px 0.0px 0 #1c3d8c,-3.6px -1.7px 0 #1c3d8c,-2.5px -3.1px 0 #1c3d8c,-0.9px -3.9px 0 #1c3d8c,0.9px -3.9px 0 #1c3d8c,2.5px -3.1px 0 #1c3d8c,3.6px -1.7px 0 #1c3d8c,2.0px 0.0px 0 #1c3d8c,1.6px 1.2px 0 #1c3d8c,0.6px 1.9px 0 #1c3d8c,-0.6px 1.9px 0 #1c3d8c,-1.6px 1.2px 0 #1c3d8c,-2.0px 0.0px 0 #1c3d8c,-1.6px -1.2px 0 #1c3d8c,-0.6px -1.9px 0 #1c3d8c,0.6px -1.9px 0 #1c3d8c,1.6px -1.2px 0 #1c3d8c,0 7px 0 #10265e,0 10px 16px rgba(0,0,0,.4);color:#ffd23a;background:none;-webkit-background-clip:initial}
+.home-card .title,.p-view .title,.s-box .title,.m-title .title,.p-head .title{text-shadow:4.0px 0.0px 0 #1c3d8c,3.6px 1.7px 0 #1c3d8c,2.5px 3.1px 0 #1c3d8c,0.9px 3.9px 0 #1c3d8c,-0.9px 3.9px 0 #1c3d8c,-2.5px 3.1px 0 #1c3d8c,-3.6px 1.7px 0 #1c3d8c,-4.0px 0.0px 0 #1c3d8c,-3.6px -1.7px 0 #1c3d8c,-2.5px -3.1px 0 #1c3d8c,-0.9px -3.9px 0 #1c3d8c,0.9px -3.9px 0 #1c3d8c,2.5px -3.1px 0 #1c3d8c,3.6px -1.7px 0 #1c3d8c,2.0px 0.0px 0 #1c3d8c,1.6px 1.2px 0 #1c3d8c,0.6px 1.9px 0 #1c3d8c,-0.6px 1.9px 0 #1c3d8c,-1.6px 1.2px 0 #1c3d8c,-2.0px 0.0px 0 #1c3d8c,-1.6px -1.2px 0 #1c3d8c,-0.6px -1.9px 0 #1c3d8c,0.6px -1.9px 0 #1c3d8c,1.6px -1.2px 0 #1c3d8c,0 7px 0 #10265e,0 10px 16px rgba(0,0,0,.4);color:#ffd23a;background:none;-webkit-background-clip:initial}
 .lb-title .title{text-shadow:7.0px 0.0px 0 #1c3d8c,6.7px 2.2px 0 #1c3d8c,5.7px 4.1px 0 #1c3d8c,4.1px 5.7px 0 #1c3d8c,2.2px 6.7px 0 #1c3d8c,0.0px 7.0px 0 #1c3d8c,-2.2px 6.7px 0 #1c3d8c,-4.1px 5.7px 0 #1c3d8c,-5.7px 4.1px 0 #1c3d8c,-6.7px 2.2px 0 #1c3d8c,-7.0px 0.0px 0 #1c3d8c,-6.7px -2.2px 0 #1c3d8c,-5.7px -4.1px 0 #1c3d8c,-4.1px -5.7px 0 #1c3d8c,-2.2px -6.7px 0 #1c3d8c,-0.0px -7.0px 0 #1c3d8c,2.2px -6.7px 0 #1c3d8c,4.1px -5.7px 0 #1c3d8c,5.7px -4.1px 0 #1c3d8c,6.7px -2.2px 0 #1c3d8c,4.0px 0.0px 0 #1c3d8c,3.5px 2.0px 0 #1c3d8c,2.0px 3.5px 0 #1c3d8c,0.0px 4.0px 0 #1c3d8c,-2.0px 3.5px 0 #1c3d8c,-3.5px 2.0px 0 #1c3d8c,-4.0px 0.0px 0 #1c3d8c,-3.5px -2.0px 0 #1c3d8c,-2.0px -3.5px 0 #1c3d8c,-0.0px -4.0px 0 #1c3d8c,2.0px -3.5px 0 #1c3d8c,3.5px -2.0px 0 #1c3d8c,0 14px 0 #10265e,0 20px 30px rgba(0,0,0,.45);color:#ffd23a;background:none}
 
 /* اللعب الفردي */
@@ -215,3 +215,16 @@ button{font-family:inherit;cursor:pointer}
 #scv{flex:1 1 0;height:0;min-height:0}
 .s-top{flex-wrap:nowrap}
 .s-top .chip{white-space:nowrap;font-size:16px;padding:5px 11px}
+
+/* البوستر */
+.poster{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.poster .pz{animation:kb 14s ease-in-out infinite alternate;transform-origin:50% 65%}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+.p-head{z-index:2;text-align:center;padding:max(60px,calc(env(safe-area-inset-top) + 44px)) 16px 0;animation:dropIn .8s cubic-bezier(.2,1.4,.4,1) both}
+.p-head .title{font-size:min(17vw,78px);line-height:1.2}
+.p-head p{font-size:21px;font-weight:800;color:#7a4a1c;margin-top:4px}
+@keyframes dropIn{from{transform:translateY(-60px) scale(.8);opacity:0}}
+.p-foot{z-index:2;padding:0 26px max(34px,calc(env(safe-area-inset-bottom) + 24px));display:flex;flex-direction:column;align-items:center;gap:10px;animation:dropIn .8s .25s cubic-bezier(.2,1.4,.4,1) both}
+.p-foot .toy-btn{width:min(320px,100%);font-size:28px;padding:18px;animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.05)}}
+.p-info{font-weight:800;color:#fff;text-shadow:0 2px 0 #5a2c00,0 3px 8px rgba(0,0,0,.6);font-size:16px}

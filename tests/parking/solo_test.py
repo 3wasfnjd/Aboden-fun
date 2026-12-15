@@ -17,7 +17,7 @@ try:
         ctx.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', content_type='text/javascript'))
         ph = ctx.new_page(); ph.on('pageerror', lambda e: errors.append(str(e)))
         ph.goto('http://localhost:8784/parking/'); time.sleep(0.8); ph.screenshot(path=f'{OUT}/00_splash.png')
-        time.sleep(3.2); ph.screenshot(path=f'{OUT}/01_map.png'); ph.click('#mPlay'); time.sleep(0.8)
+        time.sleep(3.2); ph.screenshot(path=f'{OUT}/00_poster.png'); ph.click('#pStart', force=True); time.sleep(0.6); ph.screenshot(path=f'{OUT}/01_map.png'); ph.click('#mPlay', force=True); time.sleep(0.8)
         if ph.is_visible('#wGo'): ph.click('#wGo')
         for lvl in LEVELS:
             ph.evaluate(f'__solo.load({lvl})'); time.sleep(0.6)

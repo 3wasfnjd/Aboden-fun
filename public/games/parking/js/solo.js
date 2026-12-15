@@ -53,7 +53,10 @@ export async function startSolo() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) snd.musicOff(music); else applyMusic(); });
   LV = await fetch(BASE + 'levels.json?v=6').then(r => r.json());
   window.__solo = { get lot() { return lot; }, get done() { return done; }, load: n => go(n), send: k => doSend(k), get level() { return cur; }, levels: LV, get P() { return P; } };
-  showMap();
+  // البوستر بعد الشعار
+  const stars = Object.values(P.best).reduce((a, b) => a + b, 0);
+  $('pInfo').textContent = P.level > 1 ? `وصلت ${worldOf(Math.min(P.level, TOTAL)).icon} ${worldOf(Math.min(P.level, TOTAL)).name} · ⭐ ${AR(stars)}` : '١٠٠ مرحلة في ١٠ عوالم';
+  $('pStart').onclick = () => { snd.unlock(); applyMusic(); snd.honk(); buzz(20); $('poster').classList.add('hidden'); showMap(); };
   requestAnimationFrame(frame);
 }
 function applyMusic() { $('sMusic').classList.toggle('off', !!P.mute); $('mMusic').classList.toggle('off', !!P.mute); if (P.mute) snd.musicOff(music); else snd.musicOn(music, 0.22); }
@@ -61,7 +64,7 @@ function applyMusic() { $('sMusic').classList.toggle('off', !!P.mute); $('mMusic
 // ---------- الخريطة ----------
 function showMap() {
   paused = true; lot = null;
-  $('play').classList.add('hidden'); $('map').classList.remove('hidden');
+  $('play').classList.add('hidden'); $('poster').classList.add('hidden'); $('map').classList.remove('hidden');
   $('mCoins').textContent = AR(P.coins);
   $('mStars').textContent = AR(Object.values(P.best).reduce((a, b) => a + b, 0));
   $('mPlay').innerHTML = P.level > TOTAL ? '🏆 خلّصت كل العوالم!' : `▶ العب ${worldOf(P.level).icon} مرحلة ${AR(((P.level - 1) % PER_WORLD) + 1)}`;
