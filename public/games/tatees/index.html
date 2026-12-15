@@ -115,7 +115,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 10, far: 1100 });
-sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6;
+sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.12; sun.shadow.radius = 3;   // الظل لاصق بالأشياء (كان منفصل عنها)
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
 scene.add(hemi);
@@ -518,12 +518,14 @@ function displayY(x, z) {
   const gq = Math.max(Math.abs(x - GLOBE.c.x) - GLOBE.hx, Math.abs(z - GLOBE.c.z) - GLOBE.hz);
   return groundY(x, z) * (1 - THREE.MathUtils.smoothstep(gq, -45, -4));
 }
-const FOOT = { proto_khaima: 3.2, proto_fire_pit: 1.2, proto_lc: 2, proto_patrol: 2, proto_hilux: 2, proto_shas: 2 };   // نص عرض القاعدة
+const FOOT = { proto_khaima: 2.7, proto_fire_pit: 1.2, proto_lantern: .4, proto_lc: 2, proto_patrol: 2, proto_hilux: 2, proto_shas: 2 };   // نص عرض القاعدة
 function groundShift(name, x, z) {   // كم نرفع/ننزل النسخة عشان تقعد على سطح الرمل المعروض
   const r = FOOT[name] || 0;
-  let d = 0, n = 0;
-  for (const [ox, oz] of r ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]]) { d += displayY(x + ox, z + oz); n++; }
-  return d / n - groundY(x, z);
+  let d = 0, n = 0, mx = -1e9;
+  for (const [ox, oz] of r ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7], [-r * .7, -r * .7]] : [[0, 0]]) {
+    const y = displayY(x + ox, z + oz); d += y; n++; mx = Math.max(mx, y); }
+  // الخيام والنار: على أعلى نقطة تحتها عشان ما تغطس بأي جهة؛ السيارات: على المتوسط
+  return (/khaima|fire_pit|lantern/.test(name) ? mx - .05 : d / n) - groundY(x, z);
 }
 const CAR_UI = {};
 const manager = new THREE.LoadingManager();
