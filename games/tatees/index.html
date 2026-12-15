@@ -23,14 +23,42 @@
   #bar.hide { opacity:0; pointer-events:none; }
   button.on { background:rgba(255,255,255,.95); }
   .dot { width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,.85); }
-  #load { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(#f0a868,#b8683a); z-index:5; transition:opacity .7s; }
-  #load .t { font-size:30px; font-weight:800; }
-  #load .b { width:220px; height:5px; border-radius:3px; background:rgba(255,255,255,.25); overflow:hidden; }
-  #load .b i { display:block; height:100%; width:0; background:#fff; transition:width .2s; }
+  /* شاشة التحميل: ليل صحراوي دافي، عداد رقمي داخل حلقة ذهبية، شريط سدو، وطعوس تحت */
+  #load { position:fixed; inset:0; z-index:5; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+    background:radial-gradient(120% 80% at 50% 30%, #4a2712 0%, #24120a 55%, #120906 100%); color:#f3dfc0; transition:opacity .9s ease; }
+  #load .ttl { font-size:22px; font-weight:700; letter-spacing:2px; opacity:.92; text-shadow:0 2px 14px rgba(255,150,60,.35); }
+  #load .ring { position:relative; width:170px; height:170px; }
+  #load .ring svg { position:absolute; inset:0; transform:rotate(-90deg); }
+  #load .ring .num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; direction:ltr;
+    font-size:54px; font-weight:300; font-variant-numeric:tabular-nums; letter-spacing:1px; color:#fff3dd; text-shadow:0 0 24px rgba(255,170,80,.35); }
+  #load .ring .num small { font-size:20px; margin-left:3px; opacity:.7; }
+  #load .sadu { width:200px; height:10px; opacity:.85;
+    background:linear-gradient(135deg,#7a1c14 25%,transparent 25%) 0 0/10px 10px, linear-gradient(225deg,#7a1c14 25%,transparent 25%) 0 0/10px 10px,
+      linear-gradient(315deg,#d9a84e 25%,transparent 25%) 5px 0/10px 10px, linear-gradient(45deg,#d9a84e 25%,transparent 25%) 5px 0/10px 10px, #1b100b; }
+  #load .dunes { position:absolute; left:0; right:0; bottom:0; height:30vh; pointer-events:none; }
+  #load .grain { position:absolute; inset:0; pointer-events:none; opacity:.14;
+    background-image:radial-gradient(rgba(255,210,150,.7) 1px, transparent 1.5px), radial-gradient(rgba(255,210,150,.5) 1px, transparent 1.5px); background-size:23px 19px, 37px 31px; mask-image:linear-gradient(transparent 40%, #000);
+    -webkit-mask-image:linear-gradient(transparent 40%, #000); animation:drift 9s linear infinite; }
+  @keyframes drift { to { background-position:-90px 12px; } }
+  @media (prefers-reduced-motion: reduce) { #load .grain { animation:none; } }
 </style>
 </head>
 <body class="bars">
-<div id="load"><div class="b"><i id="prog"></i></div></div>
+<div id="load">
+  <svg class="dunes" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 70 Q60 30 120 62 T250 50 T400 58 V120 H0Z" fill="#3a1c0d"/>
+    <path d="M0 92 Q80 58 170 84 T330 74 T400 82 V120 H0Z" fill="#5c2c12"/>
+    <path d="M0 108 Q110 86 220 104 T400 100 V120 H0Z" fill="#7b3c17"/>
+  </svg>
+  <div class="grain"></div>
+  <div class="ttl">طعس التحدي</div>
+  <div class="ring">
+    <svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="76" fill="none" stroke="rgba(255,220,170,.12)" stroke-width="4"/>
+      <circle id="arc" cx="85" cy="85" r="76" fill="none" stroke="#d9a84e" stroke-width="4" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="477.5"/></svg>
+    <div class="num"><span id="pct">0</span><small>%</small></div>
+  </div>
+  <div class="sadu"></div>
+</div>
 
 <script type="importmap">
 { "imports": {
@@ -487,7 +515,18 @@ function groundY(x, z) {   // ارتفاع الرمل من شبكة الأرض
 
 const CAR_UI = {};
 const manager = new THREE.LoadingManager();
-manager.onProgress = (u, l, t) => { $('#prog').style.width = (l / t * 100) + '%'; };
+// عداد التحميل: يمشي بنعومة نحو النسبة الفعلية وما يرجع لورا
+const LOADP = { target: 0, shown: 0, done: false };
+manager.onProgress = (u, l, t) => { LOADP.target = Math.max(LOADP.target, Math.min(96, l / t * 100)); };
+(function tickLoad() {
+  const el = document.getElementById('pct'); if (!el) return;
+  const goal = LOADP.done ? 100 : Math.max(LOADP.target, Math.min(90, LOADP.shown + .08));   // يتحرك شوي حتى لو ملف كبير ما خلص
+  LOADP.shown += (goal - LOADP.shown) * (LOADP.done ? .25 : .06);
+  const v = Math.min(100, Math.round(LOADP.shown));
+  el.textContent = v; document.getElementById('arc').style.strokeDashoffset = 477.5 * (1 - LOADP.shown / 100);
+  if (LOADP.done && v >= 100) { $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 950); return; }
+  requestAnimationFrame(tickLoad);
+})();
 const info$ = fetch('scene.json').then(r => r.json());
 // ---------------- الموديلات الواقعية (Sketchfab، بجودتها الأصلية) ----------------
 const REAL_URL = f => (window.REAL_URLS && window.REAL_URLS[f]) || ('real/' + f);
@@ -615,7 +654,7 @@ new GLTFLoader(manager).load('tatees.glb', async gltf => {
   for (const clip of gltf.animations) mixer.clipAction(clip).play();
   wireButtons();
   setupCrest(root);
-  $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 800);
+  LOADP.done = true;   // العداد يكمّل لـ ١٠٠ ويختفي
 }, undefined, e => console.error(e));
 
 // ---------------- جمهور القمة: يشجّعون، ولا قربت السيارة يهربون من طريقها ثم يرجعون ----------------
