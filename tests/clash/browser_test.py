@@ -57,7 +57,7 @@ try:
         assert tv.evaluate(f"__clash.car('{pid0}').boostCd") > 1, 'boost from phone'
         # بعدها الجوالات تسوق بالبوت حتى تنتهي المباراة
         tv.evaluate("__clash.cars.forEach(c=>{if(!c.bot)c.bot={t:0}})")
-        shots, t_end = set(), time.time() + 420
+        shots, t_end = set(), time.time() + 760
         while time.time() < t_end:
             ph_ = tv.evaluate('__clash.phase')
             if ph_ == 'final': break

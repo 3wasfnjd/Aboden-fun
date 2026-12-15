@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Clash, CFG, WEAPONS, wallInfo } from '../../public/games/clash/js/game.js';
 function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const dt = 1 / 60;
+const H = CFG.HEARTS;
 
 // ١) مباراة كاملة: لاعب واحد (يكمّل بوتات) + كل البقية بوتات، ونحوّل اللاعب لبوت عشان يلعب
 let totals = { rounds: 0, len: 0, hits: {}, kos: 0, draws: 0, fires: {} };
@@ -34,7 +35,7 @@ console.log('rounds', totals.rounds, 'avg len', (totals.len / totals.rounds).toF
 console.log('hits', JSON.stringify(totals.hits));
 console.log('fires', JSON.stringify(totals.fires));
 for (const k of ['ram', ...Object.keys(WEAPONS).filter(k => k !== 'bubble')]) assert.ok(totals.hits[k] > 0, 'damage by ' + k);
-assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 90, 'round length sane');
+assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 120, 'round length sane');
 
 // ٢) قواعد أساسية
 {
@@ -46,14 +47,14 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 90, 'r
   // صدمة جانبية قوية تنقص قلب
   Object.assign(A, { x: -2, y: 0, vx: 9, vy: 0, h: 0 }); Object.assign(B, { x: -0.5, y: 0, vx: 0, vy: 0, h: Math.PI / 2 });
   g.tick(dt); g.tick(dt);
-  assert.equal(B.hearts, 2, 'side ram hurts'); assert.equal(A.hearts, 3);
+  assert.equal(B.hearts, H - 1, 'side ram hurts'); assert.equal(A.hearts, H);
   // صدمة وجه لوجه ما تنقص
   Object.assign(A, { x: -1.2, y: 3, vx: 6, vy: 0, h: 0, inv: 0 }); Object.assign(B, { x: 1.2, y: 3, vx: -6, vy: 0, h: Math.PI, inv: 0 });
   for (let i = 0; i < 20; i++) g.tick(dt);
-  assert.equal(B.hearts, 2, 'head-on no damage'); assert.equal(A.hearts, 3);
+  assert.equal(B.hearts, H - 1, 'head-on no damage'); assert.equal(A.hearts, H);
   // الليزر
   Object.assign(A, { x: -4, y: 0, vx: 0, vy: 0, h: 0, weapon: 'laser', ammo: 1, fireCd: 0 }); Object.assign(B, { x: 3, y: 0.3, vx: 0, vy: 0, inv: 0 });
-  assert.ok(g.fire('a')); assert.equal(B.hearts, 1, 'laser hits'); assert.equal(A.weapon, null);
+  assert.ok(g.fire('a')); assert.equal(B.hearts, H - 2, 'laser hits'); assert.equal(A.weapon, null);
   // الفقاعة تحبس
   Object.assign(A, { x: -4, y: 0, vx: 0, vy: 0, h: 0, weapon: 'bubble', ammo: 1, fireCd: 0 }); Object.assign(B, { x: 0, y: 0, vx: 0, vy: 0, inv: 0 });
   g.fire('a'); for (let i = 0; i < 30; i++) g.tick(dt);
@@ -61,7 +62,7 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 90, 'r
   g.input('b', 1, 0); const bx = B.x; for (let i = 0; i < 30; i++) g.tick(dt);
   assert.ok(Math.abs(B.x - bx) < 1, 'trapped cannot drive');
   // الضربة الأخيرة تنهي الجولة
-  Object.assign(A, { x: -4, y: 0, vx: 0, vy: 0, h: 0, weapon: 'laser', ammo: 1, fireCd: 0 }); Object.assign(B, { x: 2, y: 0, vx: 0, vy: 0, inv: 0, bubble: 0 });
+  Object.assign(A, { x: -4, y: 0, vx: 0, vy: 0, h: 0, weapon: 'laser', ammo: 1, fireCd: 0 }); Object.assign(B, { x: 2, y: 0, vx: 0, vy: 0, inv: 0, bubble: 0, hearts: 1 });
   g.fire('a'); g.tick(dt);
   assert.equal(B.alive, false); assert.equal(g.phase, 'roundEnd'); assert.equal(g.roundWinner, 'a');
   assert.equal(g.player('a').wins, 1); assert.equal(g.player('a').kos, 1);
@@ -72,7 +73,7 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 90, 'r
   // الدفعة
   const B2 = g.car('b'); B2.vx = B2.vy = 0; g.boost('b'); assert.ok(Math.hypot(B2.vx, B2.vy) > 8); g.boost('b'); assert.ok(B2.boostCd > 2);
   // الجوال
-  const v = g.viewFor('a'); assert.equal(v.phase, 'fight'); assert.equal(v.car.hearts, 3);
+  const v = g.viewFor('a'); assert.equal(v.phase, 'fight'); assert.equal(v.car.hearts, H);
 }
 // ٣) الصالة: الألوان والبوتات والانقطاع
 {
