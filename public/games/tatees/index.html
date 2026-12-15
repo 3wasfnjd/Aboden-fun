@@ -299,7 +299,7 @@ far.rotation.x = -Math.PI / 2; far.position.set(0, 1.5, -10);   // ما تنضا
   const geo = new THREE.BoxGeometry(gx * 2, H, gz * 2); geo.translate(0, H / 2, 0);
   const gb = new THREE.Mesh(geo, glassMat(THREE.BackSide)), gf = new THREE.Mesh(geo, glassMat(THREE.FrontSide));
   gb.position.set(C.x, 0, C.z); gf.position.set(C.x, 0, C.z); gb.renderOrder = 10; gf.renderOrder = 11;
-  scene.add(gb, gf);
+  // الزجاج ملغي بطلب: المشهد مكشوف (gb/gf ما تنضاف)
   // القاعدة: خشب غامق لامع + حواف ذهبية
   const wc = document.createElement('canvas'); wc.width = 512; wc.height = 64; const wx = wc.getContext('2d');
   for (let x = 0; x < 512; x++) { const k = .5 + .5 * Math.sin(x * .09 + Math.sin(x * .013) * 6) * .6 + Math.random() * .15; wx.fillStyle = `rgb(${30 + k * 26|0},${16 + k * 13|0},${8 + k * 6|0})`; wx.fillRect(x, 0, 1, 64); }
@@ -330,9 +330,6 @@ far.rotation.x = -Math.PI / 2; far.position.set(0, 1.5, -10);   // ما تنضا
   });
   // إطار ذهبي رفيع على حواف الزجاج
   const t = 2.4;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) blk(t, H, t, sx * gx, H / 2, sz * gz, goldM);   // الأعمدة
-  for (const sz of [-1, 1]) blk(gx * 2 + t, t, t, 0, H, sz * gz, goldM);
-  for (const sx of [-1, 1]) blk(t, t, gz * 2 + t, sx * gx, H, 0, goldM);
   for (const sz of [-1, 1]) blk(gx * 2 + t, t, t, 0, 1, sz * gz, goldM);
   for (const sx of [-1, 1]) blk(t, t, gz * 2 + t, sx * gx, 1, 0, goldM);
 
@@ -910,8 +907,8 @@ function stepAudio(dt, ts) {
   const cp = camera.position, now = AC.currentTime;
   const dc = Math.hypot(cp.x - GLOBE.c.x, cp.z - GLOBE.c.z, cp.y - 40);
   const k = Math.min(1, Math.max(0, (1700 - dc) / (1700 - 330)));          // 0 بعيد ← 1 لاصق بالزجاج
-  AU.g.gain.setTargetAtTime(.12 + .9 * k * k, now, now < AU.ready ? .6 : .2);
-  AU.glass.frequency.setTargetAtTime(1800 + 7000 * k * k, now, .2);         // من بعيد مكتوم، من قريب أوضح
+  AU.g.gain.setTargetAtTime(.05 + .4 * k * k, now, now < AU.ready ? .6 : .2);   // أخفض
+  AU.glass.frequency.setTargetAtTime(3500 + 8000 * k * k, now, .2);         // بدون زجاج: كتمة خفيفة من بعيد بس
 }
 
 // ---------------- الحلقة ----------------
