@@ -51,7 +51,7 @@ export async function startSolo() {
   music = $('soloMusic');
   addEventListener('pointerdown', () => { snd.unlock(); applyMusic(); }, { once: true, capture: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) snd.musicOff(music); else applyMusic(); });
-  LV = await fetch(BASE + 'levels.json?v=5').then(r => r.json());
+  LV = await fetch(BASE + 'levels.json?v=6').then(r => r.json());
   window.__solo = { get lot() { return lot; }, get done() { return done; }, load: n => go(n), send: k => doSend(k), get level() { return cur; }, levels: LV, get P() { return P; } };
   showMap();
   requestAnimationFrame(frame);
