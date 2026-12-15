@@ -3,10 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="format-detection" content="telephone=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<script src="../shared/nogesture.js?v=1"></script>
 <title>طعس التحدي</title>
 <meta name="claude:search" content="مشهد ثلاثي الأبعاد لطعس رملي عالٍ وسيارات تطعيس تطلع عليه وتنزل وسط غبار، والجمهور واقف بسياراته وأعلامه في الساحة. تتحكم بالكاميرا: حرّة، أو تتبع سيارة، أو مع الجمهور، أو درون، مع تصوير بطيء وعصر ومغرب. Dune bashing scene, desert sand dune challenge.">
 <style>
@@ -104,7 +100,7 @@ const FREE_POLAR = Math.PI * 0.40;   // زاوية ميلان ثابتة للك�
 
 // ---------------- السماء والجو ----------------
 const TOD = {
-  asr:    { name: '🌇', sun: [-0.2241, 0.2547, -0.9406], top: 0x3c7fcf, hor: 0xf7c891, fog: 0xe9cfae, sunCol: 0xffd9ad, sunI: 4.4, hemi: [0xd8c2a0, 0x9a6a44, .75], exp: 1.05, fogD: 0.0021 },
+  asr:    { name: '🌇', sun: [-0.2241, 0.2547, -0.9406], top: 0x3c7fcf, hor: 0xf7c891, fog: 0xe9cfae, sunCol: 0xffe2bf, sunI: 5.2, hemi: [0xf0dcc0, 0xb07a50, 1.25], exp: 1.25, fogD: 0.0021 },
   maghrib:{ name: '☀️', sun: [-0.85, 0.09, 0.3], top: 0x2a3c6e, hor: 0xff9a5a, fog: 0xd48a63, sunCol: 0xff9550, sunI: 2.6, hemi: [0x6d7fb4, 0x9a5a3c, 0.85], exp: 1.05, fogD: 0.0026 },
 };
 let tod = 'asr';
@@ -151,7 +147,7 @@ function shadeInside(mat) {   // ظل السقف: اللي ما توصله ال�
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW; uniform float sunK, frontZ, eaveTop;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         float yF = vTW.y + (vTW.z - frontZ) * sunK;
-        float tSh = mix(.12, 1., smoothstep(eaveTop + 25., eaveTop - 25., yF));
+        float tSh = mix(.38, 1., smoothstep(eaveTop + 25., eaveTop - 25., yF));
         reflectedLight.directDiffuse *= tSh; reflectedLight.directSpecular *= tSh;`);
   };
   return mat;
@@ -206,7 +202,7 @@ function roofY(x, z) {
   const pa = rg.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i) + cz; pa.setZ(i, z); pa.setY(i, roofY(x, z) + Math.sin(x * .02) * 3); }
   rg.computeVertexNormals();
-  const roofM = new THREE.MeshStandardMaterial({ map: hairTex([7, 5]), roughness: 1, side: THREE.DoubleSide, envMapIntensity: .2 });
+  const roofM = new THREE.MeshStandardMaterial({ map: hairTex([7, 5]), roughness: 1, side: THREE.DoubleSide, envMapIntensity: .2, emissive: 0x3a2414, emissiveIntensity: .35 });   // ضوء النهار يتسرب من بين الشعر
   const roof = new THREE.Mesh(rg, roofM); tentGroup.add(roof);
   // الرواق: ورا وعلى الجنبين (القدّام مفتوح ومطوي فوق)
   const wallM = shadeInside(new THREE.MeshStandardMaterial({ map: hairTex([6, 1.2]), roughness: 1, side: THREE.DoubleSide, envMapIntensity: .2 }));
@@ -517,18 +513,39 @@ function groundY(x, z) {   // ارتفاع الرمل من شبكة الأرض
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
 }
 
+// الارتفاع المعروض فعلاً: الأرض تتسطح قرب أطراف القاعدة (نفس حساب الشيدر)، فكل شي نحطه على هذا الارتفاع
+function displayY(x, z) {
+  const gq = Math.max(Math.abs(x - GLOBE.c.x) - GLOBE.hx, Math.abs(z - GLOBE.c.z) - GLOBE.hz);
+  return groundY(x, z) * (1 - THREE.MathUtils.smoothstep(gq, -45, -4));
+}
+const FOOT = { proto_khaima: 3.2, proto_fire_pit: 1.2, proto_lc: 2, proto_patrol: 2, proto_hilux: 2, proto_shas: 2 };   // نص عرض القاعدة
+function groundShift(name, x, z) {   // كم نرفع/ننزل النسخة عشان تقعد على سطح الرمل المعروض
+  const r = FOOT[name] || 0;
+  let d = 0, n = 0;
+  for (const [ox, oz] of r ? [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]]) { d += displayY(x + ox, z + oz); n++; }
+  return d / n - groundY(x, z);
+}
 const CAR_UI = {};
 const manager = new THREE.LoadingManager();
 // عداد التحميل: يمشي بنعومة نحو النسبة الفعلية وما يرجع لورا
-const LOADP = { target: 0, shown: 0, done: false };
-manager.onProgress = (u, l, t) => { LOADP.target = Math.max(LOADP.target, Math.min(96, l / t * 100)); };
+const LOADP = { target: 0, shown: 0, done: false, items: 0, bytes: new Map(), finished: false };
+manager.onProgress = (u, l, t) => { LOADP.items = l / t; };
+{ const _ld = THREE.FileLoader.prototype.load;   // نتابع البايتات الفعلية لكل ملف
+  THREE.FileLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    return _ld.call(this, url, d => { const b = LOADP.bytes.get(url); if (b) b[0] = b[1]; onLoad && onLoad(d); },
+      e => { if (e.lengthComputable) LOADP.bytes.set(url, [e.loaded, e.total]); onProgress && onProgress(e); }, onError);
+  }; }
+function loadFrac() { let a = 0, b = 0; for (const [l, t] of LOADP.bytes.values()) { a += l; b += t; } return b ? .75 * a / b + .25 * LOADP.items : LOADP.items; }
 (function tickLoad() {
   const el = document.getElementById('pct'); if (!el) return;
-  const goal = LOADP.done ? 100 : Math.max(LOADP.target, Math.min(90, LOADP.shown + .08));   // يتحرك شوي حتى لو ملف كبير ما خلص
+  LOADP.target = Math.max(LOADP.target, Math.min(97, loadFrac() * 100));
+  const goal = LOADP.done ? 100 : Math.max(LOADP.target, Math.min(LOADP.target + 6, LOADP.shown + .03));
   LOADP.shown += (goal - LOADP.shown) * (LOADP.done ? .25 : .06);
   const v = Math.min(100, Math.round(LOADP.shown));
   el.textContent = v; document.getElementById('arc').style.strokeDashoffset = 477.5 * (1 - LOADP.shown / 100);
-  if (LOADP.done && v >= 100) { $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 950); return; }
+  if (LOADP.done && LOADP.shown > 99.6) {   // الحلقة تكتمل وتثبت لحظة، بعدين تختفي
+    el.textContent = 100; document.getElementById('arc').style.strokeDashoffset = 0;
+    setTimeout(() => { $('#load').style.opacity = 0; setTimeout(() => { $('#load').remove(); LOADP.finished = true; if (AU) AU.ready = AC.currentTime + 2; }, 950); }, 450); return; }
   requestAnimationFrame(tickLoad);
 })();
 const info$ = fetch('scene.json').then(r => r.json());
@@ -635,7 +652,7 @@ new GLTFLoader(manager).load('tatees.glb', async gltf => {
       const mn = m.real ? '' : (m.material.name || '');
       const ci = /^(paint|shirt)/.test(mn) ? 16 : (/^pants/.test(mn) ? 19 : -1);   // لون كل نسخة
       list.forEach((e, i) => {
-        M.fromArray(e, 0); M.multiply(m.local); im.setMatrixAt(i, M);
+        M.fromArray(e, 0); M.elements[13] += groundShift(name, e[12], e[14]); M.multiply(m.local); im.setMatrixAt(i, M);
         if (ci > 0 && e.length > ci + 2) im.setColorAt(i, col.setRGB(e[ci], e[ci + 1], e[ci + 2]));
       });
       im.castShadow = !/^proto_(arfaj|thumam)/.test(name); im.receiveShadow = true;
@@ -658,7 +675,7 @@ new GLTFLoader(manager).load('tatees.glb', async gltf => {
   for (const clip of gltf.animations) mixer.clipAction(clip).play();
   wireButtons();
   setupCrest(root);
-  LOADP.done = true;   // العداد يكمّل لـ ١٠٠ ويختفي
+  setTimeout(() => { LOADP.done = true; }, 25000);   // احتياط: لو موديلات الجمهور تأخرت
 }, undefined, e => console.error(e));
 
 // ---------------- جمهور القمة: يشجّعون، ولا قربت السيارة يهربون من طريقها ثم يرجعون ----------------
@@ -692,7 +709,7 @@ const RIG = { ready: false, people: [] };
 function loadRigged() {
   const L = new GLTFLoader(), get = n => new Promise(res => L.load(REAL_URL('rig/' + n + '.glb'), res, undefined, () => res(null)));
   Promise.all([get('nathan'), get('thobe')]).then(([nat, tho]) => {
-    if (!nat || !tho) return;
+    if (!nat || !tho) { LOADP.done = true; return; }
     const prep = (g, h) => {
       const o = g.scene; o.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(o, true), k = h / (b.max.y - b.min.y);
@@ -721,7 +738,7 @@ function loadRigged() {
       });
       gr.ims.forEach(im => im.visible = false);   // نخفي النسخ الثابتة
     });
-    RIG.ready = true;
+    RIG.ready = true; LOADP.done = true;   // كل شي محمّل: العداد يكمل لـ ١٠٠
   });
 }
 const _ax = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, _rq = new THREE.Quaternion();
@@ -950,7 +967,7 @@ function stepAudio(dt, ts) {
   const cp = camera.position, now = AC.currentTime;
   const dc = Math.hypot(cp.x - GLOBE.c.x, cp.z - GLOBE.c.z, cp.y - 40);
   const k = Math.min(1, Math.max(0, (1700 - dc) / (1700 - 330)));          // 0 بعيد ← 1 لاصق بالزجاج
-  AU.g.gain.setTargetAtTime(.05 + .4 * k * k, now, now < AU.ready ? .6 : .2);   // أخفض
+  AU.g.gain.setTargetAtTime(LOADP.finished ? .015 + .38 * k * k * k : 0, now, now < AU.ready ? 1.2 : .2);   // صامت وشاشة التحميل ظاهرة   // من بعيد هادي جداً ويعلى مع التقريب
   AU.glass.frequency.setTargetAtTime(3500 + 8000 * k * k, now, .2);         // بدون زجاج: كتمة خفيفة من بعيد بس
 }
 
