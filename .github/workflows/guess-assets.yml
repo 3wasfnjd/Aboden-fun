@@ -11,13 +11,13 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and crop
         run: |
           python3 -m pip install --quiet Pillow numpy
-          python3 scripts/guess/fetch_images.py scripts/guess/items.tsv guess-raw "$(cat scripts/guess/only.txt 2>/dev/null)"
+          rm -rf guess-raw && python3 scripts/guess/fetch_images.py scripts/guess/items.tsv guess-raw "$(cat scripts/guess/only.txt 2>/dev/null)"
       - name: Commit results
         run: |
           git config user.name 3wasfnjd

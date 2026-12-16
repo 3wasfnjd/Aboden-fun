@@ -8,7 +8,7 @@ from PIL import Image, ImageFilter, ImageDraw, ImageFont
 UA = 'AbodenGamesGuess/1.0 (https://github.com/3wasfnjd/Aboden-fun; game image picker)'
 API = 'https://commons.wikimedia.org/w/api.php'
 FULL_W = 1600
-FETCH_W = 4000
+FETCH_W = 2560
 
 
 def get(url, tries=4):
@@ -27,7 +27,7 @@ def search(q, quality=True):
     s = f'filetype:bitmap {q}' + (' incategory:Quality_images' if quality else '')
     params = {
         'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': '6', 'gsrsearch': s,
-        'gsrlimit': '12', 'prop': 'imageinfo', 'iiprop': 'url|size|mime|extmetadata', 'iiurlwidth': str(FETCH_W),
+        'gsrlimit': '20', 'prop': 'imageinfo', 'iiprop': 'url|size|mime|extmetadata', 'iiurlwidth': str(FETCH_W),
     }
     d = json.loads(get(API + '?' + urllib.parse.urlencode(params)))
     pages = sorted((d.get('query') or {}).get('pages', {}).values(), key=lambda p: p.get('index', 99))
@@ -37,7 +37,7 @@ def search(q, quality=True):
         if ii.get('mime') not in ('image/jpeg', 'image/png'):
             continue
         w, h = ii.get('width', 0), ii.get('height', 0)
-        if min(w, h) < 2000 or not (0.55 < w / max(1, h) < 2.0):
+        if min(w, h) < 1500 or not (0.55 < w / max(1, h) < 2.0):
             continue
         md = ii.get('extmetadata', {})
         lic = (md.get('LicenseShortName') or {}).get('value', '')
@@ -89,33 +89,39 @@ def main():
     items = [l.rstrip('\n').split('\t') for l in open(sys.argv[1], encoding='utf-8') if l.strip()]
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     only = set(sys.argv[3].split(',')) if len(sys.argv) > 3 and sys.argv[3] else None
-    meta_all = {}
     mf = os.path.join(out, 'meta.json')
-    if os.path.exists(mf):
-        meta_all = json.load(open(mf, encoding='utf-8'))
+    meta_all = json.load(open(mf, encoding='utf-8')) if os.path.exists(mf) else {}
+    log = open(os.path.join(out, 'log.txt'), 'a', encoding='utf-8')
     for cat, iid, ar, q in items:
-        if only and iid not in only:
-            continue
-        if not only and iid in meta_all:
-            continue
+        if only and iid not in only: continue
+        if not only and iid in meta_all: continue
         try:
-            res = search(q) or search(q, quality=False)
+            res, seen = [], set()
+            for r in search(q) + search(q, quality=False):
+                if r['title'] not in seen: seen.add(r['title']); res.append(r)
             if not res:
-                print('NONE', iid, flush=True); continue
-            pick = res[0]
-            img = Image.open(io.BytesIO(get(pick['thumb']))).convert('RGB')
+                print('NONE', iid, file=log, flush=True); continue
             d = os.path.join(out, iid); os.makedirs(d, exist_ok=True)
-            full = img.resize((FULL_W, round(img.height * FULL_W / img.width)), Image.LANCZOS) if img.width > FULL_W else img
-            full.save(os.path.join(d, 'full.webp'), quality=80, method=5)
-            boxes = []
-            for k, (c, box) in enumerate(candidates(img)):
-                c.save(os.path.join(d, f'c{k}.webp'), quality=84, method=5); boxes.append(box)
-            meta_all[iid] = {'cat': cat, 'ar': ar, 'q': q, **{k: pick[k] for k in ('title', 'page', 'license', 'artist')}, 'boxes': boxes, 'src_w': img.width, 'src_h': img.height,
-                             'alts': [r['title'] for r in res[1:4]]}
-            print('ok', iid, pick['title'], flush=True)
+            opts = []
+            for oi, pick in enumerate(res[:3]):
+                L = 'abc'[oi]
+                try:
+                    img = Image.open(io.BytesIO(get(pick['thumb']))).convert('RGB')
+                except Exception as e:  # noqa
+                    print('DLERR', iid, pick['title'], e, file=log, flush=True); continue
+                full = img.resize((FULL_W, round(img.height * FULL_W / img.width)), Image.LANCZOS) if img.width > FULL_W else img
+                full.save(os.path.join(d, f'full_{L}.webp'), quality=80, method=4)
+                boxes = []
+                for k, (c, box) in enumerate(candidates(img, 2)):
+                    c.save(os.path.join(d, f'{L}{k}.webp'), quality=84, method=4); boxes.append(box)
+                opts.append({'key': L, **{k: pick[k] for k in ('title', 'page', 'license', 'artist')}, 'boxes': boxes, 'src_w': img.width, 'src_h': img.height})
+                time.sleep(0.4)
+            if opts:
+                meta_all[iid] = {'cat': cat, 'ar': ar, 'q': q, 'opts': opts}
+            print('ok', iid, len(opts), file=log, flush=True)
         except Exception as e:  # noqa
-            print('ERR', iid, e, flush=True)
-        time.sleep(0.6)
+            print('ERR', iid, repr(e), file=log, flush=True)
+        time.sleep(0.5)
         json.dump(meta_all, open(mf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     sheets(out, meta_all)
 
@@ -123,26 +129,28 @@ def main():
 def sheets(out, meta_all):
     ids = sorted(meta_all)
     font = None
-    for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',):
-        if os.path.exists(f): font = ImageFont.truetype(f, 22)
-    per = 8
+    f = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+    if os.path.exists(f): font = ImageFont.truetype(f, 20)
+    per = 6
     for si in range(0, len(ids), per):
         rows = ids[si:si + per]
-        sheet = Image.new('RGB', (360 + 3 * 250 + 40, len(rows) * 260 + 10), (30, 30, 30))
+        sheet = Image.new('RGB', (3 * (230 + 2 * 170 + 30), len(rows) * 190 + 10), (30, 30, 30))
         dr = ImageDraw.Draw(sheet)
         for r, iid in enumerate(rows):
-            d = os.path.join(out, iid); y = 10 + r * 260
-            try:
-                f = Image.open(os.path.join(d, 'full.webp')); f.thumbnail((340, 240)); sheet.paste(f, (10, y))
-                for k in range(3):
-                    p = os.path.join(d, f'c{k}.webp')
-                    if os.path.exists(p):
-                        c = Image.open(p).resize((240, 240)); sheet.paste(c, (360 + k * 250, y))
-                        dr.text((366 + k * 250, y + 4), str(k), fill=(255, 255, 0), font=font)
-            except Exception:  # noqa
-                pass
-            dr.text((14, y + 4), iid, fill=(255, 80, 80), font=font)
-        sheet.save(os.path.join(out, f'sheet_{si // per:02d}.jpg'), quality=80)
+            d = os.path.join(out, iid); y = 10 + r * 190
+            for oi, o in enumerate(meta_all[iid]['opts']):
+                L = o['key']; x = 10 + oi * (230 + 2 * 170 + 30)
+                try:
+                    fimg = Image.open(os.path.join(d, f'full_{L}.webp')); fimg.thumbnail((220, 170)); sheet.paste(fimg, (x, y))
+                    for k in range(2):
+                        pth = os.path.join(d, f'{L}{k}.webp')
+                        if os.path.exists(pth):
+                            sheet.paste(Image.open(pth).resize((165, 165)), (x + 230 + k * 170, y))
+                            dr.text((x + 234 + k * 170, y + 2), f'{L}{k}', fill=(255, 255, 0), font=font)
+                except Exception:  # noqa
+                    pass
+            dr.text((14, y + 2), iid, fill=(255, 70, 70), font=font)
+        sheet.save(os.path.join(out, f'sheet_{si // per:02d}.jpg'), quality=78)
 
 
 if __name__ == '__main__':

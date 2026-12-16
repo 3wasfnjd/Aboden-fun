@@ -6,7 +6,7 @@ food	banana	موز	banana fruit
 food	watermelon	بطيخ	watermelon
 food	pomegranate	رمان	pomegranate
 food	corn	ذرة	corn cob maize
-food	broccoli	بروكلي	broccoli
+food	broccoli	بروكلي	broccoli vegetable
 food	cauliflower	قرنبيط	cauliflower
 food	bread	خبز	bread loaf
 food	coffee	قهوة (حبوب)	coffee beans roasted
@@ -33,7 +33,7 @@ food	bellpepper	فلفل رومي	bell pepper
 food	eggplant	باذنجان	eggplant aubergine
 food	mushroom	فطر	button mushrooms
 food	lettuce	خس	lettuce
-food	cabbage	ملفوف	cabbage
+food	cabbage	ملفوف	cabbage head vegetable
 food	pumpkin	قرع	pumpkin
 food	popcorn	فشار	popcorn
 food	donut	دونات	doughnut
@@ -143,7 +143,7 @@ home	keyboard	كيبورد	computer keyboard
 home	headphones	سماعة رأس	headphones
 home	remote	ريموت	remote control
 home	lightbulb	لمبة	light bulb
-home	battery	بطارية	AA battery
+home	battery	بطارية	AA batteries
 home	coins	عملات معدنية	coins
 home	zipper	سحّاب	zipper
 home	button	زرّ قميص	sewing buttons
@@ -157,15 +157,15 @@ home	hammer	مطرقة	hammer
 home	wrench	مفتاح ربط	wrench
 home	brick	طوب	bricks
 home	tire	كفر سيارة	car tire tread
-home	bicycle	سيكل	bicycle
+home	bicycle	سيكل	bicycle isolated
 home	watch	ساعة يد	wristwatch
 home	glasses	نظارة	eyeglasses
 home	sneakers	جزمة رياضية	sneakers
 home	jeans	جينز	denim jeans
 home	umbrella	شمسية	umbrella
-home	balloon	بالونة	balloons
+home	balloon	بالونة	toy balloons party
 home	football	كورة	soccer ball
-home	basketball	كورة سلة	basketball ball
+home	basketball	كورة سلة	basketball ball isolated
 home	tennisball	كورة تنس	tennis ball
 home	golfball	كورة قولف	golf ball
 home	guitar	قيتار	guitar
@@ -199,7 +199,7 @@ home	pen	قلم حبر	ballpoint pen
 home	clock	ساعة حائط	wall clock
 home	fan	مروحة	electric fan
 home	kettle	غلاية	electric kettle
-home	cactus	صبار	cactus
+home	cactus	صبار	cactus plant spines
 nature	pinecone	كوز صنوبر	pine cone
 nature	leaf	ورقة شجر	green leaf
 nature	sunflower	دوار الشمس	sunflower
