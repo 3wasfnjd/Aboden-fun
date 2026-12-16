@@ -1,8 +1,8 @@
-import { Kitchen, ING, DISHES, DAYS } from './game.js';
-import * as net from './net.js';
+import { Kitchen, ING, DISHES, DAYS } from './game.js?v=2';
+import * as net from './net.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, sizzleLevel, load as loadAudio, say, onState } from './audio.js';
+import { unlock, ready as audioReady, sfx, music, sizzleLevel, load as loadAudio, say, onState, MUTED } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const DISH = Object.fromEntries(DISHES.map(d => [d.id, d]));
@@ -102,6 +102,7 @@ export async function startTv() {
 
 let welcomed = false;
 function updateSoundUi() {
+  if (MUTED) { const e = $('soundState'); if (e) e.classList.add('hidden'); $('tvTapAudio').classList.add('hidden'); return; }
   const ok = audioReady();
   const el = $('soundState');
   if (el) {

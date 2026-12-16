@@ -1,8 +1,8 @@
-import { ING } from './game.js';
-import * as net from './net.js';
+import { ING } from './game.js?v=2';
+import * as net from './net.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { load as loadAudio, unlock, sfx } from './audio.js';
+import { load as loadAudio, unlock, sfx } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const store = {
