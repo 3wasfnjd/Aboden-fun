@@ -1,6 +1,9 @@
 // الصوت: ملفات حقيقية (مؤثرات، موسيقى خليجية، أصوات الجدة والضيوف)
 // Web Audio إن توفر، وإلا عناصر <audio> عادية
 
+// الأصوات مطفية بطلب صاحب اللعبة حتى إشعار آخر — رجّعها بتغيير MUTED إلى false
+export const MUTED = true;
+
 const BASE = new URL('../audio/', import.meta.url).href;
 const SFX = ['sizzle', 'plop', 'burn', 'serve', 'coin', 'doorbell', 'angry', 'gas_off', 'lighter', 'ignite',
   'meow', 'swoosh', 'knock', 'tap', 'tick', 'fanfare', 'fail', 'power_down', 'power_up', 'alarm', 'spray', 'music_play', 'music_fast', 'music_lobby'];
@@ -45,6 +48,7 @@ async function fetchBuf(url) {
 }
 
 export function load({ voices = true, only = null } = {}) {
+  if (MUTED) return Promise.resolve();
   if (loadedPromise) return loadedPromise;
   makeCtx();
   loadedPromise = (async () => {
@@ -90,6 +94,7 @@ export function ready() {
 }
 
 function play(name, { bus, vol = 1, rate = 1, loop = false, onend } = {}) {
+  if (MUTED) { if (onend) onend(); return null; }
   if (ctx) {
     const b = buffers.get(name);
     if (!b || ctx.state !== 'running') { if (onend) onend(); return null; }
@@ -162,6 +167,7 @@ export const hasVoice = id => voiceLines.has(id);
 
 // صوت متكلم: واحد في نفس الوقت، مع خفض الموسيقى
 export function say(id, { priority = 1 } = {}) {
+  if (MUTED) return;
   if (Array.isArray(id)) { const ok = id.filter(hasVoice); if (!ok.length) return; id = ok[Math.floor(Math.random() * ok.length)]; }
   if (!hasVoice(id) || !ready()) return;
   if (voiceBusy) {
