@@ -29,7 +29,13 @@ def search(q, quality=True):
         'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': '6', 'gsrsearch': s,
         'gsrlimit': '20', 'prop': 'imageinfo', 'iiprop': 'url|size|mime|extmetadata', 'iiurlwidth': str(FETCH_W),
     }
-    d = json.loads(get(API + '?' + urllib.parse.urlencode(params)))
+    for k in range(4):
+        d = json.loads(get(API + '?' + urllib.parse.urlencode(params)))
+        if 'error' not in d and (d.get('query') or not quality or k >= 1):
+            break
+        time.sleep(6 + 6 * k)
+    if 'error' in d:
+        print('APIERR', q, d['error'].get('code'), file=sys.stderr, flush=True)
     pages = sorted((d.get('query') or {}).get('pages', {}).values(), key=lambda p: p.get('index', 99))
     out = []
     for p in pages:
@@ -121,7 +127,7 @@ def main():
             print('ok', iid, len(opts), file=log, flush=True)
         except Exception as e:  # noqa
             print('ERR', iid, repr(e), file=log, flush=True)
-        time.sleep(0.5)
+        time.sleep(2.5)
         json.dump(meta_all, open(mf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     sheets(out, meta_all)
 

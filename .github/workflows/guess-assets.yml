@@ -17,7 +17,7 @@ jobs:
       - name: Fetch and crop
         run: |
           python3 -m pip install --quiet Pillow numpy
-          rm -rf guess-raw && python3 scripts/guess/fetch_images.py scripts/guess/items.tsv guess-raw "$(cat scripts/guess/only.txt 2>/dev/null)"
+          python3 scripts/guess/fetch_images.py scripts/guess/items.tsv guess-raw "$(cat scripts/guess/only.txt 2>/dev/null)" 2> guess-raw/err.txt; true
       - name: Commit results
         run: |
           git config user.name 3wasfnjd
