@@ -79,8 +79,10 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = s => document.querySelector(s);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: /[?&]film=1/.test(location.search) });
+const FILM = /[?&]film=1/.test(location.search);   // وضع التصوير: بدون بيت الشعر والقاعدة، وكل إطار نخطيه يدوياً
+const BASE_PARTS = [];
+renderer.setPixelRatio(FILM ? 1 : Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
@@ -100,7 +102,7 @@ const FREE_POLAR = Math.PI * 0.40;   // زاوية ميلان ثابتة للك�
 
 // ---------------- السماء والجو ----------------
 const TOD = {
-  asr:    { name: '🌇', sun: [-0.2052, 0.4540, -0.8670], top: 0x3c7fcf, hor: 0xf7c891, fog: 0xe9cfae, sunCol: 0xffe2bf, sunI: 5.2, hemi: [0xf0dcc0, 0xb07a50, 1.25], exp: 1.25, fogD: 0.0021 },
+  asr:    { name: '🌇', sun: [-0.2052, 0.4540, -0.8670], top: 0x3c7fcf, hor: 0xf7c891, fog: 0xe9cfae, sunCol: 0xffe2bf, sunI: 5.2, hemi: [0xf0dcc0, 0xb07a50, 1.25], exp: 1.1, fogD: 0.0021 },
   maghrib:{ name: '☀️', sun: [-0.85, 0.09, 0.3], top: 0x2a3c6e, hor: 0xff9a5a, fog: 0xd48a63, sunCol: 0xff9550, sunI: 2.6, hemi: [0x6d7fb4, 0x9a5a3c, 0.85], exp: 1.05, fogD: 0.0026 },
 };
 let tod = 'asr';
@@ -127,7 +129,8 @@ function applyTod() {
   sun.color.set(t.sunCol); sun.intensity = t.sunI;
   sun.position.copy(d).multiplyScalar(500).add(new THREE.Vector3(0, 0, -8)); sun.target.position.set(0, 0, -8);
   hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2];
-  scene.fog.color.set(t.fog); scene.fog.density = 0.000085;   // غبشة خفيفة على النفود البعيد renderer.toneMappingExposure = t.exp;
+  scene.fog.color.set(t.fog); scene.fog.density = FILM ? 0.0011 : 0.000085;   // غبشة خفيفة على النفود البعيد
+  renderer.toneMappingExposure = FILM ? .98 : t.exp;
   
 }
 applyTod();
@@ -296,6 +299,21 @@ function buildTentEnv() {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromCubemap(rt.texture).texture; envTex.value = rt.texture;
 }
 buildTentEnv();
+if (FILM) {
+  tentGroup.visible = false;
+  const fs = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c8783f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,215,170' : '110,50,20'},${Math.random() * .1})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [400, 400]);
+  const fg = new THREE.Mesh(new THREE.CircleGeometry(9000, 64), new THREE.MeshStandardMaterial({ map: fs, roughness: 1 }));
+  fg.rotation.x = -Math.PI / 2; fg.position.set(GLOBE.c.x, -.35, GLOBE.c.z); fg.receiveShadow = true; scene.add(fg);
+  // طعوس بعيدة حول الحلبة (بنفس مقياس المشهد)
+  const dg = new THREE.RingGeometry(330, 4200, 160, 24); dg.rotateX(-Math.PI / 2);
+  const pa = dg.attributes.position;
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i), r = Math.hypot(x, z);
+    const ridge = 1 - Math.abs(Math.sin(x * .006 + 1.4 * Math.sin(z * .004)));
+    pa.setY(i, THREE.MathUtils.smoothstep(r, 330, 900) * (70 * Math.pow(ridge, 1.7) + 25 * (Math.sin(z * .005 + x * .002) * .5 + .5))); }
+  dg.computeVertexNormals();
+  const dunes = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ map: fs, roughness: 1 })); dunes.position.set(GLOBE.c.x, -.5, GLOBE.c.z); dunes.receiveShadow = true; scene.add(dunes);
+  scene.fog = new THREE.FogExp2(0xe8c9a0, 0.0011);
+}
 
 // أرض بعيدة تحت الأفق
 const far = new THREE.Mesh(new THREE.RingGeometry(300, 2400, 64, 1), new THREE.MeshLambertMaterial({ color: 0xc8763e }));
@@ -334,7 +352,7 @@ far.rotation.x = -Math.PI / 2; far.position.set(0, 1.5, -10);   // ما تنضا
   const wood = new THREE.CanvasTexture(wc); wood.colorSpace = THREE.SRGBColorSpace; wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(3, 1);
   const woodM = new THREE.MeshPhysicalMaterial({ map: wood, roughness: .55, clearcoat: .45, clearcoatRoughness: .3, envMapIntensity: .12 });
   const goldM = new THREE.MeshStandardMaterial({ color: 0xd9a84e, metalness: 1, roughness: .3, envMapIntensity: 1.1 });
-  const blk = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(C.x + x, y, C.z + z); o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+  const blk = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(C.x + x, y, C.z + z); o.castShadow = o.receiveShadow = true; scene.add(o); BASE_PARTS.push(o); return o; };
   const bx = gx + 14, bz = gz + 14;
   blk(bx * 2 + 4, B - 30, bz * 2 + 4, 0, -(B - 30) / 2 - 22, 0, woodM);                   // جسم القاعدة (تحت أخفض نقطة بالرمل)
   blk(bx * 2 + 10, 8, bz * 2 + 10, 0, -B + 4, 0, woodM);                            // كعب أعرض تحت
@@ -353,7 +371,7 @@ far.rotation.x = -Math.PI / 2; far.position.set(0, 1.5, -10);   // ما تنضا
     const lm = new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: .8, metalness: 0, envMapIntensity: .2, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
     const lh = 40, lw = lh * tx.image.width / tx.image.height, y = -27;
     for (const [x, z, ry] of [[0, bz + 2.2, 0], [0, -bz - 2.2, Math.PI], [bx + 2.2, 0, Math.PI / 2], [-bx - 2.2, 0, -Math.PI / 2]]) {
-      const d = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), lm); d.position.set(C.x + x, y, C.z + z); d.rotation.y = ry; d.receiveShadow = true; scene.add(d);
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), lm); d.position.set(C.x + x, y, C.z + z); d.rotation.y = ry; d.receiveShadow = true; scene.add(d); BASE_PARTS.push(d);
     }
   });
   // إطار ذهبي رفيع على حواف الزجاج
@@ -698,7 +716,8 @@ new GLTFLoader(manager).load('tatees.glb', async gltf => {
   scene.add(root);
   for (const c of info.cars) {
     const obj = root.getObjectByName(c.name);
-    const rk = ({ car_top2: 'gmc', car_top4: 'haval' })[c.name] && REAL[({ car_top2: 'gmc', car_top4: 'haval' })[c.name]] ? ({ car_top2: 'gmc', car_top4: 'haval' })[c.name] : REAL_KIND[c.kind];
+    const SWAP = FILM ? { car_top: 'lc79', car_top2: 'gmc', car_top4: 'haval' } : { car_top2: 'gmc', car_top4: 'haval' };   // بالفيلم: قائد القافلة شاص
+    const rk = SWAP[c.name] && REAL[SWAP[c.name]] ? SWAP[c.name] : REAL_KIND[c.kind];
     if (rk && REAL[rk] && REAL[rk].hi) {   // المتحركة بالجودة الكاملة
       obj.children.forEach(ch => { if (/__(body|wheel)/.test(ch.name)) ch.visible = false; });
       obj.add(REAL[rk].hi.scene.clone());
@@ -1011,7 +1030,14 @@ const clock = new THREE.Clock();
 const tmp = new THREE.Vector3(), back = new THREE.Vector3(), q = new THREE.Quaternion();
 function frame() {
   requestAnimationFrame(frame);
-  const rdt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (FILM) return;
+  tick(Math.min(clock.getDelta(), 0.05), clock.elapsedTime);
+}
+// التصوير: نمشي الوقت بخطوة ثابتة ونرسم
+let filmT = 0;
+let filmDraw = true;
+window.__film = { step(dt, draw = true) { for (const o of BASE_PARTS) o.visible = false; filmT += dt; filmDraw = draw; tick(dt, filmT); }, canvas: renderer.domElement, cars, camera, groundY, displayY: (x, z) => displayY(x, z), mixer: () => mixer, ready: () => !!mixer && RIG.ready };
+function tick(rdt, t) {
   let ts = 1;
   if (mode === 'cine' && mixer && cars.length) ts = direct(mixer.time % info.loop, t);
   const dt = rdt * ts;
@@ -1051,12 +1077,12 @@ function frame() {
     camera.position.add(tmp.clone().sub(controls.target));
     controls.target.copy(tmp);
   }
-  if (mode !== 'cine') controls.update();
+  if (mode !== 'cine' && !FILM) controls.update();
   // ما تدخل الكاميرا تحت الرمل
   const inside = inBox(camera.position.x, camera.position.z) && camera.position.y < GLOBE.H;
   const gy = inside ? groundY(camera.position.x, camera.position.z) + 1.2 : -GLOBE.base + 2;   // برّا الصندوق: فوق الأرضية
-  if (mode !== 'cine' && camera.position.y < gy) camera.position.y = gy;
-  composer.render();
+  if (mode !== 'cine' && !FILM && camera.position.y < gy) camera.position.y = gy;
+  if (!FILM || filmDraw) composer.render();
 }
 letterbox();
 frame();
