@@ -1,0 +1,228 @@
+ok strawberry 3
+NONE pineapple
+ok kiwi 3
+NONE orange
+NONE banana
+ok watermelon 3
+NONE pomegranate
+ok corn 3
+ok broccoli 3
+ok cauliflower 3
+ok bread 3
+ok coffee 3
+NONE rice
+NONE pasta
+NONE cheese
+NONE chocolate
+ok egg 3
+ok onion 3
+NONE garlic
+NONE tomato
+NONE cucumber
+NONE lemon
+NONE grapes
+NONE dates
+NONE avocado
+ok coconut 3
+ok peach 3
+ok apple 3
+ok mango 3
+ok carrot 3
+ok potato 3
+ok bellpepper 3
+ok eggplant 3
+ok mushroom 3
+ok lettuce 3
+ok cabbage 3
+NONE pumpkin
+ok popcorn 3
+ok donut 3
+NONE pizza
+ok cookie 3
+ok croissant 3
+ok sugar 3
+ok cinnamon 3
+NONE peanuts
+ok almonds 3
+NONE walnut
+NONE pistachio
+ok olives 3
+NONE sunflowerseeds
+NONE fig
+ok cherry 3
+ok blueberry 3
+NONE raspberry
+ok pear 3
+ok dragonfruit 3
+NONE lychee
+NONE okra
+ok ginger 3
+ok honey 3
+ok icecream 3
+NONE cake
+ok pretzel 3
+NONE lentils
+NONE chili
+NONE spinach
+ok waffle 3
+ok candy 3
+ok salt 3
+ok cardamom 3
+ok zebra 3
+NONE giraffe
+ok tiger 3
+ok leopard 3
+ok peacock 3
+NONE owl
+NONE parrot
+ok flamingo 3
+ok crocodile 3
+NONE snake
+ok turtle 3
+NONE goldfish
+NONE butterfly
+ok bee 3
+NONE ladybug
+NONE spider
+ok snail 3
+NONE starfish
+NONE jellyfish
+ok octopus 3
+NONE frog
+NONE chameleon
+ok hedgehog 3
+NONE sheep
+ok camel 3
+NONE horse
+ok cow 3
+ok elephant 3
+ok rhino 3
+ok lion 3
+ok cat 3
+NONE dog
+ok rabbit 3
+ok chicken 3
+ok duck 3
+NONE penguin
+ok panda 3
+ok koala 3
+NONE kangaroo
+NONE fox
+ok deer 3
+ok squirrel 3
+ok goat 3
+NONE monkey
+ok shark 3
+ok crab 3
+ok shrimp 3
+NONE scorpion
+NONE ant
+ok dragonfly 3
+ok caterpillar 3
+NONE seahorse
+ok eagle 3
+ok falcon 3
+NONE pufferfish
+ok alpaca 3
+ok toothbrush 3
+NONE sponge
+NONE towel
+ok broom 3
+ok scissors 3
+ok key 3
+ok padlock 3
+ok comb 3
+NONE pencil
+ok eraser 3
+ok crayons 3
+NONE book
+NONE paperclip
+ok stapler 3
+ok ruler 3
+NONE keyboard
+ok headphones 3
+NONE remote
+NONE lightbulb
+NONE battery
+NONE coins
+ok zipper 3
+NONE button
+ok yarn 1
+NONE needle
+NONE safetypin
+ok rope 3
+ok chain 3
+NONE screw
+ok hammer 3
+ok wrench 3
+ok brick 3
+NONE tire
+NONE bicycle
+ok watch 3
+ok glasses 3
+ok sneakers 3
+NONE jeans
+NONE umbrella
+ok balloon 2
+ok football 3
+NONE basketball
+NONE tennisball
+ok golfball 3
+ok guitar 3
+ok piano 3
+ok dice 3
+NONE chess
+ok lego 3
+NONE puzzle
+NONE matches
+ok candle 3
+ok teapot 3
+ok cup 3
+NONE fork
+ok spoon 3
+NONE grater
+ok whisk 3
+ok toiletpaper 3
+NONE icecubes
+NONE feather
+ok sock 3
+ok velcro 1
+ok sandpaper 3
+NONE bubblewrap
+ok eggcarton 3
+ok carpet 3
+NONE pillow
+ok mirror 3
+ok cd 3
+ok sunglasses 3
+ok pen 3
+ok clock 3
+ok fan 3
+NONE kettle
+ok cactus 3
+ok pinecone 3
+ok leaf 3
+ok sunflower 3
+ok rose 3
+ok bark 3
+NONE moss
+ok seashell 3
+ok coral 3
+ok sand 3
+ok snow 3
+NONE palmtree
+ok dandelion 3
+ok lavender 3
+ok tulip 3
+NONE bamboo
+ok mushroomwild 3
+NONE waterdrops
+NONE lava
+ok cloud 3
+NONE rainbow
+ok crystal 3
+NONE salt_lake
+ok cotton 3
+ok wheat 3
+NONE strawflower
+ok hay 3
