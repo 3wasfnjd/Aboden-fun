@@ -559,7 +559,7 @@ const REAL_KIND = { lc: 'landcruiser', patrol: 'patrol', hilux: 'hilux', shas: '
 const REAL_PROTO = { proto_lc: ['landcruiser', 1], proto_patrol: ['patrol', 1], proto_hilux: ['hilux', 1], proto_shas: ['lc79', 1],
   proto_casual: ['man_casual', 1], proto_casual_beard: ['man_casual', 1], proto_casual_cap: ['man_casual', 1],
   proto_casual_phone: ['man_old', 1], proto_casual_cap_phone: ['man_casual', 1],
-  proto_boy: ['man_bisht', 1.37 / 1.72], proto_boy_lo: ['man_bisht', 1.37 / 1.72], proto_shaib: ['man_bisht', 1], proto_shaib_lo: ['man_bisht', 1] };
+  proto_boy: ['man_bisht', 1], proto_boy_lo: ['man_bisht', 1], proto_shaib: ['man_bisht', 1], proto_shaib_lo: ['man_bisht', 1] };   // كل الجمهور بأطوال متقاربة
 const realReady = (async () => {
   let man; try { man = await (await fetch(REAL_URL('manifest.json'))).json(); } catch (e) { return; }
   const loader = new GLTFLoader(manager);
@@ -583,7 +583,7 @@ const realReady = (async () => {
 function partsOf(protoName, root) {   // أجزاء النموذج: الواقعي إذا موجود، وإلا المبني بالكود
   const r = REAL_PROTO[protoName];
   const R = r && REAL[r[0]] && (REAL[r[0]].lo || REAL[r[0]].hi);   // المتكرر بالنسخة الخفيفة
-  if (R) { const adj = new THREE.Matrix4().makeScale(r[1], r[1], r[1]); return R.parts.map(p => ({ ...p, local: adj.clone().multiply(p.local), real: true })); }
+  if (R) { const adj = new THREE.Matrix4().makeScale(r[1], r[1], r[1]); return R.parts.map(p => ({ ...p, local: adj.clone().multiply(p.local), real: true, key: r[0] })); }
   const src = root.getObjectByName(protoName) || scene.getObjectByName(protoName);
   const out = []; if (src) src.traverse(o => o.isMesh && out.push({ geometry: o.geometry, material: o.material, local: new THREE.Matrix4() }));
   return out;
@@ -634,6 +634,25 @@ new GLTFLoader(manager).load('tatees.glb', async gltf => {
     }
     if (o.material && o.material.name === 'glass') { o.material.transparent = true; o.material.opacity = Math.min(o.material.opacity, 0.55); }
   });
+  // ملابس الكاجول: الهودي البنفسجي والجينز في الموديل نلوّنها لكل شخص بلون مختلف (الوجه والجلد والحذاء ما تتغير)
+  const clothMats = new Map();
+  function clothMat(mat) {
+    if (clothMats.has(mat)) return clothMats.get(mat);
+    const m = mat.clone();
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', '#include <color_pars_vertex>\nattribute vec3 instPants; varying vec3 vPants;')
+        .replace('#include <color_vertex>', '#include <color_vertex>\nvPants = instPants;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', '#include <color_pars_fragment>\nvarying vec3 vPants;')
+        .replace('#include <color_fragment>', `{
+          vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(.2126, .7152, .0722));
+          float hood = smoothstep(.012, .045, min(c.r, c.b) - c.g) * step(c.r * .55, c.b);          // بنفسجي
+          float jean = smoothstep(.004, .02, c.b - max(c.r, c.g)) * (1. - hood) * step(lum, .09);   // جينز
+          vec3 shirt = vColor * clamp(lum / .075, .35, 1.6), pants = vPants * clamp(lum / .03, .4, 1.8);
+          diffuseColor.rgb = mix(mix(c, pants, jean), shirt, hood); }`);
+    };
+    clothMats.set(mat, m); return m;
+  }
+  const SHIRTS = [[.9, .9, .88], [.55, .45, .32], [.12, .12, .12], [.35, .04, .05], [.05, .1, .25], [.25, .3, .15], [.5, .55, .6], [.7, .6, .45], [.03, .2, .3], [.6, .35, .15]];
   // النماذج المتكررة (سيارات واقفة، ناس، خيام، نباتات) ترسم كنسخ InstancedMesh
   const M = new THREE.Matrix4(), col = new THREE.Color();
   for (const [name, list] of Object.entries(info.instances || {})) {
@@ -649,14 +668,28 @@ new GLTFLoader(manager).load('tatees.glb', async gltf => {
   function addInst(name, parts, list) {
     list = list.filter(e => inBox(e[12], e[14], 6));
     if (!list.length) return;
+    const person = /proto_(boy|shaib|casual)/.test(name);
     for (const m of parts) {
-      const im = new THREE.InstancedMesh(m.geometry, m.material, list.length);
+      const cloth = m.key === 'man_casual';
+      const im = new THREE.InstancedMesh(m.geometry, cloth ? clothMat(m.material) : m.material, list.length);
       const mn = m.real ? '' : (m.material.name || '');
       const ci = /^(paint|shirt)/.test(mn) ? 16 : (/^pants/.test(mn) ? 19 : -1);   // لون كل نسخة
+      const pantsA = cloth ? new Float32Array(list.length * 3) : null;
+      const S = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3();
       list.forEach((e, i) => {
-        M.fromArray(e, 0); M.elements[13] += groundShift(name, e[12], e[14]); M.multiply(m.local); im.setMatrixAt(i, M);
-        if (ci > 0 && e.length > ci + 2) im.setColorAt(i, col.setRGB(e[ci], e[ci + 1], e[ci + 2]));
+        M.fromArray(e, 0); M.elements[13] += groundShift(name, e[12], e[14]);
+        if (person) { M.decompose(P, Q, S); const v = .96 + ((i * 37) % 9) / 100; M.compose(P, Q, S.set(v, v, v)); }   // كلهم بطول متقارب (±٤٪)
+        M.multiply(m.local); im.setMatrixAt(i, M);
+        if (cloth) {
+          const sh = e.length > 18 ? [e[16], e[17], e[18]] : SHIRTS[i % SHIRTS.length];
+          const alt = SHIRTS[(i * 7 + name.length) % SHIRTS.length];
+          const use = (i % 3 === 0) ? alt : sh;   // نزيد التنويع فوق ألوان المشهد
+          im.setColorAt(i, col.setRGB(...use));
+          const pa = e.length > 21 ? [e[19], e[20], e[21]] : [.05, .07, .15];
+          pantsA.set(pa[0] + pa[1] + pa[2] < .1 ? [[.04, .06, .14], [.35, .3, .22], [.08, .08, .08], [.25, .25, .27]][i % 4] : pa, i * 3);
+        } else if (ci > 0 && e.length > ci + 2) im.setColorAt(i, col.setRGB(e[ci], e[ci + 1], e[ci + 2]));
       });
+      if (pantsA) im.geometry = Object.assign(m.geometry.clone(), {}), im.geometry.setAttribute('instPants', new THREE.InstancedBufferAttribute(pantsA, 3));
       im.castShadow = !/^proto_(arfaj|thumam)/.test(name); im.receiveShadow = true;
       im.computeBoundingSphere();
       scene.add(im);
@@ -728,7 +761,7 @@ function loadRigged() {
       gr.list.forEach((p, i) => {
         const useT = !gr.casual;
         const src = useT ? T : N, o = SkeletonUtils.clone(src.g.scene);
-        const wrap = new THREE.Group(); o.scale.multiplyScalar(src.k * (p.kid ? .78 : 1)); o.position.y = src.y0 * (p.kid ? .78 : 1); wrap.add(o); scene.add(wrap);
+        const wrap = new THREE.Group(); o.scale.multiplyScalar(src.k); o.position.y = src.y0; wrap.add(o); scene.add(wrap);
         const r = { p, wrap, thobe: useT };
         if (useT) {
           r.b = {}; o.traverse(x => { if (x.isBone) for (const n of ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'spine_02', 'head'])
