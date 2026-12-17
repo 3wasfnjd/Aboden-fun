@@ -1,8 +1,9 @@
-import * as net from './net.js?v=6';
-import { COLORS, WEAPONS, CFG } from './game.js?v=6';
+import * as net from './net.js?v=7';
+import { COLORS, WEAPONS, CFG } from './game.js?v=7';
 import { keepAwake } from '../../shared/keepawake.js';
+import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=6';
+import { unlock, sfx } from './audio.js?v=7';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -96,7 +97,7 @@ async function join() {
   try { client = await net.joinHost(code, pid, name); }
   catch (e) {
     $('btnJoin').disabled = false; $('btnJoin').textContent = 'ادخل الحلبة';
-    $('joinErr').textContent = 'ما لقينا الحلبة. تأكد من الرمز وإن التلفزيون فاتح اللعبة.'; return;
+    $('joinErr').textContent = joinError(e, code); if (e && e.type === 'peer-unavailable') { $('inCode').value = ''; $('inCode').focus(); } return;
   }
   client.on('data', m => {
     $('pLost').classList.add('hidden');

@@ -1,7 +1,8 @@
-import * as net from './net.js?v=2';
+import * as net from './net.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
+import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=2';
+import { unlock, sfx } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -46,7 +47,7 @@ async function join() {
   window.__pid = pid;
   $('btnJoin').disabled = true; $('btnJoin').textContent = 'جاري الدخول…';
   try { client = await net.joinHost(code, pid, name); }
-  catch (e) { $('btnJoin').disabled = false; $('btnJoin').textContent = 'ادخل التحقيق 🔎'; $('joinErr').textContent = 'ما لقينا التحقيق. تأكد من الرمز وإن التلفزيون فاتح اللعبة.'; return; }
+  catch (e) { $('btnJoin').disabled = false; $('btnJoin').textContent = 'ادخل التحقيق 🔎'; $('joinErr').textContent = joinError(e, code); if (e && e.type === 'peer-unavailable') { $('inCode').value = ''; $('inCode').focus(); } return; }
   client.on('data', m => {
     $('pLost').classList.add('hidden');
     if (m && m.t === 'view') { const prev = view; view = m.v; render(prev); }

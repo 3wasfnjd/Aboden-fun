@@ -1,9 +1,9 @@
-import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=6';
-import * as net from './net.js?v=6';
-import * as R from './render.js?v=6';
+import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=7';
+import * as net from './net.js?v=7';
+import * as R from './render.js?v=7';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=6';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=7';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);

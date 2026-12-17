@@ -1,6 +1,6 @@
-import { startTv } from './tv.js?v=6';
-import { startPhone } from './phone.js?v=6';
-import { unlock } from './audio.js?v=6';
+import { startTv } from './tv.js?v=7';
+import { startPhone } from './phone.js?v=7';
+import { unlock } from './audio.js?v=7';
 
 const qs = new URLSearchParams(location.search);
 const home = document.getElementById('home');
