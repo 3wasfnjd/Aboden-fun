@@ -1,8 +1,8 @@
-import { Guess, CFG } from './game.js?v=3';
-import * as net from './net.js?v=3';
+import { Guess, CFG } from './game.js?v=4';
+import * as net from './net.js?v=4';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=3';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=4';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
