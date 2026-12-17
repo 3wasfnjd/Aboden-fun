@@ -85,6 +85,7 @@ export class Clash {
       if (this.players.length >= 8) return false;
     }
     // بوت يطلع إذا امتلأت الحلبة
+    if (this.players.length >= 8 && this.phase !== 'lobby') return false;
     if (this.players.length >= 8) {
       const b = this.players.findIndex(p => p.bot);
       if (b < 0) return false;
@@ -133,6 +134,8 @@ export class Clash {
   }
   startRound() {
     this.round++;
+    // اللي دخلوا أثناء المباراة يلعبون من الجولة الجاية
+    this.players.forEach(p => { if (p.spectator && p.connected) p.spectator = false; });
     const ps = this.connected().filter(p => !p.spectator);
     const n = ps.length;
     const off = this.rng() * TAU;

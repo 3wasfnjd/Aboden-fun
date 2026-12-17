@@ -1,8 +1,8 @@
-import * as net from './net.js?v=5';
-import { COLORS, WEAPONS, CFG } from './game.js?v=5';
+import * as net from './net.js?v=6';
+import { COLORS, WEAPONS, CFG } from './game.js?v=6';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=5';
+import { unlock, sfx } from './audio.js?v=6';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -154,7 +154,7 @@ function render(prev) {
   }
   const ov = $('ppOv');
   let html = '';
-  if (v.spec) html = '👀<br>تتفرج الحين<br><small>بتدخل المباراة الجاية</small>';
+  if (v.spec) html = '👀<br>تتفرج الحين<br><small>بتدخل الجولة الجاية</small>';
   else if (v.phase === 'intro') {
     html = v.count <= 3 ? `<div class="big">${AR(v.count)}</div>استعد…` : `<div class="mid">الجولة ${AR(v.round)}</div>طالع التلفزيون 📺`;
     if (prev && prev.count !== v.count && v.count <= 3) { buzz(40); sfx.beep(); }
