@@ -1,5 +1,5 @@
 // رسم الحلبة على التلفزيون (1920×1080)
-import { CFG, COLORS, WEAPONS } from './game.js?v=9';
+import { CFG, COLORS, WEAPONS } from './game.js?v=10';
 
 export const W = 1920, H = 1080, CX = 960, CY = 540, S = 48;
 const sx = x => CX + x * S, sy = y => CY + y * S;
@@ -176,7 +176,7 @@ export function draw(ctx, game, dt, now) {
 
   // ظلال ثم السيارات
   const cars = game.cars;
-  for (const c of cars) if (c.alive || c.deadT < 1.4) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(sx(c.x) + 7, sy(c.y) + 12, 58, 48, 0, 0, TAU); ctx.fill(); }
+  for (const c of cars) if (c.alive || c.deadT < 1.4) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(sx(c.x) + 8, sy(c.y) + 14, 68, 56, 0, 0, TAU); ctx.fill(); }
   for (const c of cars) drawCar(ctx, game, c, t, dt);
 
   // الطلقات
@@ -256,7 +256,7 @@ function drawWall(ctx, R, t, danger) {
   ctx.restore();
 }
 
-const CW = 128, CH = 80;
+const CW = 150, CH = 94;
 function drawCar(ctx, game, c, t, dt) {
   const p = game.player(c.pid); if (!p) return;
   const x = sx(c.x), y = sy(c.y), col = colorOf(p.color);
@@ -271,7 +271,7 @@ function drawCar(ctx, game, c, t, dt) {
   }
   // نار الدفعة
   if (c.boostT > 0) {
-    for (let i = 0; i < 3; i++) parts.push({ x: x - Math.cos(c.h) * 62 + (Math.random() - .5) * 16, y: y - Math.sin(c.h) * 62 + (Math.random() - .5) * 16, vx: -Math.cos(c.h) * 300, vy: -Math.sin(c.h) * 300, life: 0.25, t: 0, c: ['#fff6b0', '#ffb347', '#ff5a3a'][i], s: 10, kind: 'dot' });
+    for (let i = 0; i < 3; i++) parts.push({ x: x - Math.cos(c.h) * 72 + (Math.random() - .5) * 16, y: y - Math.sin(c.h) * 72 + (Math.random() - .5) * 16, vx: -Math.cos(c.h) * 300, vy: -Math.sin(c.h) * 300, life: 0.25, t: 0, c: ['#fff6b0', '#ffb347', '#ff5a3a'][i], s: 10, kind: 'dot' });
   }
   const sp = Math.hypot(c.vx, c.vy);
   if (sp > 5 && Math.random() < 0.3) smoke(x - Math.cos(c.h) * 40, y - Math.sin(c.h) * 40, 1, 'rgba(160,170,220,', 8, 0.5);
@@ -279,7 +279,7 @@ function drawCar(ctx, game, c, t, dt) {
   ctx.save(); ctx.translate(x, y);
   if (c.bubble > 0) ctx.translate(0, -8 + Math.sin(t * 6) * 6);
   // هالة لون اللاعب تحت السيارة
-  ctx.fillStyle = col.c; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(0, 0, 60, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = col.c; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(0, 0, 70, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   ctx.rotate(c.h);
   // ضوء الكشافات على الأرض قدّام السيارة
   const beam = ctx.createLinearGradient(CW * 0.4, 0, CW * 1.55, 0);
@@ -301,9 +301,9 @@ function drawCar(ctx, game, c, t, dt) {
   ctx.shadowBlur = 0;
   // خوذة السائق
   const hx = -CW * 0.1;
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, 0, 16, 0, TAU); ctx.fill();
-  ctx.fillStyle = col.c; ctx.fillRect(hx - 16, -5, 32, 10);
-  ctx.fillStyle = 'rgba(20,30,60,.85)'; ctx.beginPath(); ctx.arc(hx + 5, 0, 16, -0.9, 0.9); ctx.lineTo(hx + 5, 0); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, 0, 18, 0, TAU); ctx.fill();
+  ctx.fillStyle = col.c; ctx.fillRect(hx - 18, -6, 36, 12);
+  ctx.fillStyle = 'rgba(20,30,60,.85)'; ctx.beginPath(); ctx.arc(hx + 6, 0, 18, -0.9, 0.9); ctx.lineTo(hx + 6, 0); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(hx - 4, -5, 4, 0, TAU); ctx.fill();
   // شرارة الهوائي
   const ax = -CW * 0.44;
@@ -312,7 +312,7 @@ function drawCar(ctx, game, c, t, dt) {
   if (c.hitT > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,80,80,${c.hitT})`; ctx.beginPath(); ctx.ellipse(0, 0, CW / 2, CH / 2, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
   ctx.restore();
   if (c.bubble > 0) {
-    const r = 80 + Math.sin(t * 8) * 3, by = y - 8 + Math.sin(t * 6) * 6;
+    const r = 92 + Math.sin(t * 8) * 3, by = y - 8 + Math.sin(t * 6) * 6;
     const g = ctx.createRadialGradient(x - 20, by - 25, 5, x, by, r);
     g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.5, 'rgba(160,230,255,.12)'); g.addColorStop(0.85, 'rgba(255,150,240,.22)'); g.addColorStop(1, 'rgba(150,220,255,.6)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, by, r, 0, TAU); ctx.fill();
@@ -322,7 +322,7 @@ function drawCar(ctx, game, c, t, dt) {
 
 function drawTag(ctx, game, c, t) {
   const p = game.player(c.pid); if (!p) return;
-  const x = sx(c.x), y = sy(c.y) - 88 - (c.bubble > 0 ? 16 : 0);
+  const x = sx(c.x), y = sy(c.y) - 100 - (c.bubble > 0 ? 16 : 0);
   const col = colorOf(p.color);
   ctx.font = '800 24px Alexandria, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const hearts = '❤️'.repeat(Math.max(0, c.hearts));
