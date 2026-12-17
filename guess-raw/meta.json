@@ -10371,5 +10371,6769 @@
     "src_h": 2560
    }
   ]
+ },
+ "pineapple": {
+  "cat": "food",
+  "ar": "أناناس",
+  "q": "pineapple fruit",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Municipal Market of São Paulo city.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Municipal_Market_of_S%C3%A3o_Paulo_city.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "boxes": [
+     [
+      1404,
+      864,
+      1620,
+      1080
+     ],
+     [
+      1122,
+      1020,
+      1434,
+      1332
+     ]
+    ],
+    "src_w": 3000,
+    "src_h": 1565
+   },
+   {
+    "key": "b",
+    "title": "File:Acca sellowiana Fruit MHNT Fronton.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Acca_sellowiana_Fruit_MHNT_Fronton.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Didier Descouens",
+    "boxes": [
+     [
+      1428,
+      1360,
+      1836,
+      1768
+     ],
+     [
+      2016,
+      672,
+      2596,
+      1252
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2919
+   },
+   {
+    "key": "c",
+    "title": "File:Pineapple on the Arruda Plantation in Ponta Delgada 04.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pineapple_on_the_Arruda_Plantation_in_Ponta_Delgada_04.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Kritzolina",
+    "boxes": [
+     [
+      792,
+      1540,
+      1060,
+      1808
+     ],
+     [
+      704,
+      1216,
+      1088,
+      1600
+     ]
+    ],
+    "src_w": 1920,
+    "src_h": 2880
+   }
+  ]
+ },
+ "orange": {
+  "cat": "food",
+  "ar": "برتقال",
+  "q": "orange fruit peel",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Blood orange (DSCF7480).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blood_orange_(DSCF7480).jpg",
+    "license": "CC BY 4.0",
+    "artist": "Trougnouf (Benoit Brummer)",
+    "boxes": [
+     [
+      1156,
+      1700,
+      1580,
+      2124
+     ],
+     [
+      1400,
+      800,
+      2004,
+      1404
+     ]
+    ],
+    "src_w": 3249,
+    "src_h": 3039
+   },
+   {
+    "key": "b",
+    "title": "File:Clementines (01014)s.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Clementines_(01014)s.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      2704,
+      572,
+      3036,
+      904
+     ],
+     [
+      2356,
+      684,
+      2832,
+      1160
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2395
+   },
+   {
+    "key": "c",
+    "title": "File:Misterio naranja 20241009 183952.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Misterio_naranja_20241009_183952.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Tyk",
+    "boxes": [
+     [
+      968,
+      1452,
+      1236,
+      1720
+     ],
+     [
+      576,
+      1984,
+      960,
+      2368
+     ]
+    ],
+    "src_w": 1920,
+    "src_h": 2690
+   }
+  ]
+ },
+ "banana": {
+  "cat": "food",
+  "ar": "موز",
+  "q": "banana fruit",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Cavendish banana from Maracaibo.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cavendish_banana_from_Maracaibo.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "boxes": [
+     [
+      1568,
+      672,
+      1920,
+      1024
+     ],
+     [
+      1428,
+      1092,
+      1932,
+      1596
+     ]
+    ],
+    "src_w": 3620,
+    "src_h": 2527
+   },
+   {
+    "key": "b",
+    "title": "File:Bananas on black background 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bananas_on_black_background_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Krzysztof Golik",
+    "boxes": [
+     [
+      840,
+      1512,
+      1180,
+      1852
+     ],
+     [
+      2400,
+      880,
+      2888,
+      1368
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2452
+   },
+   {
+    "key": "c",
+    "title": "File:Green raw bananas.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Green_raw_bananas.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Vitaium",
+    "boxes": [
+     [
+      2048,
+      448,
+      2448,
+      848
+     ],
+     [
+      1248,
+      2016,
+      1824,
+      2592
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
+ },
+ "pomegranate": {
+  "cat": "food",
+  "ar": "رمان",
+  "q": "pomegranate",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Pomegranate Juice (2019).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pomegranate_Juice_(2019).jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Augustus Binu : flickr",
+    "boxes": [
+     [
+      1260,
+      630,
+      1539,
+      909
+     ],
+     [
+      858,
+      594,
+      1257,
+      993
+     ]
+    ],
+    "src_w": 3020,
+    "src_h": 2000
+   },
+   {
+    "key": "b",
+    "title": "File:Pomegranate (fruit).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pomegranate_(fruit).jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Augustus Binu : flickr",
+    "boxes": [
+     [
+      1845,
+      990,
+      2124,
+      1269
+     ],
+     [
+      1320,
+      528,
+      1719,
+      927
+     ]
+    ],
+    "src_w": 3000,
+    "src_h": 2000
+   },
+   {
+    "key": "c",
+    "title": "File:Pomegranate on white.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pomegranate_on_white.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      1904,
+      1088,
+      2324,
+      1508
+     ],
+     [
+      1400,
+      1100,
+      2000,
+      1700
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3002
+   }
+  ]
+ },
+ "rice": {
+  "cat": "food",
+  "ar": "رز",
+  "q": "rice grains",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Bengali-Style Fermented Rice,Kolkata - West Bengal - DSC 0041.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bengali-Style_Fermented_Rice,Kolkata_-_West_Bengal_-_DSC_0041.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "TAPAS KUMAR HALDER",
+    "boxes": [
+     [
+      2520,
+      720,
+      2900,
+      1100
+     ],
+     [
+      2112,
+      528,
+      2656,
+      1072
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2733
+   },
+   {
+    "key": "b",
+    "title": "File:Water reflection of a dirt road in green paddy fields, karst mountains and clouds at sunset in Vang Vieng Laos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_a_dirt_road_in_green_paddy_fields,_karst_mountains_and_clouds_at_sunset_in_Vang_Vieng_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      728,
+      1904,
+      1084,
+      2260
+     ],
+     [
+      1428,
+      1848,
+      1940,
+      2360
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Green paddy fields and karst mountains at sunset with clouds in Vang Vieng Laos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Green_paddy_fields_and_karst_mountains_at_sunset_with_clouds_in_Vang_Vieng_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      912,
+      1296,
+      1212,
+      1596
+     ],
+     [
+      576,
+      1008,
+      1008,
+      1440
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2160
+   }
+  ]
+ },
+ "pasta": {
+  "cat": "food",
+  "ar": "معكرونة",
+  "q": "pasta",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:A plate of red sauce pasta.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_plate_of_red_sauce_pasta.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rocky Masum \n\n\n\n\n\n\nThis work was made by Masum-al-Hasan Rocky and released under the license(s) stated below. Please fee",
+    "boxes": [
+     [
+      2310,
+      840,
+      2574,
+      1104
+     ],
+     [
+      2079,
+      1260,
+      2457,
+      1638
+     ]
+    ],
+    "src_w": 2840,
+    "src_h": 1893
+   },
+   {
+    "key": "b",
+    "title": "File:Shelves of pasta at Safeway.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Shelves_of_pasta_at_Safeway.jpg",
+    "license": "CC0",
+    "artist": "Roc0ast3r",
+    "boxes": [
+     [
+      1600,
+      896,
+      2000,
+      1296
+     ],
+     [
+      2304,
+      1440,
+      2880,
+      2016
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "c",
+    "title": "File:2023 Pasta do zębów Meridol.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Pasta_do_z%C4%99b%C3%B3w_Meridol.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      2832,
+      672,
+      3136,
+      976
+     ],
+     [
+      1944,
+      936,
+      2376,
+      1368
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2176
+   }
+  ]
+ },
+ "cheese": {
+  "cat": "food",
+  "ar": "جبن",
+  "q": "swiss cheese",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Belper Mürggel B, WikiCheese Lausanne.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Belper_M%C3%BCrggel_B,_WikiCheese_Lausanne.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Yann Forget",
+    "boxes": [
+     [
+      600,
+      840,
+      972,
+      1212
+     ],
+     [
+      1144,
+      440,
+      1676,
+      972
+     ]
+    ],
+    "src_w": 3504,
+    "src_h": 2662
+   },
+   {
+    "key": "b",
+    "title": "File:Belper Knolle Gold, black support, WikiCheese Lausanne.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Belper_Knolle_Gold,_black_support,_WikiCheese_Lausanne.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Yann Forget",
+    "boxes": [
+     [
+      1440,
+      1008,
+      1744,
+      1312
+     ],
+     [
+      1512,
+      648,
+      1948,
+      1084
+     ]
+    ],
+    "src_w": 3449,
+    "src_h": 2184
+   },
+   {
+    "key": "c",
+    "title": "File:Belper Hirn, 4 semaines, WikiCheese Lausanne.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Belper_Hirn,_4_semaines,_WikiCheese_Lausanne.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Yann Forget",
+    "boxes": [
+     [
+      528,
+      864,
+      822,
+      1158
+     ],
+     [
+      897,
+      483,
+      1320,
+      906
+     ]
+    ],
+    "src_w": 2684,
+    "src_h": 2119
+   }
+  ]
+ },
+ "chocolate": {
+  "cat": "food",
+  "ar": "شوكولاتة",
+  "q": "chocolate bar",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:2023 Baton Danusia Klasyczna.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Baton_Danusia_Klasyczna.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "photo: Jacek Halicki, design and trademarks: anonymous employees of Wawel S.A.",
+    "boxes": [
+     [
+      1624,
+      952,
+      1960,
+      1288
+     ],
+     [
+      1280,
+      1040,
+      1764,
+      1524
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2428
+   },
+   {
+    "key": "b",
+    "title": "File:2023 Baton kokosowy Knoppers (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Baton_kokosowy_Knoppers_(2).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      1632,
+      1008,
+      1936,
+      1312
+     ],
+     [
+      792,
+      1152,
+      1228,
+      1588
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2198
+   },
+   {
+    "key": "c",
+    "title": "File:018 Human looking at the stars during Perseids with the Milky Way in the background Photo by Giles Laurent.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:018_Human_looking_at_the_stars_during_Perseids_with_the_Milky_Way_in_the_background_Photo_by_Giles_Laurent.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Giles Laurent",
+    "boxes": [
+     [
+      2520,
+      1288,
+      2876,
+      1644
+     ],
+     [
+      2352,
+      924,
+      2864,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "garlic": {
+  "cat": "food",
+  "ar": "ثوم",
+  "q": "garlic bulb",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Easter breakfast in Serbia (close-up).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Easter_breakfast_in_Serbia_(close-up).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Petar Milošević",
+    "boxes": [
+     [
+      3008,
+      640,
+      3408,
+      1040
+     ],
+     [
+      2976,
+      192,
+      3552,
+      768
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "b",
+    "title": "File:Традиционално сервиран ајвар.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A2%D1%80%D0%B0%D0%B4%D0%B8%D1%86%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB%D0%BD%D0%BE_%D1%81%D0%B5%D1%80%D0%B2%D0%B8%D1%80%D0%B0%D0%BD_%D0%B0%D1%98%D0%B2%D0%B0%D1%80.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Mila Atkovska",
+    "boxes": [
+     [
+      1215,
+      1170,
+      1494,
+      1449
+     ],
+     [
+      1584,
+      792,
+      1983,
+      1191
+     ]
+    ],
+    "src_w": 3000,
+    "src_h": 2000
+   },
+   {
+    "key": "c",
+    "title": "File:Moldy garlic (20871).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Moldy_garlic_(20871).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      1320,
+      1144,
+      1604,
+      1428
+     ],
+     [
+      1836,
+      1020,
+      2244,
+      1428
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2044
+   }
+  ]
+ },
+ "tomato": {
+  "cat": "food",
+  "ar": "طماطم",
+  "q": "tomato",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Tomato plant 2026 G2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tomato_plant_2026_G2.jpg",
+    "license": "CC BY 4.0",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      1848,
+      2992,
+      2384,
+      3528
+     ],
+     [
+      1792,
+      3840,
+      2560,
+      4608
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5568
+   },
+   {
+    "key": "b",
+    "title": "File:Organic home-grown tomatoes - unripe to ripe.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Organic_home-grown_tomatoes_-_unripe_to_ripe.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Michal Klajban",
+    "boxes": [
+     [
+      1224,
+      1152,
+      1662,
+      1590
+     ],
+     [
+      1224,
+      714,
+      1848,
+      1338
+     ]
+    ],
+    "src_w": 3130,
+    "src_h": 3130
+   },
+   {
+    "key": "c",
+    "title": "File:Tomato plant 2026 G3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tomato_plant_2026_G3.jpg",
+    "license": "CC BY 4.0",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      1680,
+      660,
+      2060,
+      1040
+     ],
+     [
+      2200,
+      792,
+      2748,
+      1340
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2743
+   }
+  ]
+ },
+ "cucumber": {
+  "cat": "food",
+  "ar": "خيار",
+  "q": "cucumber",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Cucumber in jaffna.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Cucumber_in_jaffna.JPG",
+    "license": "CC BY-SA 3.0",
+    "artist": "Maathavan",
+    "boxes": [
+     [
+      1008,
+      2205,
+      1392,
+      2589
+     ],
+     [
+      1080,
+      2610,
+      1629,
+      3159
+     ]
+    ],
+    "src_w": 2752,
+    "src_h": 4896
+   },
+   {
+    "key": "b",
+    "title": "File:2012 08 05 038 Gurkenranke.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2012_08_05_038_Gurkenranke.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Friedrich Haag",
+    "boxes": [
+     [
+      616,
+      1188,
+      886,
+      1458
+     ],
+     [
+      384,
+      640,
+      770,
+      1026
+     ]
+    ],
+    "src_w": 1931,
+    "src_h": 3105
+   },
+   {
+    "key": "c",
+    "title": "File:Ryerson Market cucumbers on sale.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ryerson_Market_cucumbers_on_sale.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Jason Zhang",
+    "boxes": [
+     [
+      396,
+      968,
+      664,
+      1236
+     ],
+     [
+      1216,
+      448,
+      1600,
+      832
+     ]
+    ],
+    "src_w": 1920,
+    "src_h": 2880
+   }
+  ]
+ },
+ "lemon": {
+  "cat": "food",
+  "ar": "ليمون",
+  "q": "lemon fruit",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Lemon - whole and split.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lemon_-_whole_and_split.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ivar Leidus",
+    "boxes": [
+     [
+      2016,
+      1232,
+      2372,
+      1588
+     ],
+     [
+      1764,
+      840,
+      2276,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Lemon and lime.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lemon_and_lime.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      624,
+      624,
+      928,
+      928
+     ],
+     [
+      3024,
+      792,
+      3460,
+      1228
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2184
+   },
+   {
+    "key": "c",
+    "title": "File:Zitrone -- 2025 -- 7294.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zitrone_--_2025_--_7294.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1088,
+      960,
+      1488,
+      1360
+     ],
+     [
+      2400,
+      672,
+      2976,
+      1248
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
+ },
+ "grapes": {
+  "cat": "food",
+  "ar": "عنب",
+  "q": "grapes bunch",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Javier shows part of the grape harvest in his Lysekil vineyard 1 - cropped.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Javier_shows_part_of_the_grape_harvest_in_his_Lysekil_vineyard_1_-_cropped.jpg",
+    "license": "CC0",
+    "artist": "W.carter",
+    "boxes": [
+     [
+      1512,
+      672,
+      1856,
+      1016
+     ],
+     [
+      2000,
+      720,
+      2492,
+      1212
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2465
+   },
+   {
+    "key": "b",
+    "title": "File:Wine grapes baja.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wine_grapes_baja.jpg",
+    "license": "CC BY-SA 2.5",
+    "artist": "Tomás Castelazo",
+    "boxes": [
+     [
+      798,
+      950,
+      1032,
+      1184
+     ],
+     [
+      728,
+      672,
+      1064,
+      1008
+     ]
+    ],
+    "src_w": 1680,
+    "src_h": 2100
+   },
+   {
+    "key": "c",
+    "title": "File:Grapes, Dry Creek Valley-7705.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Grapes,_Dry_Creek_Valley-7705.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Frank Schulenburg",
+    "boxes": [
+     [
+      1428,
+      1176,
+      1940,
+      1688
+     ],
+     [
+      840,
+      1080,
+      1572,
+      1812
+     ]
+    ],
+    "src_w": 3663,
+    "src_h": 4579
+   }
+  ]
+ },
+ "dates": {
+  "cat": "food",
+  "ar": "تمر",
+  "q": "dates fruit Phoenix dactylifera",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Date palms backlit at sunset, Margarita Island.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Date_palms_backlit_at_sunset,_Margarita_Island.jpg",
+    "license": "CC0",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "boxes": [
+     [
+      1400,
+      1568,
+      1756,
+      1924
+     ],
+     [
+      1428,
+      1176,
+      1936,
+      1684
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2550
+   },
+   {
+    "key": "b",
+    "title": "File:Date palm at night 2019 G1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Date_palm_at_night_2019_G1.jpg",
+    "license": "Public domain",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      2240,
+      1280,
+      2628,
+      1668
+     ],
+     [
+      1840,
+      1196,
+      2396,
+      1752
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2793
+   },
+   {
+    "key": "c",
+    "title": "File:Date palm at night 2019 G2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Date_palm_at_night_2019_G2.jpg",
+    "license": "Public domain",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      1728,
+      1216,
+      2124,
+      1612
+     ],
+     [
+      920,
+      1288,
+      1488,
+      1856
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2844
+   }
+  ]
+ },
+ "avocado": {
+  "cat": "food",
+  "ar": "أفوكادو",
+  "q": "avocado",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Avocado Hass - single and halved.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Avocado_Hass_-_single_and_halved.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ivar Leidus",
+    "boxes": [
+     [
+      1456,
+      952,
+      1812,
+      1308
+     ],
+     [
+      756,
+      840,
+      1268,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Persea americana fruit 2.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Persea_americana_fruit_2.JPG",
+    "license": "CC BY-SA 3.0",
+    "artist": "B.navez",
+    "boxes": [
+     [
+      720,
+      1920,
+      1080,
+      2280
+     ],
+     [
+      1512,
+      840,
+      2028,
+      1356
+     ]
+    ],
+    "src_w": 2592,
+    "src_h": 3241
+   },
+   {
+    "key": "c",
+    "title": "File:Avocado IMGP1082.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Avocado_IMGP1082.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Nikodem Nijaki",
+    "boxes": [
+     [
+      1224,
+      1564,
+      1640,
+      1980
+     ],
+     [
+      1728,
+      1248,
+      2324,
+      1844
+     ]
+    ],
+    "src_w": 3358,
+    "src_h": 2987
+   }
+  ]
+ },
+ "pumpkin": {
+  "cat": "food",
+  "ar": "قرع",
+  "q": "pumpkin",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Cucurbita 2011 G1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cucurbita_2011_G1.jpg",
+    "license": "Public domain",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      2128,
+      1008,
+      2484,
+      1364
+     ],
+     [
+      1764,
+      840,
+      2276,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Pumpkin festival - Ludwigsburg 2024 - 28.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pumpkin_festival_-_Ludwigsburg_2024_-_28.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Llez",
+    "boxes": [
+     [
+      1260,
+      720,
+      1628,
+      1088
+     ],
+     [
+      1936,
+      440,
+      2464,
+      968
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2641
+   },
+   {
+    "key": "c",
+    "title": "File:Pumpkin Seeds macro 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pumpkin_Seeds_macro_1.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Daniel Schwen",
+    "boxes": [
+     [
+      1512,
+      1288,
+      1868,
+      1644
+     ],
+     [
+      1428,
+      1680,
+      1940,
+      2192
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "pizza": {
+  "cat": "food",
+  "ar": "بيتزا",
+  "q": "pizza",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:L&B Spumoni Gardens pizza (41436).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:L%26B_Spumoni_Gardens_pizza_(41436).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      1472,
+      1536,
+      1868,
+      1932
+     ],
+     [
+      1472,
+      1104,
+      2040,
+      1672
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2851
+   },
+   {
+    "key": "b",
+    "title": "File:Pizza Tradición Napolitana.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pizza_Tradici%C3%B3n_Napolitana.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rjcastillo",
+    "boxes": [
+     [
+      1100,
+      924,
+      1372,
+      1196
+     ],
+     [
+      2048,
+      896,
+      2436,
+      1284
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 1951
+   },
+   {
+    "key": "c",
+    "title": "File:Domino's Pizza Lamp.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Domino%27s_Pizza_Lamp.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Panpanchik",
+    "boxes": [
+     [
+      440,
+      748,
+      708,
+      1016
+     ],
+     [
+      558,
+      1054,
+      940,
+      1436
+     ]
+    ],
+    "src_w": 1918,
+    "src_h": 1918
+   }
+  ]
+ },
+ "peanuts": {
+  "cat": "food",
+  "ar": "فول سوداني",
+  "q": "peanuts",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Peanuts (Arachis hypogaea) - in shell, shell cracked open, shelled, peeled.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Peanuts_(Arachis_hypogaea)_-_in_shell,_shell_cracked_open,_shelled,_peeled.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ivar Leidus",
+    "boxes": [
+     [
+      1456,
+      840,
+      1812,
+      1196
+     ],
+     [
+      588,
+      1092,
+      1100,
+      1604
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Erdnüsse -- 2021 -- 9216.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Erdn%C3%BCsse_--_2021_--_9216.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1152,
+      1200,
+      1452,
+      1500
+     ],
+     [
+      792,
+      1008,
+      1224,
+      1440
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2160
+   },
+   {
+    "key": "c",
+    "title": "File:Roasted Peanuts with shell.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Roasted_Peanuts_with_shell.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Sanjay Acharya",
+    "boxes": [
+     [
+      2464,
+      1008,
+      2820,
+      1364
+     ],
+     [
+      1596,
+      756,
+      2104,
+      1264
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2550
+   }
+  ]
+ },
+ "walnut": {
+  "cat": "food",
+  "ar": "جوز",
+  "q": "walnuts",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Juglans regia 2009 G2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Juglans_regia_2009_G2.jpg",
+    "license": "Public domain",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      1740,
+      960,
+      2100,
+      1320
+     ],
+     [
+      1260,
+      1092,
+      1776,
+      1608
+     ]
+    ],
+    "src_w": 3456,
+    "src_h": 2592
+   },
+   {
+    "key": "b",
+    "title": "File:2026-03-07 D500-2006 Achim-Lammerts Juglans-regia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026-03-07_D500-2006_Achim-Lammerts_Juglans-regia.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Achim Lammerts (Syntaxys)",
+    "boxes": [
+     [
+      2576,
+      1120,
+      2932,
+      1476
+     ],
+     [
+      2688,
+      756,
+      3200,
+      1268
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Juglans regia autumn 2009.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Juglans_regia_autumn_2009.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "JLPC",
+    "boxes": [
+     [
+      1680,
+      1232,
+      2024,
+      1576
+     ],
+     [
+      2560,
+      560,
+      3052,
+      1052
+     ]
+    ],
+    "src_w": 3708,
+    "src_h": 2472
+   }
+  ]
+ },
+ "pistachio": {
+  "cat": "food",
+  "ar": "فستق",
+  "q": "pistachios",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Pistacia vera L.1702.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pistacia_vera_L.1702.jpg",
+    "license": "Public domain",
+    "artist": "Jebulon",
+    "boxes": [
+     [
+      1083,
+      969,
+      1428,
+      1314
+     ],
+     [
+      729,
+      729,
+      1221,
+      1221
+     ]
+    ],
+    "src_w": 2472,
+    "src_h": 2648
+   },
+   {
+    "key": "b",
+    "title": "File:Feuilles de pistachier.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Feuilles_de_pistachier.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Eusebius",
+    "boxes": [
+     [
+      1056,
+      720,
+      1360,
+      1024
+     ],
+     [
+      720,
+      720,
+      1152,
+      1152
+     ]
+    ],
+    "src_w": 3270,
+    "src_h": 2177
+   },
+   {
+    "key": "c",
+    "title": "File:Capnodis cariosa - Pistachio Rootborer - Antep Fıstığı Kök Kurdu 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Capnodis_cariosa_-_Pistachio_Rootborer_-_Antep_F%C4%B1st%C4%B1%C4%9F%C4%B1_K%C3%B6k_Kurdu_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Zeynel Cebeci",
+    "boxes": [
+     [
+      1352,
+      832,
+      1664,
+      1144
+     ],
+     [
+      1008,
+      864,
+      1456,
+      1312
+     ]
+    ],
+    "src_w": 3250,
+    "src_h": 2250
+   }
+  ]
+ },
+ "sunflowerseeds": {
+  "cat": "food",
+  "ar": "حب دوار الشمس",
+  "q": "sunflower seeds",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Sunflower with seeds 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sunflower_with_seeds_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Kritzolina",
+    "boxes": [
+     [
+      1512,
+      1596,
+      2020,
+      2104
+     ],
+     [
+      1440,
+      1080,
+      2168,
+      1808
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 3648
+   },
+   {
+    "key": "b",
+    "title": "File:Parakeet Sunflower IIT Mandi Himachal Jun20 D72 16045.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parakeet_Sunflower_IIT_Mandi_Himachal_Jun20_D72_16045.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Timothy A. Gonsalves",
+    "boxes": [
+     [
+      1320,
+      1740,
+      1688,
+      2108
+     ],
+     [
+      2200,
+      1584,
+      2728,
+      2112
+     ]
+    ],
+    "src_w": 3521,
+    "src_h": 2641
+   },
+   {
+    "key": "c",
+    "title": "File:Plum-headed parakeet (Psittacula cyanocephala) male feeding on sunflower 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Plum-headed_parakeet_(Psittacula_cyanocephala)_male_feeding_on_sunflower_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Mdkshots",
+    "boxes": [
+     [
+      864,
+      972,
+      1200,
+      1308
+     ],
+     [
+      936,
+      1326,
+      1416,
+      1806
+     ]
+    ],
+    "src_w": 2400,
+    "src_h": 3000
+   }
+  ]
+ },
+ "fig": {
+  "cat": "food",
+  "ar": "تين",
+  "q": "fig fruit",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Bowl of Figs.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bowl_of_Figs.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "BenAveling",
+    "boxes": [
+     [
+      1584,
+      1440,
+      2028,
+      1884
+     ],
+     [
+      1040,
+      936,
+      1676,
+      1572
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3182
+   },
+   {
+    "key": "b",
+    "title": "File:Hint inciri - Indian fig - Opuntia ficus-indica 02.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Hint_inciri_-_Indian_fig_-_Opuntia_ficus-indica_02.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "Zeynel Cebeci",
+    "boxes": [
+     [
+      2304,
+      1152,
+      2596,
+      1444
+     ],
+     [
+      2176,
+      816,
+      2592,
+      1232
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2098
+   },
+   {
+    "key": "c",
+    "title": "File:Ficus bud.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ficus_bud.JPG",
+    "license": "CC BY-SA 3.0",
+    "artist": "Etienne",
+    "boxes": [
+     [
+      2352,
+      1400,
+      2708,
+      1756
+     ],
+     [
+      2184,
+      1008,
+      2696,
+      1520
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2571
+   }
+  ]
+ },
+ "raspberry": {
+  "cat": "food",
+  "ar": "توت العليق",
+  "q": "raspberries",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Framboise Margy 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Framboise_Margy_3.jpg",
+    "license": "Public domain",
+    "artist": "Vassil",
+    "boxes": [
+     [
+      1012,
+      828,
+      1296,
+      1112
+     ],
+     [
+      1320,
+      660,
+      1726,
+      1066
+     ]
+    ],
+    "src_w": 2225,
+    "src_h": 2037
+   },
+   {
+    "key": "b",
+    "title": "File:Raspberries and blackberries from Srem, Serbia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Raspberries_and_blackberries_from_Srem,_Serbia.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Petar Milošević",
+    "boxes": [
+     [
+      2304,
+      1536,
+      2704,
+      1936
+     ],
+     [
+      1056,
+      1344,
+      1632,
+      1920
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2883
+   },
+   {
+    "key": "c",
+    "title": "File:Clover flower on bed of raspberries.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Clover_flower_on_bed_of_raspberries.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "grendelkhan from USA",
+    "boxes": [
+     [
+      495,
+      1440,
+      780,
+      1725
+     ],
+     [
+      1320,
+      1056,
+      1728,
+      1464
+     ]
+    ],
+    "src_w": 3072,
+    "src_h": 2048
+   }
+  ]
+ },
+ "lychee": {
+  "cat": "food",
+  "ar": "ليتشي",
+  "q": "lychee",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Litchi chinensis190714mx.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Litchi_chinensis190714mx.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Carlos Valenzuela",
+    "boxes": [
+     [
+      1440,
+      780,
+      1800,
+      1140
+     ],
+     [
+      2100,
+      1260,
+      2616,
+      1776
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2596
+   },
+   {
+    "key": "b",
+    "title": "File:2013-12-28 19-51-33 Litchi-20f.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2013-12-28_19-51-33_Litchi-20f.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Thomas Bresson",
+    "boxes": [
+     [
+      1500,
+      1080,
+      1880,
+      1460
+     ],
+     [
+      1056,
+      968,
+      1600,
+      1512
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 2736
+   },
+   {
+    "key": "c",
+    "title": "File:2013-12-28 19-56-39 Litchi-12f.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2013-12-28_19-56-39_Litchi-12f.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Thomas Bresson",
+    "boxes": [
+     [
+      1560,
+      1680,
+      1940,
+      2060
+     ],
+     [
+      880,
+      880,
+      1424,
+      1424
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 2736
+   }
+  ]
+ },
+ "okra": {
+  "cat": "food",
+  "ar": "بامية",
+  "q": "okra",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Okra (Abelmoschus esculentus) Feb 2019. DSC 0060 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Okra_(Abelmoschus_esculentus)_Feb_2019._DSC_0060_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "ADARSHluck",
+    "boxes": [
+     [
+      1624,
+      1512,
+      1980,
+      1868
+     ],
+     [
+      1260,
+      1344,
+      1772,
+      1856
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Abelmoschus esculentus MHNT.BOT.2024.31.22.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abelmoschus_esculentus_MHNT.BOT.2024.31.22.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Roger Culos",
+    "boxes": [
+     [
+      1100,
+      924,
+      1380,
+      1204
+     ],
+     [
+      1088,
+      640,
+      1492,
+      1044
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2021
+   },
+   {
+    "key": "c",
+    "title": "File:20260317 Abelmoschus esculentus.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20260317_Abelmoschus_esculentus.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Flocci Nivis",
+    "boxes": [
+     [
+      2516,
+      136,
+      2944,
+      564
+     ],
+     [
+      1500,
+      800,
+      2112,
+      1412
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3072
+   }
+  ]
+ },
+ "cake": {
+  "cat": "food",
+  "ar": "كيك",
+  "q": "cake slice",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Chocolate cake and Victoria sponge.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chocolate_cake_and_Victoria_sponge.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Acabashi",
+    "boxes": [
+     [
+      1664,
+      676,
+      1988,
+      1000
+     ],
+     [
+      1292,
+      532,
+      1756,
+      996
+     ]
+    ],
+    "src_w": 3500,
+    "src_h": 2333
+   },
+   {
+    "key": "b",
+    "title": "File:Panasonic, IFA 2018, Berlin (P1070153).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Panasonic,_IFA_2018,_Berlin_(P1070153).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Matti Blume",
+    "boxes": [
+     [
+      896,
+      1088,
+      1292,
+      1484
+     ],
+     [
+      2576,
+      828,
+      3144,
+      1396
+     ]
+    ],
+    "src_w": 3812,
+    "src_h": 2858
+   },
+   {
+    "key": "c",
+    "title": "File:Gâteau sur un plateau au Bénin 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:G%C3%A2teau_sur_un_plateau_au_B%C3%A9nin_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Adoscam",
+    "boxes": [
+     [
+      560,
+      560,
+      916,
+      916
+     ],
+     [
+      1848,
+      1680,
+      2360,
+      2192
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2562
+   }
+  ]
+ },
+ "lentils": {
+  "cat": "food",
+  "ar": "عدس",
+  "q": "lentils",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Ilish Bhaat.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ilish_Bhaat.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Sohel Commons",
+    "boxes": [
+     [
+      2288,
+      1672,
+      2824,
+      2208
+     ],
+     [
+      1664,
+      1536,
+      2432,
+      2304
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 4800
+   },
+   {
+    "key": "b",
+    "title": "File:Split Red Lentil.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Split_Red_Lentil.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Sanjay Acharya",
+    "boxes": [
+     [
+      1680,
+      896,
+      2036,
+      1252
+     ],
+     [
+      1764,
+      1512,
+      2276,
+      2024
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Egyptian Grains.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Egyptian_Grains.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dina Said. This photograph was made by Dina Said and released under the license(s) stated below. You are free to use it ",
+    "boxes": [
+     [
+      912,
+      1140,
+      1263,
+      1491
+     ],
+     [
+      810,
+      1944,
+      1311,
+      2445
+     ]
+    ],
+    "src_w": 2512,
+    "src_h": 2960
+   }
+  ]
+ },
+ "chili": {
+  "cat": "food",
+  "ar": "فلفل حار",
+  "q": "red chili peppers",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Red Hot Chili Peppers - Rock in Rio Madrid 2012 - 16.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Hot_Chili_Peppers_-_Rock_in_Rio_Madrid_2012_-_16.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Carlos Delgado",
+    "boxes": [
+     [
+      0,
+      900,
+      279,
+      1179
+     ],
+     [
+      0,
+      594,
+      399,
+      993
+     ]
+    ],
+    "src_w": 3000,
+    "src_h": 2000
+   },
+   {
+    "key": "b",
+    "title": "File:Red Hot Chili Peppers - Rock in Rio Madrid 2012 - 14.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Hot_Chili_Peppers_-_Rock_in_Rio_Madrid_2012_-_14.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Carlos Delgado",
+    "boxes": [
+     [
+      1344,
+      1092,
+      1596,
+      1344
+     ],
+     [
+      60,
+      1020,
+      420,
+      1380
+     ]
+    ],
+    "src_w": 2700,
+    "src_h": 1800
+   },
+   {
+    "key": "c",
+    "title": "File:Red Hot Chili Peppers - Rock in Rio Madrid 2012 - 06.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Hot_Chili_Peppers_-_Rock_in_Rio_Madrid_2012_-_06.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Carlos Delgado",
+    "boxes": [
+     [
+      1428,
+      672,
+      1680,
+      924
+     ],
+     [
+      1440,
+      360,
+      1800,
+      720
+     ]
+    ],
+    "src_w": 2700,
+    "src_h": 1800
+   }
+  ]
+ },
+ "spinach": {
+  "cat": "food",
+  "ar": "سبانخ",
+  "q": "spinach leaves",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Basella alba leaves 27052014.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Basella_alba_leaves_27052014.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Joydeep",
+    "boxes": [
+     [
+      900,
+      600,
+      1276,
+      976
+     ],
+     [
+      1584,
+      880,
+      2124,
+      1420
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2708
+   },
+   {
+    "key": "b",
+    "title": "File:Basella alba leaves 26052014.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Basella_alba_leaves_26052014.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Joydeep",
+    "boxes": [
+     [
+      1152,
+      1408,
+      1536,
+      1792
+     ],
+     [
+      736,
+      1564,
+      1288,
+      2116
+     ]
+    ],
+    "src_w": 3567,
+    "src_h": 2768
+   },
+   {
+    "key": "c",
+    "title": "File:Basella alba leaves 26052014 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Basella_alba_leaves_26052014_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Joydeep",
+    "boxes": [
+     [
+      1280,
+      1152,
+      1664,
+      1536
+     ],
+     [
+      1760,
+      1144,
+      2308,
+      1692
+     ]
+    ],
+    "src_w": 3717,
+    "src_h": 2748
+   }
+  ]
+ },
+ "giraffe": {
+  "cat": "animals",
+  "ar": "زرافة",
+  "q": "giraffe",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Three giraffes 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Three_giraffes_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Byrdyak",
+    "boxes": [
+     [
+      1624,
+      1736,
+      1980,
+      2092
+     ],
+     [
+      840,
+      1512,
+      1348,
+      2020
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2555
+   },
+   {
+    "key": "b",
+    "title": "File:006 Giraffe portrait in the Lake Manyara National Park Photo by Giles Laurent.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:006_Giraffe_portrait_in_the_Lake_Manyara_National_Park_Photo_by_Giles_Laurent.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Giles Laurent",
+    "boxes": [
+     [
+      1496,
+      968,
+      2032,
+      1504
+     ],
+     [
+      2304,
+      2944,
+      3072,
+      3712
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5757
+   },
+   {
+    "key": "c",
+    "title": "File:015a Angolan giraffe silhouette at sunrise in the Kalahari Desert of Namibia Photo by Giles Laurent.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:015a_Angolan_giraffe_silhouette_at_sunrise_in_the_Kalahari_Desert_of_Namibia_Photo_by_Giles_Laurent.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Giles Laurent",
+    "boxes": [
+     [
+      2632,
+      1232,
+      2988,
+      1588
+     ],
+     [
+      2268,
+      1344,
+      2780,
+      1856
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "owl": {
+  "cat": "animals",
+  "ar": "بومة",
+  "q": "owl",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Eurasian eagle-owl (44088).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eurasian_eagle-owl_(44088).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      1740,
+      540,
+      2116,
+      916
+     ],
+     [
+      2024,
+      968,
+      2564,
+      1508
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2708
+   },
+   {
+    "key": "b",
+    "title": "File:Händkakk 2014.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:H%C3%A4ndkakk_2014.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ireen Trummer",
+    "boxes": [
+     [
+      504,
+      1288,
+      852,
+      1636
+     ],
+     [
+      400,
+      880,
+      900,
+      1380
+     ]
+    ],
+    "src_w": 3756,
+    "src_h": 2504
+   },
+   {
+    "key": "c",
+    "title": "File:Дві сови на гілці.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%B2%D1%96_%D1%81%D0%BE%D0%B2%D0%B8_%D0%BD%D0%B0_%D0%B3%D1%96%D0%BB%D1%86%D1%96.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Byrdyak",
+    "boxes": [
+     [
+      704,
+      880,
+      972,
+      1148
+     ],
+     [
+      930,
+      1178,
+      1312,
+      1560
+     ]
+    ],
+    "src_w": 1916,
+    "src_h": 2580
+   }
+  ]
+ },
+ "parrot": {
+  "cat": "animals",
+  "ar": "ببغاء",
+  "q": "parrot macaw",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Red-and-green macaw (Ara chloropterus) juvenile.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Red-and-green_macaw_(Ara_chloropterus)_juvenile.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1512,
+      1176,
+      1852,
+      1516
+     ],
+     [
+      1440,
+      560,
+      1928,
+      1048
+     ]
+    ],
+    "src_w": 3664,
+    "src_h": 2443
+   },
+   {
+    "key": "b",
+    "title": "File:Hyacinth macaw (Anodorhynchus hyacinthinus) head.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Hyacinth_macaw_(Anodorhynchus_hyacinthinus)_head.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1900,
+      1520,
+      2356,
+      1976
+     ],
+     [
+      1404,
+      1512,
+      2056,
+      2164
+     ]
+    ],
+    "src_w": 3264,
+    "src_h": 3648
+   },
+   {
+    "key": "c",
+    "title": "File:Scarlet macaw (Ara macao cyanopterus) Copan.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1904,
+      1288,
+      2260,
+      1644
+     ],
+     [
+      1512,
+      1008,
+      2024,
+      1520
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "snake": {
+  "cat": "animals",
+  "ar": "ثعبان",
+  "q": "snake",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Black-chested snake-eagle (Circaetus pectoralis).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Black-chested_snake-eagle_(Circaetus_pectoralis).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      720,
+      1056,
+      1023,
+      1359
+     ],
+     [
+      1080,
+      936,
+      1515,
+      1371
+     ]
+    ],
+    "src_w": 2659,
+    "src_h": 2180
+   },
+   {
+    "key": "b",
+    "title": "File:The Grass Snake - Natrix natrix.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Grass_Snake_-_Natrix_natrix.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Darius Bauzys",
+    "boxes": [
+     [
+      828,
+      756,
+      1050,
+      978
+     ],
+     [
+      1122,
+      663,
+      1440,
+      981
+     ]
+    ],
+    "src_w": 2400,
+    "src_h": 1600
+   },
+   {
+    "key": "c",
+    "title": "File:Common tree snake (Dendrelaphis punctulatus) Daintree 4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Common_tree_snake_(Dendrelaphis_punctulatus)_Daintree_4.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1848,
+      1176,
+      2192,
+      1520
+     ],
+     [
+      2560,
+      1200,
+      3056,
+      1696
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2486
+   }
+  ]
+ },
+ "goldfish": {
+  "cat": "animals",
+  "ar": "سمكة ذهبية",
+  "q": "goldfish",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Fountain with goldfish in Jardí del Bisbe 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fountain_with_goldfish_in_Jard%C3%AD_del_Bisbe_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Kritzolina",
+    "boxes": [
+     [
+      2072,
+      784,
+      2428,
+      1140
+     ],
+     [
+      2016,
+      420,
+      2528,
+      932
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Fountain with goldfish in Jardí del Bisbe 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fountain_with_goldfish_in_Jard%C3%AD_del_Bisbe_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Kritzolina",
+    "boxes": [
+     [
+      1624,
+      1176,
+      1980,
+      1532
+     ],
+     [
+      1680,
+      756,
+      2192,
+      1268
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2561
+   },
+   {
+    "key": "c",
+    "title": "File:Carassius auratus black telescope.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Carassius_auratus_black_telescope.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "IssamBarhoumi",
+    "boxes": [
+     [
+      1280,
+      1152,
+      1680,
+      1552
+     ],
+     [
+      1748,
+      1104,
+      2320,
+      1676
+     ]
+    ],
+    "src_w": 3485,
+    "src_h": 2867
+   }
+  ]
+ },
+ "butterfly": {
+  "cat": "animals",
+  "ar": "فراشة",
+  "q": "butterfly",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Common brimstone butterfly (Gonepteryx rhamni) male.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Common_brimstone_butterfly_(Gonepteryx_rhamni)_male.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1904,
+      1120,
+      2260,
+      1476
+     ],
+     [
+      1848,
+      1764,
+      2360,
+      2276
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Monarch Butterfly Danaus plexippus Vertical Caterpillar 2000px.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Monarch_Butterfly_Danaus_plexippus_Vertical_Caterpillar_2000px.jpg",
+    "license": "GFDL 1.2",
+    "artist": "Photo (c)2007 Derek Ramsey (Ram-Man)",
+    "boxes": [
+     [
+      874,
+      2116,
+      1154,
+      2396
+     ],
+     [
+      660,
+      858,
+      1060,
+      1258
+     ]
+    ],
+    "src_w": 2000,
+    "src_h": 3008
+   },
+   {
+    "key": "c",
+    "title": "File:40. Schwimmzonen- und Mastersmeeting Enns 2017 100m Butterfly-9318.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:40._Schwimmzonen-_und_Mastersmeeting_Enns_2017_100m_Butterfly-9318.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Isiwal",
+    "boxes": [
+     [
+      1680,
+      576,
+      1980,
+      876
+     ],
+     [
+      1656,
+      1080,
+      2088,
+      1512
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2160
+   }
+  ]
+ },
+ "ladybug": {
+  "cat": "animals",
+  "ar": "دعسوقة",
+  "q": "ladybird",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Siebenpunkt-Marienkäfer (Coccinella septempunctata) auf Blüte im FFH-Gebiet \"Viernheimer Waldheide und angrenzende Flächen\".jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Siebenpunkt-Marienk%C3%A4fer_(Coccinella_septempunctata)_auf_Bl%C3%BCte_im_FFH-Gebiet_%22Viernheimer_Waldheide_und_angrenzende_Fl%C3%A4chen%22.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Stephan Sprinz",
+    "boxes": [
+     [
+      2016,
+      1064,
+      2372,
+      1420
+     ],
+     [
+      2520,
+      1008,
+      3032,
+      1520
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Cleopatra (Gonepteryx cleopatra italica) male underside Italy.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cleopatra_(Gonepteryx_cleopatra_italica)_male_underside_Italy.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      2184,
+      896,
+      2528,
+      1240
+     ],
+     [
+      1760,
+      1120,
+      2252,
+      1612
+     ]
+    ],
+    "src_w": 3460,
+    "src_h": 2477
+   },
+   {
+    "key": "c",
+    "title": "File:At Biddulph Grange 2023 052.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:At_Biddulph_Grange_2023_052.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Photograph by Mike Peel (www.mikepeel.net).",
+    "boxes": [
+     [
+      1904,
+      1064,
+      2260,
+      1420
+     ],
+     [
+      1932,
+      1428,
+      2444,
+      1940
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "spider": {
+  "cat": "animals",
+  "ar": "عنكبوت",
+  "q": "spider",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Wandering spider (Cupiennius getazi) with female katydid prey (Tettigoniidae sp.).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wandering_spider_(Cupiennius_getazi)_with_female_katydid_prey_(Tettigoniidae_sp.).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      2296,
+      1344,
+      2652,
+      1700
+     ],
+     [
+      1932,
+      1260,
+      2444,
+      1772
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Argiope spider female adult on her web ventral view black background Don Det Laos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Argiope_spider_female_adult_on_her_web_ventral_view_black_background_Don_Det_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1760,
+      2376,
+      2296,
+      2912
+     ],
+     [
+      1792,
+      2944,
+      2560,
+      3712
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5760
+   },
+   {
+    "key": "c",
+    "title": "File:Malagasy green lynx spider (Peucetia madagascariensis) male.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Malagasy_green_lynx_spider_(Peucetia_madagascariensis)_male.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1368,
+      1152,
+      1809,
+      1593
+     ],
+     [
+      840,
+      1365,
+      1473,
+      1998
+     ]
+    ],
+    "src_w": 3172,
+    "src_h": 3172
+   }
+  ]
+ },
+ "starfish": {
+  "cat": "animals",
+  "ar": "نجم البحر",
+  "q": "starfish",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Common starfish - torbay.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Common_starfish_-_torbay.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Herbythyme",
+    "boxes": [
+     [
+      1599,
+      819,
+      1848,
+      1068
+     ],
+     [
+      1311,
+      741,
+      1668,
+      1098
+     ]
+    ],
+    "src_w": 2800,
+    "src_h": 1795
+   },
+   {
+    "key": "b",
+    "title": "File:Reef starfish (Stichaster australis) doing push-ups.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Reef_starfish_(Stichaster_australis)_doing_push-ups.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Avenue",
+    "boxes": [
+     [
+      1190,
+      612,
+      1400,
+      822
+     ],
+     [
+      1200,
+      400,
+      1502,
+      702
+     ]
+    ],
+    "src_w": 2121,
+    "src_h": 1510
+   },
+   {
+    "key": "c",
+    "title": "File:Starfish orgy (Stichaster australis).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Starfish_orgy_(Stichaster_australis).jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Avenue",
+    "boxes": [
+     [
+      850,
+      700,
+      1158,
+      1008
+     ],
+     [
+      1368,
+      792,
+      1808,
+      1232
+     ]
+    ],
+    "src_w": 2201,
+    "src_h": 2460
+   }
+  ]
+ },
+ "jellyfish": {
+  "cat": "animals",
+  "ar": "قنديل البحر",
+  "q": "jellyfish",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Jellyfish from Corpus Christi.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jellyfish_from_Corpus_Christi.jpg",
+    "license": "CC0",
+    "artist": "Miguel Angel Omaña Rojas",
+    "boxes": [
+     [
+      1122,
+      1122,
+      1527,
+      1527
+     ],
+     [
+      1536,
+      1152,
+      2115,
+      1731
+     ]
+    ],
+    "src_w": 2896,
+    "src_h": 2896
+   },
+   {
+    "key": "b",
+    "title": "File:Hydrozoa jellyfish (Aequorea sp) Bruny.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hydrozoa_jellyfish_(Aequorea_sp)_Bruny.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1716,
+      462,
+      2115,
+      861
+     ],
+     [
+      1023,
+      651,
+      1593,
+      1221
+     ]
+    ],
+    "src_w": 2860,
+    "src_h": 2860
+   },
+   {
+    "key": "c",
+    "title": "File:Hydrozoa jellyfish (Aequorea sp) Bruny 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hydrozoa_jellyfish_(Aequorea_sp)_Bruny_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      832,
+      832,
+      1146,
+      1146
+     ],
+     [
+      1184,
+      1110,
+      1634,
+      1560
+     ]
+    ],
+    "src_w": 2254,
+    "src_h": 2254
+   }
+  ]
+ },
+ "frog": {
+  "cat": "animals",
+  "ar": "ضفدع",
+  "q": "frog",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Golden-eyed tree frog (Agalychnis annae).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_(Agalychnis_annae).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      2072,
+      1120,
+      2428,
+      1476
+     ],
+     [
+      1512,
+      1260,
+      2024,
+      1772
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Cuban tree frog (Osteopilus septentrionalis) 5.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cuban_tree_frog_(Osteopilus_septentrionalis)_5.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1449,
+      1656,
+      1869,
+      2076
+     ],
+     [
+      990,
+      1683,
+      1590,
+      2283
+     ]
+    ],
+    "src_w": 3006,
+    "src_h": 3006
+   },
+   {
+    "key": "c",
+    "title": "File:Agile frog (Rana dalmatina).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Agile_frog_(Rana_dalmatina).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Petar Milošević",
+    "boxes": [
+     [
+      1440,
+      1296,
+      1880,
+      1736
+     ],
+     [
+      1872,
+      832,
+      2500,
+      1460
+     ]
+    ],
+    "src_w": 3792,
+    "src_h": 3152
+   }
+  ]
+ },
+ "chameleon": {
+  "cat": "animals",
+  "ar": "حرباء",
+  "q": "chameleon",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Montagne d'Ambre leaf chameleon (Brookesia tuberculata) male 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Montagne_d%27Ambre_leaf_chameleon_(Brookesia_tuberculata)_male_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      2072,
+      1400,
+      2424,
+      1752
+     ],
+     [
+      1680,
+      1344,
+      2184,
+      1848
+     ]
+    ],
+    "src_w": 3781,
+    "src_h": 2521
+   },
+   {
+    "key": "b",
+    "title": "File:Panther chameleon (Furcifer pardalis) male Nosy Be.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Panther_chameleon_(Furcifer_pardalis)_male_Nosy_Be.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1680,
+      1120,
+      2036,
+      1476
+     ],
+     [
+      2184,
+      840,
+      2696,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Panther chameleon (Furcifer pardalis) male Montagne d’Ambre 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Panther_chameleon_(Furcifer_pardalis)_male_Montagne_d%E2%80%99Ambre_3.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1344,
+      1400,
+      1700,
+      1756
+     ],
+     [
+      1932,
+      1092,
+      2444,
+      1604
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "sheep": {
+  "cat": "animals",
+  "ar": "خروف",
+  "q": "sheep",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Swaledale Sheep, Lake District, England - June 2009.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Swaledale_Sheep,_Lake_District,_England_-_June_2009.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "User:Diliff",
+    "boxes": [
+     [
+      2368,
+      1984,
+      2760,
+      2376
+     ],
+     [
+      2116,
+      368,
+      2676,
+      928
+     ]
+    ],
+    "src_w": 3413,
+    "src_h": 2809
+   },
+   {
+    "key": "b",
+    "title": "File:Stubai - Tiroler Bergschaf -BT- 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Stubai_-_Tiroler_Bergschaf_-BT-_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basotxerri",
+    "boxes": [
+     [
+      864,
+      918,
+      1203,
+      1257
+     ],
+     [
+      405,
+      972,
+      891,
+      1458
+     ]
+    ],
+    "src_w": 2436,
+    "src_h": 2436
+   },
+   {
+    "key": "c",
+    "title": "File:Ascain - Oveja -BT- 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ascain_-_Oveja_-BT-_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basotxerri",
+    "boxes": [
+     [
+      855,
+      1440,
+      1137,
+      1722
+     ],
+     [
+      528,
+      1320,
+      930,
+      1722
+     ]
+    ],
+    "src_w": 3085,
+    "src_h": 2017
+   }
+  ]
+ },
+ "horse": {
+  "cat": "animals",
+  "ar": "حصان",
+  "q": "horse",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Horse December 2014-1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Horse_December_2014-1.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Alvesgaspar",
+    "boxes": [
+     [
+      1200,
+      1140,
+      1576,
+      1516
+     ],
+     [
+      1232,
+      704,
+      1772,
+      1244
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2706
+   },
+   {
+    "key": "b",
+    "title": "File:Horse-drawn sleighs 2012 G1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Horse-drawn_sleighs_2012_G1.jpg",
+    "license": "Public domain",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      2240,
+      1400,
+      2596,
+      1756
+     ],
+     [
+      0,
+      504,
+      512,
+      1016
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Domestic horse at Suryachaur and the mountains in the back1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Domestic_horse_at_Suryachaur_and_the_mountains_in_the_back1.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Shadow Ayush",
+    "boxes": [
+     [
+      1848,
+      2128,
+      2204,
+      2484
+     ],
+     [
+      1176,
+      2016,
+      1688,
+      2528
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "dog": {
+  "cat": "animals",
+  "ar": "كلب",
+  "q": "dog",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Human–canine friendship - girl hugging her dog tightly at golden hour in Laos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Human%E2%80%93canine_friendship_-_girl_hugging_her_dog_tightly_at_golden_hour_in_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1584,
+      5016,
+      2116,
+      5548
+     ],
+     [
+      2232,
+      4836,
+      2996,
+      5600
+     ]
+    ],
+    "src_w": 3831,
+    "src_h": 5746
+   },
+   {
+    "key": "b",
+    "title": "File:Dhole(Asiatic wild dog).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dhole(Asiatic_wild_dog).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Davidvraju",
+    "boxes": [
+     [
+      2016,
+      1848,
+      2372,
+      2204
+     ],
+     [
+      1512,
+      1764,
+      2024,
+      2276
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2561
+   },
+   {
+    "key": "c",
+    "title": "File:DSC09611a Search and Rescue Dog, Austrian Red Cross Perchtoldsdorf, 2024-10.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:DSC09611a_Search_and_Rescue_Dog,_Austrian_Red_Cross_Perchtoldsdorf,_2024-10.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Aciarium",
+    "boxes": [
+     [
+      1440,
+      2880,
+      1887,
+      3327
+     ],
+     [
+      1260,
+      1050,
+      1899,
+      1689
+     ]
+    ],
+    "src_w": 3195,
+    "src_h": 4260
+   }
+  ]
+ },
+ "penguin": {
+  "cat": "animals",
+  "ar": "بطريق",
+  "q": "penguin",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:African penguin, Cape Town ( 1050598).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:African_penguin,_Cape_Town_(_1050598).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Matti Blume",
+    "boxes": [
+     [
+      720,
+      1000,
+      968,
+      1248
+     ],
+     [
+      754,
+      1334,
+      1108,
+      1688
+     ]
+    ],
+    "src_w": 1772,
+    "src_h": 2363
+   },
+   {
+    "key": "b",
+    "title": "File:2019-03-03 Chinstrap penguin on Barrientos Island, Antarctica.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2019-03-03_Chinstrap_penguin_on_Barrientos_Island,_Antarctica.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Gordon Leggett",
+    "boxes": [
+     [
+      1624,
+      2016,
+      1960,
+      2352
+     ],
+     [
+      2160,
+      1920,
+      2644,
+      2404
+     ]
+    ],
+    "src_w": 3625,
+    "src_h": 2420
+   },
+   {
+    "key": "c",
+    "title": "File:Yellow-eyed Penguin crying MC.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Yellow-eyed_Penguin_crying_MC.jpg",
+    "license": "CC BY 2.5",
+    "artist": "Christian Mehlführer, User:Chmehl",
+    "boxes": [
+     [
+      408,
+      952,
+      618,
+      1162
+     ],
+     [
+      400,
+      550,
+      700,
+      850
+     ]
+    ],
+    "src_w": 1500,
+    "src_h": 2250
+   }
+  ]
+ },
+ "kangaroo": {
+  "cat": "animals",
+  "ar": "كنغر",
+  "q": "kangaroo",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Macropus giganteus - Brunkerville.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Macropus_giganteus_-_Brunkerville.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "JJ Harrison (https://www.jjharrison.com.au/)",
+    "boxes": [
+     [
+      2024,
+      1496,
+      2560,
+      2032
+     ],
+     [
+      1488,
+      1364,
+      2252,
+      2128
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3836
+   },
+   {
+    "key": "b",
+    "title": "File:Forester kangaroo (Macropus giganteus tasmaniensis) juvenile hopping Esk Valley.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Forester_kangaroo_(Macropus_giganteus_tasmaniensis)_juvenile_hopping_Esk_Valley.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1456,
+      1288,
+      1812,
+      1644
+     ],
+     [
+      1428,
+      924,
+      1940,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Forester kangaroo (Macropus giganteus tasmaniensis) portrait Esk Valley.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Forester_kangaroo_(Macropus_giganteus_tasmaniensis)_portrait_Esk_Valley.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1380,
+      1518,
+      1809,
+      1947
+     ],
+     [
+      918,
+      1530,
+      1530,
+      2142
+     ]
+    ],
+    "src_w": 3072,
+    "src_h": 3976
+   }
+  ]
+ },
+ "fox": {
+  "cat": "animals",
+  "ar": "ثعلب",
+  "q": "red fox",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Vulpes vulpes Mallnitz 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vulpes_vulpes_Mallnitz_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Uoaei1",
+    "boxes": [
+     [
+      1624,
+      1008,
+      1980,
+      1364
+     ],
+     [
+      1260,
+      924,
+      1772,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Red Fox drinking from a lake in Gennevilliers, France.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_Fox_drinking_from_a_lake_in_Gennevilliers,_France.jpg",
+    "license": "CC BY 4.0",
+    "artist": "Alexis Lours",
+    "boxes": [
+     [
+      1624,
+      952,
+      1980,
+      1308
+     ],
+     [
+      1260,
+      924,
+      1772,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Red fox (Vulpes vulpes crucigera) Skalnate Pleso 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Red_fox_(Vulpes_vulpes_crucigera)_Skalnate_Pleso_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      1288,
+      728,
+      1644,
+      1084
+     ],
+     [
+      1428,
+      1092,
+      1940,
+      1604
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "monkey": {
+  "cat": "animals",
+  "ar": "قرد",
+  "q": "monkey",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Golden monkey (Cercopithecus kandti) eating.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden_monkey_(Cercopithecus_kandti)_eating.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      2296,
+      1176,
+      2652,
+      1532
+     ],
+     [
+      2184,
+      756,
+      2696,
+      1268
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Green monkey (Chlorocebus sabaeus) juvenile head.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Green_monkey_(Chlorocebus_sabaeus)_juvenile_head.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "",
+    "boxes": [
+     [
+      1323,
+      630,
+      1704,
+      1011
+     ],
+     [
+      1170,
+      1440,
+      1716,
+      1986
+     ]
+    ],
+    "src_w": 2960,
+    "src_h": 2737
+   },
+   {
+    "key": "c",
+    "title": "File:Southern plains grey langur (Semnopithecus dussumieri) female head.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Southern_plains_grey_langur_(Semnopithecus_dussumieri)_female_head.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      2028,
+      624,
+      2360,
+      956
+     ],
+     [
+      1596,
+      1520,
+      2072,
+      1996
+     ]
+    ],
+    "src_w": 3582,
+    "src_h": 2388
+   }
+  ]
+ },
+ "scorpion": {
+  "cat": "animals",
+  "ar": "عقرب",
+  "q": "scorpion",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Buthus ibericus.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Buthus_ibericus.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Mario Modesto Mata",
+    "boxes": [
+     [
+      2744,
+      1176,
+      3100,
+      1532
+     ],
+     [
+      2016,
+      420,
+      2528,
+      932
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2562
+   },
+   {
+    "key": "b",
+    "title": "File:Akan MHNT.ETH.2010.25.014-fond blanc.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Akan_MHNT.ETH.2010.25.014-fond_blanc.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Roger Culos",
+    "boxes": [
+     [
+      1680,
+      1512,
+      2036,
+      1868
+     ],
+     [
+      2100,
+      1176,
+      2612,
+      1688
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Beijing Dong'anmen Dajie-20071019-RM-211930.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beijing_Dong%27anmen_Dajie-20071019-RM-211930.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ermell",
+    "boxes": [
+     [
+      1140,
+      1020,
+      1520,
+      1400
+     ],
+     [
+      1584,
+      1144,
+      2128,
+      1688
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 2736
+   }
+  ]
+ },
+ "ant": {
+  "cat": "animals",
+  "ar": "نملة",
+  "q": "ant",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:An Ant in Colombian amber.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:An_Ant_in_Colombian_amber.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Brocken Inaglory",
+    "boxes": [
+     [
+      570,
+      646,
+      804,
+      880
+     ],
+     [
+      1232,
+      616,
+      1568,
+      952
+     ]
+    ],
+    "src_w": 1777,
+    "src_h": 1682
+   },
+   {
+    "key": "b",
+    "title": "File:Camponotus herculeanus queen high res.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Camponotus_herculeanus_queen_high_res.jpg",
+    "license": "CC BY-SA 2.5",
+    "artist": "Richard Bartz, Munich Makro Freak",
+    "boxes": [
+     [
+      792,
+      1716,
+      1062,
+      1986
+     ],
+     [
+      768,
+      768,
+      1154,
+      1154
+     ]
+    ],
+    "src_w": 1933,
+    "src_h": 2900
+   },
+   {
+    "key": "c",
+    "title": "File:Formicidae sp (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Formicidae_sp_(2).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Thomas Bresson",
+    "boxes": [
+     [
+      1624,
+      1120,
+      1980,
+      1476
+     ],
+     [
+      2016,
+      1596,
+      2524,
+      2104
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2550
+   }
+  ]
+ },
+ "seahorse": {
+  "cat": "animals",
+  "ar": "حصان البحر",
+  "q": "seahorse",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Hippocampus hippocampus (on Ascophyllum nodosum).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Hans Hillewaert",
+    "boxes": [
+     [
+      1596,
+      1596,
+      1950,
+      1950
+     ],
+     [
+      1176,
+      1428,
+      1680,
+      1932
+     ]
+    ],
+    "src_w": 2533,
+    "src_h": 3378
+   },
+   {
+    "key": "b",
+    "title": "File:Seahorse Skeleton Macro 8.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Seahorse_Skeleton_Macro_8.JPG",
+    "license": "CC BY-SA 3.0",
+    "artist": "“Jon Zander (Digon3)\"",
+    "boxes": [
+     [
+      684,
+      760,
+      922,
+      998
+     ],
+     [
+      560,
+      504,
+      900,
+      844
+     ]
+    ],
+    "src_w": 1704,
+    "src_h": 2272
+   },
+   {
+    "key": "c",
+    "title": "File:Beijing Dong'anmen Dajie-20071019-RM-212636.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beijing_Dong%27anmen_Dajie-20071019-RM-212636.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ermell",
+    "boxes": [
+     [
+      1440,
+      480,
+      1820,
+      860
+     ],
+     [
+      1056,
+      440,
+      1600,
+      984
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 2736
+   }
+  ]
+ },
+ "pufferfish": {
+  "cat": "animals",
+  "ar": "سمكة منفوخة",
+  "q": "pufferfish",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Pez globo (Arothron diadematus), mar Rojo, Egipto, 2023-04-17, DD 19.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pez_globo_(Arothron_diadematus),_mar_Rojo,_Egipto,_2023-04-17,_DD_19.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Diego Delso",
+    "boxes": [
+     [
+      2912,
+      728,
+      3268,
+      1084
+     ],
+     [
+      2520,
+      756,
+      3032,
+      1268
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Pez globo (Arothron diadematus), mar Rojo, Egipto, 2023-04-17, DD 155.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pez_globo_(Arothron_diadematus),_mar_Rojo,_Egipto,_2023-04-17,_DD_155.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Diego Delso",
+    "boxes": [
+     [
+      1496,
+      2112,
+      2032,
+      2648
+     ],
+     [
+      1280,
+      1536,
+      2048,
+      2304
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3840
+   },
+   {
+    "key": "c",
+    "title": "File:Tetraodóntido (Torquigener flavimaculosus), Pistol Bay, Pafos, Chipre, 2021-12-12, DD 11.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tetraod%C3%B3ntido_(Torquigener_flavimaculosus),_Pistol_Bay,_Pafos,_Chipre,_2021-12-12,_DD_11.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Diego Delso",
+    "boxes": [
+     [
+      1848,
+      952,
+      2204,
+      1308
+     ],
+     [
+      1428,
+      924,
+      1940,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "sponge": {
+  "cat": "home",
+  "ar": "إسفنجة",
+  "q": "kitchen sponge",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Sponge Macro.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sponge_Macro.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Prosthetic Head",
+    "boxes": [
+     [
+      1620,
+      765,
+      1899,
+      1044
+     ],
+     [
+      462,
+      660,
+      861,
+      1059
+     ]
+    ],
+    "src_w": 3000,
+    "src_h": 2000
+   },
+   {
+    "key": "b",
+    "title": "File:Sèvres - Grand atelier - calibrage 105.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:S%C3%A8vres_-_Grand_atelier_-_calibrage_105.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Coyau",
+    "boxes": [
+     [
+      1408,
+      1728,
+      1808,
+      2128
+     ],
+     [
+      960,
+      1536,
+      1536,
+      2112
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "c",
+    "title": "File:Chocolate cake and Victoria sponge.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chocolate_cake_and_Victoria_sponge.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Acabashi",
+    "boxes": [
+     [
+      1664,
+      676,
+      1988,
+      1000
+     ],
+     [
+      1292,
+      532,
+      1756,
+      996
+     ]
+    ],
+    "src_w": 3500,
+    "src_h": 2333
+   }
+  ]
+ },
+ "towel": {
+  "cat": "home",
+  "ar": "منشفة",
+  "q": "towel",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:08907 Martin Bingisser.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:08907_Martin_Bingisser.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "C messier",
+    "boxes": [
+     [
+      1188,
+      1452,
+      1587,
+      1851
+     ],
+     [
+      651,
+      465,
+      1224,
+      1038
+     ]
+    ],
+    "src_w": 2872,
+    "src_h": 4000
+   },
+   {
+    "key": "b",
+    "title": "File:Dülmen, Kirchspiel, ehem. Sondermunitionslager Visbeck -- 2022 -- 4322.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Kirchspiel,_ehem._Sondermunitionslager_Visbeck_--_2022_--_4322.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      2352,
+      1064,
+      2708,
+      1420
+     ],
+     [
+      2268,
+      672,
+      2780,
+      1184
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Korfu (GR), Korfu, Altstadt -- 2018 -- 1179.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Korfu_(GR),_Korfu,_Altstadt_--_2018_--_1179.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      616,
+      952,
+      972,
+      1308
+     ],
+     [
+      420,
+      588,
+      932,
+      1100
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "pencil": {
+  "cat": "home",
+  "ar": "قلم رصاص",
+  "q": "pencil",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Ambigram Escher and tessellation background - photomontage with reversible hands.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ambigram_Escher_and_tessellation_background_-_photomontage_with_reversible_hands.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      2376,
+      1672,
+      2912,
+      2208
+     ],
+     [
+      1280,
+      1536,
+      2048,
+      2304
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3840
+   },
+   {
+    "key": "b",
+    "title": "File:Berberic painter drawing a bookmark, Ouarzazate, Morocco v2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Berberic_painter_drawing_a_bookmark,_Ouarzazate,_Morocco_v2.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Petar Milošević",
+    "boxes": [
+     [
+      880,
+      1408,
+      1416,
+      1944
+     ],
+     [
+      640,
+      2816,
+      1408,
+      3584
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5120
+   },
+   {
+    "key": "c",
+    "title": "File:Colored pencils in holder.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Colored_pencils_in_holder.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "ThoBel-0043",
+    "boxes": [
+     [
+      1296,
+      4104,
+      1744,
+      4552
+     ],
+     [
+      1248,
+      1248,
+      1888,
+      1888
+     ]
+    ],
+    "src_w": 3207,
+    "src_h": 4811
+   }
+  ]
+ },
+ "book": {
+  "cat": "home",
+  "ar": "كتاب",
+  "q": "book pages",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Cute little boy in Ekushe book fair Bangladesh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cute_little_boy_in_Ekushe_book_fair_Bangladesh.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rafsanahmed123",
+    "boxes": [
+     [
+      920,
+      1600,
+      1160,
+      1840
+     ],
+     [
+      616,
+      1400,
+      960,
+      1744
+     ]
+    ],
+    "src_w": 1728,
+    "src_h": 2592
+   },
+   {
+    "key": "b",
+    "title": "File:13-11-02-olb-by-RalfR-03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:13-11-02-olb-by-RalfR-03.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Ralf Roletschek",
+    "boxes": [
+     [
+      1624,
+      728,
+      1980,
+      1084
+     ],
+     [
+      1176,
+      924,
+      1684,
+      1432
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2550
+   },
+   {
+    "key": "c",
+    "title": "File:Paris 75005 Quai de Montebello Bouquinistes 20071014.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Paris_75005_Quai_de_Montebello_Bouquinistes_20071014.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Benh LIEU SONG",
+    "boxes": [
+     [
+      1512,
+      1232,
+      1868,
+      1588
+     ],
+     [
+      2856,
+      1008,
+      3368,
+      1520
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "paperclip": {
+  "cat": "home",
+  "ar": "مشبك ورق",
+  "q": "paper clips",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Büroklammern -- 2021 -- 6481.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:B%C3%BCroklammern_--_2021_--_6481.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1624,
+      784,
+      1980,
+      1140
+     ],
+     [
+      1596,
+      420,
+      2108,
+      932
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Reebok Royal Glide Ripple Clip shoe.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Reebok_Royal_Glide_Ripple_Clip_shoe.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Petar Milošević",
+    "boxes": [
+     [
+      2240,
+      1536,
+      2628,
+      1924
+     ],
+     [
+      2116,
+      1104,
+      2672,
+      1660
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2792
+   },
+   {
+    "key": "c",
+    "title": "File:Woman with hand-rolled cigarette cutting rice.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Woman_with_hand-rolled_cigarette_cutting_rice.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      483,
+      2139,
+      912,
+      2568
+     ],
+     [
+      918,
+      1224,
+      1530,
+      1836
+     ]
+    ],
+    "src_w": 3068,
+    "src_h": 4091
+   }
+  ]
+ },
+ "keyboard": {
+  "cat": "home",
+  "ar": "كيبورد",
+  "q": "computer keyboard",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Backlit keyboard.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Backlit_keyboard.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Colin",
+    "boxes": [
+     [
+      1344,
+      1008,
+      1644,
+      1308
+     ],
+     [
+      2160,
+      576,
+      2592,
+      1008
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2160
+   },
+   {
+    "key": "b",
+    "title": "File:QWERTY keyboard.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:QWERTY_keyboard.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "MichaelMaggs",
+    "boxes": [
+     [
+      2392,
+      104,
+      2716,
+      428
+     ],
+     [
+      2736,
+      0,
+      3200,
+      464
+     ]
+    ],
+    "src_w": 3504,
+    "src_h": 2336
+   },
+   {
+    "key": "c",
+    "title": "File:IBM Model M Spanish Keyboard.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:IBM_Model_M_Spanish_Keyboard.jpg",
+    "license": "CC0",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "boxes": [
+     [
+      1248,
+      912,
+      1552,
+      1216
+     ],
+     [
+      1656,
+      720,
+      2088,
+      1152
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2174
+   }
+  ]
+ },
+ "remote": {
+  "cat": "home",
+  "ar": "ريموت",
+  "q": "remote control",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:2023 Piloty zdalnego sterowania (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Piloty_zdalnego_sterowania_(1).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      1904,
+      560,
+      2244,
+      900
+     ],
+     [
+      1760,
+      960,
+      2248,
+      1448
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2452
+   },
+   {
+    "key": "b",
+    "title": "File:Nordmende Ultrasonic Remote Control Unit Assembly for Color TV Sets.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Nordmende_Ultrasonic_Remote_Control_Unit_Assembly_for_Color_TV_Sets.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Mister rf",
+    "boxes": [
+     [
+      1500,
+      1320,
+      1864,
+      1684
+     ],
+     [
+      2100,
+      840,
+      2620,
+      1360
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2610
+   },
+   {
+    "key": "c",
+    "title": "File:Sony RMT-DSLR1 -- 2023 -- 0010-6.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sony_RMT-DSLR1_--_2023_--_0010-6.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Anil Öztas",
+    "boxes": [
+     [
+      2024,
+      880,
+      2560,
+      1416
+     ],
+     [
+      1280,
+      1792,
+      2048,
+      2560
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3840
+   }
+  ]
+ },
+ "lightbulb": {
+  "cat": "home",
+  "ar": "لمبة",
+  "q": "light bulb",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Ponte Vittorio Emanuele II San Pietro, Rome, Italy.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ponte_Vittorio_Emanuele_II_San_Pietro,_Rome,_Italy.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Jebulon",
+    "boxes": [
+     [
+      896,
+      1344,
+      1236,
+      1684
+     ],
+     [
+      1920,
+      1040,
+      2408,
+      1528
+     ]
+    ],
+    "src_w": 3780,
+    "src_h": 2448
+   },
+   {
+    "key": "b",
+    "title": "File:Metal box for various car bulbs BW 2026-10-08 17-10-56.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Metal_box_for_various_car_bulbs_BW_2026-10-08_17-10-56.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Berthold Werner",
+    "boxes": [
+     [
+      1144,
+      1320,
+      1680,
+      1856
+     ],
+     [
+      1408,
+      768,
+      2176,
+      1536
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 4464
+   },
+   {
+    "key": "c",
+    "title": "File:Lamp with lit incandescent light bulb and black background.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lamp_with_lit_incandescent_light_bulb_and_black_background.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1736,
+      1288,
+      2092,
+      1644
+     ],
+     [
+      1680,
+      924,
+      2192,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "battery": {
+  "cat": "home",
+  "ar": "بطارية",
+  "q": "AA batteries",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Campark Trail T70 Open Batteries Aug21 D72 20523.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Campark_Trail_T70_Open_Batteries_Aug21_D72_20523.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "This Photo was taken by Timothy A. Gonsalves.  Feel free to use my photos, but please mention me as the author.  I would",
+    "boxes": [
+     [
+      2352,
+      1176,
+      2708,
+      1532
+     ],
+     [
+      2100,
+      756,
+      2612,
+      1268
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Lamborghini R6 4115406-PSD.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lamborghini_R6_4115406-PSD.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ermell",
+    "boxes": [
+     [
+      2580,
+      900,
+      2960,
+      1280
+     ],
+     [
+      2024,
+      1584,
+      2568,
+      2128
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 2736
+   },
+   {
+    "key": "c",
+    "title": "File:Yamaha R6 K265 (2017-03-31 ht).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Yamaha_R6_K265_(2017-03-31_ht).jpg",
+    "license": "CC BY-SA 3.0 de",
+    "artist": "Lothar Spurzem (Diskussion) 23:14, 1. Apr. 2017 (CEST)",
+    "boxes": [
+     [
+      1792,
+      1512,
+      2136,
+      1856
+     ],
+     [
+      1760,
+      1120,
+      2256,
+      1616
+     ]
+    ],
+    "src_w": 3723,
+    "src_h": 2482
+   }
+  ]
+ },
+ "coins": {
+  "cat": "home",
+  "ar": "عملات معدنية",
+  "q": "coins",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Coins of the Italian Republic (500 Lire) silver (Caravels).png",
+    "page": "https://commons.wikimedia.org/wiki/File:Coins_of_the_Italian_Republic_(500_Lire)_silver_(Caravels).png",
+    "license": "CC BY-SA 4.0",
+    "artist": "Livioandronico2013",
+    "boxes": [
+     [
+      2640,
+      968,
+      2908,
+      1236
+     ],
+     [
+      2112,
+      896,
+      2496,
+      1280
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 1937
+   },
+   {
+    "key": "b",
+    "title": "File:Weihnachten, Schriftzug \"MERRY XMAS\" -- 2020 -- 3710.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Weihnachten,_Schriftzug_%22MERRY_XMAS%22_--_2020_--_3710.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      2240,
+      1288,
+      2596,
+      1644
+     ],
+     [
+      1428,
+      1260,
+      1940,
+      1772
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Sestertius Hadrianus Roma Victory Cornucopia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sestertius_Hadrianus_Roma_Victory_Cornucopia.jpg",
+    "license": "CC0",
+    "artist": "Jebulon",
+    "boxes": [
+     [
+      1296,
+      768,
+      1600,
+      1072
+     ],
+     [
+      792,
+      576,
+      1228,
+      1012
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2196
+   }
+  ]
+ },
+ "button": {
+  "cat": "home",
+  "ar": "زرّ قميص",
+  "q": "sewing buttons",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:ButtonShell.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:ButtonShell.jpg",
+    "license": "GFDL 1.2",
+    "artist": "Jonathunder",
+    "boxes": [
+     [
+      2091,
+      561,
+      2406,
+      876
+     ],
+     [
+      2100,
+      975,
+      2553,
+      1428
+     ]
+    ],
+    "src_w": 3000,
+    "src_h": 2265
+   },
+   {
+    "key": "b",
+    "title": "File:Knöpfe -- 2018 -- 0501.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kn%C3%B6pfe_--_2018_--_0501.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1176,
+      1400,
+      1532,
+      1756
+     ],
+     [
+      2184,
+      420,
+      2696,
+      932
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Knöpfe -- 2018 -- 0502.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kn%C3%B6pfe_--_2018_--_0502.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      2296,
+      728,
+      2652,
+      1084
+     ],
+     [
+      1176,
+      1596,
+      1688,
+      2108
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "needle": {
+  "cat": "home",
+  "ar": "إبرة",
+  "q": "sewing needle",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Aiguille os 246.1 Global.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aiguille_os_246.1_Global.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Didier Descouens",
+    "boxes": [
+     [
+      3168,
+      912,
+      3476,
+      1220
+     ],
+     [
+      864,
+      216,
+      1304,
+      656
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2204
+   },
+   {
+    "key": "b",
+    "title": "File:Woman sewing a face mask with a Singer machine 09.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Woman_sewing_a_face_mask_with_a_Singer_machine_09.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Tadeáš Bednarz",
+    "boxes": [
+     [
+      2016,
+      1512,
+      2372,
+      1868
+     ],
+     [
+      1848,
+      1092,
+      2360,
+      1604
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Head pins, sewing needles, safety pins, an other sewing utensils.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Head_pins,_sewing_needles,_safety_pins,_an_other_sewing_utensils.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "IM027",
+    "boxes": [
+     [
+      2408,
+      952,
+      2764,
+      1308
+     ],
+     [
+      2268,
+      588,
+      2780,
+      1100
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "safetypin": {
+  "cat": "home",
+  "ar": "دبوس أمان",
+  "q": "safety pin",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:2023 Agrafki.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Agrafki.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      1860,
+      600,
+      2224,
+      964
+     ],
+     [
+      1428,
+      588,
+      1948,
+      1108
+     ]
+    ],
+    "src_w": 3642,
+    "src_h": 2604
+   },
+   {
+    "key": "b",
+    "title": "File:Head pins, sewing needles, safety pins, an other sewing utensils.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Head_pins,_sewing_needles,_safety_pins,_an_other_sewing_utensils.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "IM027",
+    "boxes": [
+     [
+      2408,
+      952,
+      2764,
+      1308
+     ],
+     [
+      2268,
+      588,
+      2780,
+      1100
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Scots Pin Utö, January 2013.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Scots_Pin_Ut%C3%B6,_January_2013.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Arild Vågen",
+    "boxes": [
+     [
+      2024,
+      3784,
+      2560,
+      4320
+     ],
+     [
+      2048,
+      3200,
+      2816,
+      3968
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5752
+   }
+  ]
+ },
+ "screw": {
+  "cat": "home",
+  "ar": "برغي",
+  "q": "screw",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Sechskantschrauben -- 2020 -- 3985-8.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sechskantschrauben_--_2020_--_3985-8.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1512,
+      1120,
+      1868,
+      1476
+     ],
+     [
+      1932,
+      1008,
+      2440,
+      1516
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2557
+   },
+   {
+    "key": "b",
+    "title": "File:18-04-13-Schrauben-Schlüssel RRK3436.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:18-04-13-Schrauben-Schl%C3%BCssel_RRK3436.jpg",
+    "license": "GFDL 1.2",
+    "artist": "Ralf Roletschek",
+    "boxes": [
+     [
+      1560,
+      780,
+      1872,
+      1092
+     ],
+     [
+      2016,
+      720,
+      2464,
+      1168
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2257
+   },
+   {
+    "key": "c",
+    "title": "File:18-03-16-Schrauben-M6x20 RRK3198.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:18-03-16-Schrauben-M6x20_RRK3198.jpg",
+    "license": "GFDL 1.2",
+    "artist": "Ralf Roletschek",
+    "boxes": [
+     [
+      2332,
+      792,
+      2596,
+      1056
+     ],
+     [
+      720,
+      1140,
+      1096,
+      1516
+     ]
+    ],
+    "src_w": 3292,
+    "src_h": 1899
+   }
+  ]
+ },
+ "tire": {
+  "cat": "home",
+  "ar": "كفر سيارة",
+  "q": "car tire tread",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Tire tread .jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tire_tread_.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Jbobby",
+    "boxes": [
+     [
+      1392,
+      1056,
+      1689,
+      1353
+     ],
+     [
+      1518,
+      690,
+      1944,
+      1116
+     ]
+    ],
+    "src_w": 2848,
+    "src_h": 2144
+   },
+   {
+    "key": "b",
+    "title": "File:Tyres 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tyres_2.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "ProjectManhattan",
+    "boxes": [
+     [
+      2624,
+      1088,
+      3024,
+      1488
+     ],
+     [
+      1056,
+      672,
+      1632,
+      1248
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "c",
+    "title": "File:Bridgestone F1 Intermediate Tyres.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bridgestone_F1_Intermediate_Tyres.jpg",
+    "license": "CC BY 2.0",
+    "artist": "Gregory Moine",
+    "boxes": [
+     [
+      616,
+      672,
+      972,
+      1028
+     ],
+     [
+      1512,
+      1428,
+      2020,
+      1936
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2550
+   }
+  ]
+ },
+ "bicycle": {
+  "cat": "home",
+  "ar": "سيكل",
+  "q": "bicycle isolated",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Lime Bike, Westgate Street.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lime_Bike,_Westgate_Street.jpg",
+    "license": "CC BY 2.0",
+    "artist": "Simon",
+    "boxes": [
+     [
+      1728,
+      792,
+      2176,
+      1240
+     ],
+     [
+      1248,
+      728,
+      1888,
+      1368
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3200
+   },
+   {
+    "key": "b",
+    "title": "File:Автостанция Атлантида - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%90%D0%B2%D1%82%D0%BE%D1%81%D1%82%D0%B0%D0%BD%D1%86%D0%B8%D1%8F_%D0%90%D1%82%D0%BB%D0%B0%D0%BD%D1%82%D0%B8%D0%B4%D0%B0_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "artist": "Alkhimov Maxim",
+    "boxes": [
+     [
+      2024,
+      968,
+      2308,
+      1252
+     ],
+     [
+      1904,
+      680,
+      2312,
+      1088
+     ]
+    ],
+    "src_w": 3648,
+    "src_h": 2056
+   },
+   {
+    "key": "c",
+    "title": "File:Katutubong kulay... modern aeta! (Kamoteus pic) - Flickr.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Katutubong_kulay..._modern_aeta!_(Kamoteus_pic)_-_Flickr.jpg",
+    "license": "CC BY 2.0",
+    "artist": "Kamoteus (A New Beginning) from North Carolina, USA",
+    "boxes": [
+     [
+      1508,
+      1508,
+      1828,
+      1828
+     ],
+     [
+      760,
+      1520,
+      1220,
+      1980
+     ]
+    ],
+    "src_w": 3456,
+    "src_h": 2304
+   }
+  ]
+ },
+ "jeans": {
+  "cat": "home",
+  "ar": "جينز",
+  "q": "denim jeans",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Max Giesinger - 2021-09-12 - Mannheim - Sven Mandel - 1D X MK II - 0229 - B70I3683 (re-developed).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Max_Giesinger_-_2021-09-12_-_Mannheim_-_Sven_Mandel_-_1D_X_MK_II_-_0229_-_B70I3683_(re-developed).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Original:  Sven Mandel\nDerivative work:  Radomianin",
+    "boxes": [
+     [
+      966,
+      1104,
+      1395,
+      1533
+     ],
+     [
+      510,
+      1938,
+      1125,
+      2553
+     ]
+    ],
+    "src_w": 3082,
+    "src_h": 4623
+   },
+   {
+    "key": "b",
+    "title": "File:Broken twill denim Wrangler 13MWZ jeans (2026-01-21).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Broken_twill_denim_Wrangler_13MWZ_jeans_(2026-01-21).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Olgierd Rudak",
+    "boxes": [
+     [
+      1984,
+      1408,
+      2384,
+      1808
+     ],
+     [
+      2016,
+      960,
+      2592,
+      1536
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "c",
+    "title": "File:Recycled thread made from old jeans, on display in Hikarie.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Recycled_thread_made_from_old_jeans,_on_display_in_Hikarie.jpg",
+    "license": "CC0",
+    "artist": "Syced",
+    "boxes": [
+     [
+      896,
+      1088,
+      1296,
+      1488
+     ],
+     [
+      768,
+      672,
+      1344,
+      1248
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
+ },
+ "umbrella": {
+  "cat": "home",
+  "ar": "شمسية",
+  "q": "umbrella",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:The Umbrella Workshop.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Umbrella_Workshop.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Sopyaylynn",
+    "boxes": [
+     [
+      1904,
+      1232,
+      2260,
+      1588
+     ],
+     [
+      1512,
+      924,
+      2024,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Beige and brown oil-paper umbrella on the edge of a wooden house in Luang Prabang Laos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beige_and_brown_oil-paper_umbrella_on_the_edge_of_a_wooden_house_in_Luang_Prabang_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1512,
+      952,
+      1868,
+      1308
+     ],
+     [
+      1512,
+      588,
+      2024,
+      1100
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Folding umbrella 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Folding_umbrella_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Kritzolina",
+    "boxes": [
+     [
+      1568,
+      504,
+      1924,
+      860
+     ],
+     [
+      1176,
+      504,
+      1688,
+      1016
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "tennisball": {
+  "cat": "home",
+  "ar": "كورة تنس",
+  "q": "tennis ball",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Ballgirl rolling the ball-RG2015.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ballgirl_rolling_the_ball-RG2015.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "TwoWings",
+    "boxes": [
+     [
+      1680,
+      1288,
+      2036,
+      1644
+     ],
+     [
+      1596,
+      924,
+      2108,
+      1436
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:2022-08-19 European Championships 2022 – Table Tennis by Sandro Halank–007.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2022-08-19_European_Championships_2022_%E2%80%93_Table_Tennis_by_Sandro_Halank%E2%80%93007.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Sandro Halank, Wikimedia Commons",
+    "boxes": [
+     [
+      2064,
+      1056,
+      2361,
+      1353
+     ],
+     [
+      1035,
+      966,
+      1461,
+      1392
+     ]
+    ],
+    "src_w": 3119,
+    "src_h": 2130
+   },
+   {
+    "key": "c",
+    "title": "File:Silicon nitride Si3N4 bearing ball 10 mm G10.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Silicon_nitride_Si3N4_bearing_ball_10_mm_G10.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Lucasbosch",
+    "boxes": [
+     [
+      1960,
+      1008,
+      2316,
+      1364
+     ],
+     [
+      1512,
+      840,
+      2024,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "chess": {
+  "cat": "home",
+  "ar": "شطرنج",
+  "q": "chess pieces",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Chess game Staunton No. 6 perfil view 8.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_8.jpg",
+    "license": "CC0",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "boxes": [
+     [
+      2520,
+      1624,
+      2872,
+      1976
+     ],
+     [
+      1596,
+      1680,
+      2100,
+      2184
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2520
+   },
+   {
+    "key": "b",
+    "title": "File:Atypical chess pieces (3).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Atypical_chess_pieces_(3).jpg",
+    "license": "CC BY 4.0",
+    "artist": "Tournasol7",
+    "boxes": [
+     [
+      2048,
+      1792,
+      2448,
+      2192
+     ],
+     [
+      2576,
+      1288,
+      3148,
+      1860
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2869
+   },
+   {
+    "key": "c",
+    "title": "File:Schachfiguren -- 2022 -- 0038.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Schachfiguren_--_2022_--_0038.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1904,
+      1400,
+      2260,
+      1756
+     ],
+     [
+      1512,
+      1176,
+      2024,
+      1688
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "puzzle": {
+  "cat": "home",
+  "ar": "بزل",
+  "q": "jigsaw puzzle",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Jigsaw puzzle solving 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jigsaw_puzzle_solving_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "kallerna",
+    "boxes": [
+     [
+      1664,
+      1408,
+      2068,
+      1812
+     ],
+     [
+      2112,
+      1344,
+      2688,
+      1920
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2894
+   },
+   {
+    "key": "b",
+    "title": "File:Monkey Puzzle 08638.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Monkey_Puzzle_08638.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "Vengolis",
+    "boxes": [
+     [
+      1575,
+      360,
+      1854,
+      639
+     ],
+     [
+      1254,
+      660,
+      1653,
+      1059
+     ]
+    ],
+    "src_w": 3008,
+    "src_h": 2000
+   },
+   {
+    "key": "c",
+    "title": "File:Monkey Puzzle Rathinda amor by kadavoor.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Monkey_Puzzle_Rathinda_amor_by_kadavoor.JPG",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jeevan Jose, Kerala, India",
+    "boxes": [
+     [
+      1326,
+      544,
+      1540,
+      758
+     ],
+     [
+      600,
+      550,
+      906,
+      856
+     ]
+    ],
+    "src_w": 2048,
+    "src_h": 1536
+   }
+  ]
+ },
+ "matches": {
+  "cat": "home",
+  "ar": "كبريت",
+  "q": "matches",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Closeup of match stick heads.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Closeup_of_match_stick_heads.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Subhrajyoti07",
+    "boxes": [
+     [
+      1792,
+      1288,
+      2148,
+      1644
+     ],
+     [
+      840,
+      1176,
+      1348,
+      1684
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2553
+   },
+   {
+    "key": "b",
+    "title": "File:2015 03 14 024 Schwarzweißfotografie.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2015_03_14_024_Schwarzwei%C3%9Ffotografie.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Friedrich Haag",
+    "boxes": [
+     [
+      1140,
+      1254,
+      1494,
+      1608
+     ],
+     [
+      1260,
+      1680,
+      1767,
+      2187
+     ]
+    ],
+    "src_w": 2538,
+    "src_h": 2834
+   },
+   {
+    "key": "c",
+    "title": "File:Streichholz -- 2021 -- 6007.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Streichholz_--_2021_--_6007.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1152,
+      1792,
+      1552,
+      2192
+     ],
+     [
+      672,
+      1728,
+      1248,
+      2304
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
+ },
+ "fork": {
+  "cat": "home",
+  "ar": "شوكة",
+  "q": "fork",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:A Brazilian family in Rio de Janeiro by Jean-Baptiste Debret 1839.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_Brazilian_family_in_Rio_de_Janeiro_by_Jean-Baptiste_Debret_1839.jpg",
+    "license": "Public domain",
+    "artist": "Jean-Baptiste Debret",
+    "boxes": [
+     [
+      1755,
+      945,
+      2037,
+      1227
+     ],
+     [
+      1386,
+      858,
+      1791,
+      1263
+     ]
+    ],
+    "src_w": 2816,
+    "src_h": 2028
+   },
+   {
+    "key": "b",
+    "title": "File:Fourchette en bois - dessus.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fourchette_en_bois_-_dessus.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Clément Bucco-Lechat",
+    "boxes": [
+     [
+      2800,
+      1120,
+      3152,
+      1472
+     ],
+     [
+      2436,
+      1008,
+      2944,
+      1516
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2543
+   },
+   {
+    "key": "c",
+    "title": "File:Desserts and Wine.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Desserts_and_Wine.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "FranHogan",
+    "boxes": [
+     [
+      2176,
+      1792,
+      2576,
+      2192
+     ],
+     [
+      1748,
+      1656,
+      2320,
+      2228
+     ]
+    ],
+    "src_w": 3226,
+    "src_h": 2878
+   }
+  ]
+ },
+ "grater": {
+  "cat": "home",
+  "ar": "مبشرة",
+  "q": "grater",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Râpe à fromage - envers.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:R%C3%A2pe_%C3%A0_fromage_-_envers.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Clément Bucco-Lechat",
+    "boxes": [
+     [
+      952,
+      1008,
+      1304,
+      1360
+     ],
+     [
+      840,
+      588,
+      1348,
+      1096
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2543
+   },
+   {
+    "key": "b",
+    "title": "File:Râpe à fromage - dessous.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:R%C3%A2pe_%C3%A0_fromage_-_dessous.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Clément Bucco-Lechat",
+    "boxes": [
+     [
+      2688,
+      1064,
+      3040,
+      1416
+     ],
+     [
+      2604,
+      1428,
+      3112,
+      1936
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2543
+   },
+   {
+    "key": "c",
+    "title": "File:McHale C490, Agritechnica 2023, Hanover (P1160115).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:McHale_C490,_Agritechnica_2023,_Hanover_(P1160115).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Matti Blume",
+    "boxes": [
+     [
+      2944,
+      64,
+      3344,
+      464
+     ],
+     [
+      1728,
+      480,
+      2304,
+      1056
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
+ },
+ "icecubes": {
+  "cat": "home",
+  "ar": "مكعبات ثلج",
+  "q": "ice cubes",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:IceCube Neutrino Observatory in 2023 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:IceCube_Neutrino_Observatory_in_2023_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Christopher Michel",
+    "boxes": [
+     [
+      1020,
+      1200,
+      1384,
+      1564
+     ],
+     [
+      2268,
+      1008,
+      2792,
+      1532
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2625
+   },
+   {
+    "key": "b",
+    "title": "File:Water Cube Ice Cube Beijing 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Water_Cube_Ice_Cube_Beijing_2.jpg",
+    "license": "CC BY-SA 3.0 de",
+    "artist": "Arne Müseler",
+    "boxes": [
+     [
+      1848,
+      1288,
+      2204,
+      1644
+     ],
+     [
+      2352,
+      1260,
+      2864,
+      1772
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Betonabfluss auf dem gefrorenen Knollenteich, Hof, 20241231 HOF0102 RAW-Export.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Betonabfluss_auf_dem_gefrorenen_Knollenteich,_Hof,_20241231_HOF0102_RAW-Export.jpg",
+    "license": "CC BY 4.0",
+    "artist": "PantheraLeo1359531",
+    "boxes": [
+     [
+      1560,
+      1020,
+      1920,
+      1380
+     ],
+     [
+      1176,
+      840,
+      1688,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2576
+   }
+  ]
+ },
+ "feather": {
+  "cat": "home",
+  "ar": "ريشة",
+  "q": "feather",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Peacock feather close-up.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Peacock_feather_close-up.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Mister rf",
+    "boxes": [
+     [
+      1140,
+      960,
+      1500,
+      1320
+     ],
+     [
+      1260,
+      588,
+      1776,
+      1104
+     ]
+    ],
+    "src_w": 3375,
+    "src_h": 2594
+   },
+   {
+    "key": "b",
+    "title": "File:Paonroue.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Paonroue.JPG",
+    "license": "CC BY-SA 3.0",
+    "artist": "Jebulon",
+    "boxes": [
+     [
+      884,
+      476,
+      1098,
+      690
+     ],
+     [
+      850,
+      700,
+      1156,
+      1006
+     ]
+    ],
+    "src_w": 2048,
+    "src_h": 1536
+   },
+   {
+    "key": "c",
+    "title": "File:Pluma de un cuervo grande (Corvus corax), Hartelholz, Múnich, Alemania, 2020-06-20, DD 30-37 FS.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pluma_de_un_cuervo_grande_(Corvus_corax),_Hartelholz,_M%C3%BAnich,_Alemania,_2020-06-20,_DD_30-37_FS.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Diego Delso",
+    "boxes": [
+     [
+      2576,
+      1344,
+      2932,
+      1700
+     ],
+     [
+      2184,
+      1428,
+      2696,
+      1940
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2568
+   }
+  ]
+ },
+ "bubblewrap": {
+  "cat": "home",
+  "ar": "غلاف فقاعي",
+  "q": "bubble wrap",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Larry the cat laying with bubble wrap (DSCF6686).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Larry_the_cat_laying_with_bubble_wrap_(DSCF6686).jpg",
+    "license": "CC BY 4.0",
+    "artist": "Trougnouf (Benoit Brummer)",
+    "boxes": [
+     [
+      2304,
+      1728,
+      2752,
+      2176
+     ],
+     [
+      1976,
+      1144,
+      2616,
+      1784
+     ]
+    ],
+    "src_w": 3713,
+    "src_h": 3201
+   },
+   {
+    "key": "b",
+    "title": "File:Square-shaped bubble wrap (126wiki).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Square-shaped_bubble_wrap_(126wiki).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Easysayg",
+    "boxes": [
+     [
+      1768,
+      1020,
+      2196,
+      1448
+     ],
+     [
+      1600,
+      1500,
+      2212,
+      2112
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 3072
+   },
+   {
+    "key": "c",
+    "title": "File:Bubble wrap (8436498020).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bubble_wrap_(8436498020).jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "James Petts from London, England",
+    "boxes": [
+     [
+      384,
+      1344,
+      784,
+      1744
+     ],
+     [
+      1152,
+      1344,
+      1728,
+      1920
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
+ },
+ "pillow": {
+  "cat": "home",
+  "ar": "مخدة",
+  "q": "pillow",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Miranda en la Carraca by Arturo Michelena.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Miranda_en_la_Carraca_by_Arturo_Michelena.jpg",
+    "license": "Public domain",
+    "artist": "Arturo Michelena",
+    "boxes": [
+     [
+      408,
+      1292,
+      824,
+      1708
+     ],
+     [
+      1440,
+      1248,
+      2036,
+      1844
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2985
+   },
+   {
+    "key": "b",
+    "title": "File:Elektriker bei der Arbeit 0809.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Elektriker_bei_der_Arbeit_0809.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ermell",
+    "boxes": [
+     [
+      1144,
+      2024,
+      1680,
+      2560
+     ],
+     [
+      1792,
+      1664,
+      2560,
+      2432
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5120
+   },
+   {
+    "key": "c",
+    "title": "File:Tunku Sabah Cotton-pillow-sale-02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tunku_Sabah_Cotton-pillow-sale-02.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "CEphoto, Uwe Aranas",
+    "boxes": [
+     [
+      1960,
+      1064,
+      2316,
+      1420
+     ],
+     [
+      1596,
+      1092,
+      2108,
+      1604
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "kettle": {
+  "cat": "home",
+  "ar": "غلاية",
+  "q": "electric kettle",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:2023 Czajnik elektryczny N'OVEEN.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Czajnik_elektryczny_N%27OVEEN.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      1173,
+      1173,
+      1602,
+      1602
+     ],
+     [
+      1122,
+      1938,
+      1737,
+      2553
+     ]
+    ],
+    "src_w": 3086,
+    "src_h": 3577
+   },
+   {
+    "key": "b",
+    "title": "File:2023 Czajnik elektryczny Bosch (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Czajnik_elektryczny_Bosch_(2).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      1104,
+      2484,
+      1527,
+      2907
+     ],
+     [
+      594,
+      2475,
+      1200,
+      3081
+     ]
+    ],
+    "src_w": 3042,
+    "src_h": 3866
+   },
+   {
+    "key": "c",
+    "title": "File:2023 Czajnik elektryczny Bosch (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023_Czajnik_elektryczny_Bosch_(1).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jacek Halicki",
+    "boxes": [
+     [
+      1035,
+      2760,
+      1461,
+      3186
+     ],
+     [
+      1683,
+      2079,
+      2292,
+      2688
+     ]
+    ],
+    "src_w": 3058,
+    "src_h": 3697
+   }
+  ]
+ },
+ "moss": {
+  "cat": "nature",
+  "ar": "طحلب",
+  "q": "moss",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Waldbillig (LU), Schiessentümpel -- 2015 -- 6033.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Waldbillig_(LU),_Schiessent%C3%BCmpel_--_2015_--_6033.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1216,
+      1280,
+      1604,
+      1668
+     ],
+     [
+      3036,
+      1380,
+      3588,
+      1932
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2777
+   },
+   {
+    "key": "b",
+    "title": "File:Dead Trunk with Moss in Fallätsche.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dead_Trunk_with_Moss_in_Fall%C3%A4tsche.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Daniel Kraft",
+    "boxes": [
+     [
+      1520,
+      2280,
+      1996,
+      2756
+     ],
+     [
+      1792,
+      1008,
+      2476,
+      1692
+     ]
+    ],
+    "src_w": 3420,
+    "src_h": 4231
+   },
+   {
+    "key": "c",
+    "title": "File:Pachygrapsus marmoratus 2009 G3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pachygrapsus_marmoratus_2009_G3.jpg",
+    "license": "Public domain",
+    "artist": "George Chernilevsky",
+    "boxes": [
+     [
+      1428,
+      663,
+      1734,
+      969
+     ],
+     [
+      1080,
+      720,
+      1518,
+      1158
+     ]
+    ],
+    "src_w": 3150,
+    "src_h": 2200
+   }
+  ]
+ },
+ "palmtree": {
+  "cat": "nature",
+  "ar": "نخلة",
+  "q": "date palm tree",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Date palms backlit at sunset, Margarita Island.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Date_palms_backlit_at_sunset,_Margarita_Island.jpg",
+    "license": "CC0",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "boxes": [
+     [
+      1400,
+      1568,
+      1756,
+      1924
+     ],
+     [
+      1428,
+      1176,
+      1936,
+      1684
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2550
+   },
+   {
+    "key": "b",
+    "title": "File:Three palm trees during the sunset, Ayia Marina Chrysochous, Paphos District, Cyprus 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Three_palm_trees_during_the_sunset,_Ayia_Marina_Chrysochous,_Paphos_District,_Cyprus_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Michal Klajban",
+    "boxes": [
+     [
+      1320,
+      1800,
+      1684,
+      2164
+     ],
+     [
+      1680,
+      1008,
+      2200,
+      1528
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2612
+   },
+   {
+    "key": "c",
+    "title": "File:Kreta (GR), Amnatos, Kloster Arkadi -- 2023 -- 8636.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kreta_(GR),_Amnatos,_Kloster_Arkadi_--_2023_--_8636.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1792,
+      784,
+      2148,
+      1140
+     ],
+     [
+      1428,
+      756,
+      1940,
+      1268
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   }
+  ]
+ },
+ "bamboo": {
+  "cat": "nature",
+  "ar": "خيزران",
+  "q": "bamboo",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Bamboo-Lined Forest Trail in Tadoba Andhari National Park.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bamboo-Lined_Forest_Trail_in_Tadoba_Andhari_National_Park.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rohit Sharma",
+    "boxes": [
+     [
+      1680,
+      896,
+      2036,
+      1252
+     ],
+     [
+      1260,
+      588,
+      1768,
+      1096
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2559
+   },
+   {
+    "key": "b",
+    "title": "File:Bamboo Forest, Arashiyama, Kyoto, Japan.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bamboo_Forest,_Arashiyama,_Kyoto,_Japan.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      2240,
+      1960,
+      2596,
+      2316
+     ],
+     [
+      2100,
+      840,
+      2612,
+      1352
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Pirogue moored to the Mekong bank with bamboo stakes under clearing of a sky reflected in muddy water.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pirogue_moored_to_the_Mekong_bank_with_bamboo_stakes_under_clearing_of_a_sky_reflected_in_muddy_water.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1848,
+      2904,
+      2384,
+      3440
+     ],
+     [
+      1280,
+      2816,
+      2048,
+      3584
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5760
+   }
+  ]
+ },
+ "waterdrops": {
+  "cat": "nature",
+  "ar": "قطرات ماء",
+  "q": "water drops leaf",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Libellulidae Brachythemis contaminata on Nelumbo nucifera leaf with water drops, in a pond.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Libellulidae_Brachythemis_contaminata_on_Nelumbo_nucifera_leaf_with_water_drops,_in_a_pond.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1020,
+      1360,
+      1432,
+      1772
+     ],
+     [
+      1056,
+      1824,
+      1648,
+      2416
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2967
+   },
+   {
+    "key": "b",
+    "title": "File:Juvenile Kaloula in a drop of water on a Sacred lotus leaf.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Juvenile_Kaloula_in_a_drop_of_water_on_a_Sacred_lotus_leaf.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "boxes": [
+     [
+      1456,
+      952,
+      1812,
+      1308
+     ],
+     [
+      1512,
+      588,
+      2024,
+      1100
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "c",
+    "title": "File:Water droplets in a lotus leaf.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Water_droplets_in_a_lotus_leaf.JPG",
+    "license": "CC BY-SA 3.0",
+    "artist": "Aathavan jaffna",
+    "boxes": [
+     [
+      2520,
+      612,
+      2745,
+      837
+     ],
+     [
+      1728,
+      594,
+      2052,
+      918
+     ]
+    ],
+    "src_w": 2880,
+    "src_h": 1620
+   }
+  ]
+ },
+ "lava": {
+  "cat": "nature",
+  "ar": "حمم بركانية",
+  "q": "lava",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:001 Volcano eruption of Litli-Hrútur in Iceland in 2023 Photo by Giles Laurent.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:001_Volcano_eruption_of_Litli-Hr%C3%BAtur_in_Iceland_in_2023_Photo_by_Giles_Laurent.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Giles Laurent",
+    "boxes": [
+     [
+      1710,
+      675,
+      1992,
+      957
+     ],
+     [
+      1320,
+      660,
+      1725,
+      1065
+     ]
+    ],
+    "src_w": 3041,
+    "src_h": 2027
+   },
+   {
+    "key": "b",
+    "title": "File:Blyth's Leaf Warbler in Lava May 2025 by Tisha Mukherjee 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blyth%27s_Leaf_Warbler_in_Lava_May_2025_by_Tisha_Mukherjee_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Tisha Mukherjee",
+    "boxes": [
+     [
+      2220,
+      1140,
+      2596,
+      1516
+     ],
+     [
+      1496,
+      880,
+      2036,
+      1420
+     ]
+    ],
+    "src_w": 3796,
+    "src_h": 2712
+   },
+   {
+    "key": "c",
+    "title": "File:Black-eared Shrike-Babbler in Lava May 2025 by Tisha Mukherjee 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Black-eared_Shrike-Babbler_in_Lava_May_2025_by_Tisha_Mukherjee_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Tisha Mukherjee",
+    "boxes": [
+     [
+      2028,
+      988,
+      2360,
+      1320
+     ],
+     [
+      1368,
+      836,
+      1844,
+      1312
+     ]
+    ],
+    "src_w": 3570,
+    "src_h": 2380
+   }
+  ]
+ },
+ "rainbow": {
+  "cat": "nature",
+  "ar": "قوس قزح",
+  "q": "rainbow",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Ring-billed gull and a rainbow (52910).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ring-billed_gull_and_a_rainbow_(52910).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rhododendrites",
+    "boxes": [
+     [
+      2240,
+      1088,
+      2640,
+      1488
+     ],
+     [
+      2208,
+      672,
+      2784,
+      1248
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "b",
+    "title": "File:Grand Canyon Hopi Point with rainbow 2013.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Grand_Canyon_Hopi_Point_with_rainbow_2013.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Tuxyso",
+    "boxes": [
+     [
+      2688,
+      2184,
+      3040,
+      2536
+     ],
+     [
+      1512,
+      1680,
+      2020,
+      2188
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2543
+   },
+   {
+    "key": "c",
+    "title": "File:Rainbow over Garni Temple, Armenia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Rainbow_over_Garni_Temple,_Armenia.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Petar Milošević",
+    "boxes": [
+     [
+      2200,
+      3080,
+      2736,
+      3616
+     ],
+     [
+      1536,
+      2944,
+      2304,
+      3712
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 5760
+   }
+  ]
+ },
+ "salt_lake": {
+  "cat": "nature",
+  "ar": "بحيرة ملح",
+  "q": "salt flats",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Sunrise at Ethiopia´s salt flats.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sunrise_at_Ethiopia%C2%B4s_salt_flats.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Thomas Fuhrmann",
+    "boxes": [
+     [
+      1904,
+      952,
+      2260,
+      1308
+     ],
+     [
+      1512,
+      1008,
+      2024,
+      1520
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2560
+   },
+   {
+    "key": "b",
+    "title": "File:Wendover (UT, USA), Bonneville Salt Flats -- 2022 -- 2705.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wendover_(UT,_USA),_Bonneville_Salt_Flats_--_2022_--_2705.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      1536,
+      1088,
+      1936,
+      1488
+     ],
+     [
+      2016,
+      1056,
+      2592,
+      1632
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   },
+   {
+    "key": "c",
+    "title": "File:Wendover (UT, USA), Bonneville Salt Flats -- 2022 -- 2702.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wendover_(UT,_USA),_Bonneville_Salt_Flats_--_2022_--_2702.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "boxes": [
+     [
+      2160,
+      1056,
+      2460,
+      1356
+     ],
+     [
+      2592,
+      864,
+      3024,
+      1296
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2160
+   }
+  ]
+ },
+ "strawflower": {
+  "cat": "nature",
+  "ar": "شوك",
+  "q": "thistle flower",
+  "opts": [
+   {
+    "key": "a",
+    "title": "File:Rose chafers (Cetonia aurata) on thistle (Carduus sp.).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Rose_chafers_(Cetonia_aurata)_on_thistle_(Carduus_sp.).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "boxes": [
+     [
+      884,
+      1360,
+      1292,
+      1768
+     ],
+     [
+      1728,
+      1824,
+      2316,
+      2412
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2943
+   },
+   {
+    "key": "b",
+    "title": "File:Texas invasive Musk Thistle 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Texas_invasive_Musk_Thistle_1.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Atsme",
+    "boxes": [
+     [
+      768,
+      1056,
+      1062,
+      1350
+     ],
+     [
+      1120,
+      910,
+      1540,
+      1330
+     ]
+    ],
+    "src_w": 2152,
+    "src_h": 2103
+   },
+   {
+    "key": "c",
+    "title": "File:Drone fly on a thistle flower.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Drone_fly_on_a_thistle_flower.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Rorolinus",
+    "boxes": [
+     [
+      2176,
+      960,
+      2576,
+      1360
+     ],
+     [
+      1632,
+      1248,
+      2208,
+      1824
+     ]
+    ],
+    "src_w": 3840,
+    "src_h": 2880
+   }
+  ]
  }
 }

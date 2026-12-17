@@ -1,0 +1,9 @@
+APIERR pineapple fruit cirrussearch-too-busy-error
+APIERR cucumber cirrussearch-too-busy-error
+APIERR pumpkin cirrussearch-too-busy-error
+APIERR monkey cirrussearch-too-busy-error
+APIERR denim jeans cirrussearch-too-busy-error
+APIERR umbrella cirrussearch-too-busy-error
+APIERR basketball ball isolated cirrussearch-too-busy-error
+APIERR chess pieces cirrussearch-too-busy-error
+APIERR bamboo cirrussearch-too-busy-error
