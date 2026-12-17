@@ -486,6 +486,7 @@
   "games/shared/joinerr.js",
   "games/shared/keepawake.js",
   "games/shared/nogesture.js",
+  "games/shared/relay.js",
   "games/shayeb/art/bg_majlis.webp",
   "games/shayeb/art/shayeb_idle.webp",
   "games/shayeb/art/shayeb_laugh.webp",
