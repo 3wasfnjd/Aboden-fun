@@ -1,0 +1,228 @@
+food	strawberry	فراولة	strawberry fruit
+food	pineapple	أناناس	pineapple fruit
+food	kiwi	كيوي	kiwifruit
+food	orange	برتقال	orange fruit peel
+food	banana	موز	banana fruit
+food	watermelon	بطيخ	watermelon
+food	pomegranate	رمان	pomegranate
+food	corn	ذرة	corn cob maize
+food	broccoli	بروكلي	broccoli vegetable
+food	cauliflower	قرنبيط	cauliflower
+food	bread	خبز	bread loaf
+food	coffee	قهوة (حبوب)	coffee beans roasted
+food	rice	رز	rice grains
+food	pasta	معكرونة	pasta
+food	cheese	جبن	swiss cheese
+food	chocolate	شوكولاتة	chocolate bar
+food	egg	بيض	chicken eggs
+food	onion	بصل	onion
+food	garlic	ثوم	garlic bulb
+food	tomato	طماطم	tomato
+food	cucumber	خيار	cucumber
+food	lemon	ليمون	lemon fruit
+food	grapes	عنب	grapes bunch
+food	dates	تمر	dates fruit Phoenix dactylifera
+food	avocado	أفوكادو	avocado
+food	coconut	جوز الهند	coconut
+food	peach	خوخ	peach fruit
+food	apple	تفاح	red apple
+food	mango	مانجو	mango fruit
+food	carrot	جزر	carrots
+food	potato	بطاطس	potatoes
+food	bellpepper	فلفل رومي	bell pepper
+food	eggplant	باذنجان	eggplant aubergine
+food	mushroom	فطر	button mushrooms
+food	lettuce	خس	lettuce
+food	cabbage	ملفوف	cabbage head vegetable
+food	pumpkin	قرع	pumpkin
+food	popcorn	فشار	popcorn
+food	donut	دونات	doughnut
+food	pizza	بيتزا	pizza
+food	cookie	بسكويت	chocolate chip cookies
+food	croissant	كرواسون	croissant
+food	sugar	سكر	sugar cubes
+food	cinnamon	قرفة	cinnamon sticks
+food	peanuts	فول سوداني	peanuts
+food	almonds	لوز	almonds
+food	walnut	جوز	walnuts
+food	pistachio	فستق	pistachios
+food	olives	زيتون	olives
+food	sunflowerseeds	حب دوار الشمس	sunflower seeds
+food	fig	تين	fig fruit
+food	cherry	كرز	cherries
+food	blueberry	توت أزرق	blueberries
+food	raspberry	توت العليق	raspberries
+food	pear	كمثرى	pear fruit
+food	dragonfruit	فاكهة التنين	pitaya dragon fruit
+food	lychee	ليتشي	lychee
+food	okra	بامية	okra
+food	ginger	زنجبيل	ginger root
+food	honey	عسل	honeycomb
+food	icecream	آيس كريم	ice cream cone
+food	cake	كيك	cake slice
+food	pretzel	بريتزل	pretzel
+food	lentils	عدس	lentils
+food	chili	فلفل حار	red chili peppers
+food	spinach	سبانخ	spinach leaves
+food	waffle	وافل	waffle
+food	candy	حلاوة مصاص	lollipop
+food	salt	ملح	salt crystals
+food	cardamom	هيل	cardamom
+animals	zebra	حمار وحشي	zebra
+animals	giraffe	زرافة	giraffe
+animals	tiger	نمر	tiger
+animals	leopard	فهد	leopard
+animals	peacock	طاووس	peacock
+animals	owl	بومة	owl
+animals	parrot	ببغاء	parrot macaw
+animals	flamingo	فلامنغو	flamingo
+animals	crocodile	تمساح	crocodile
+animals	snake	ثعبان	snake
+animals	turtle	سلحفاة	tortoise
+animals	goldfish	سمكة ذهبية	goldfish
+animals	butterfly	فراشة	butterfly
+animals	bee	نحلة	honey bee
+animals	ladybug	دعسوقة	ladybird
+animals	spider	عنكبوت	spider
+animals	snail	حلزون	snail
+animals	starfish	نجم البحر	starfish
+animals	jellyfish	قنديل البحر	jellyfish
+animals	octopus	أخطبوط	octopus
+animals	frog	ضفدع	frog
+animals	chameleon	حرباء	chameleon
+animals	hedgehog	قنفذ	hedgehog
+animals	sheep	خروف	sheep
+animals	camel	جمل	dromedary camel
+animals	horse	حصان	horse
+animals	cow	بقرة	cow
+animals	elephant	فيل	elephant
+animals	rhino	وحيد القرن	rhinoceros
+animals	lion	أسد	lion
+animals	cat	قطة	cat
+animals	dog	كلب	dog
+animals	rabbit	أرنب	rabbit
+animals	chicken	دجاجة	chicken hen
+animals	duck	بطة	duck
+animals	penguin	بطريق	penguin
+animals	panda	باندا	giant panda
+animals	koala	كوالا	koala
+animals	kangaroo	كنغر	kangaroo
+animals	fox	ثعلب	red fox
+animals	deer	غزال	deer
+animals	squirrel	سنجاب	squirrel
+animals	goat	ماعز	goat
+animals	monkey	قرد	monkey
+animals	shark	قرش	shark
+animals	crab	سلطعون	crab
+animals	shrimp	روبيان	shrimp
+animals	scorpion	عقرب	scorpion
+animals	ant	نملة	ant
+animals	dragonfly	يعسوب	dragonfly
+animals	caterpillar	يرقة	caterpillar
+animals	seahorse	حصان البحر	seahorse
+animals	eagle	نسر	eagle
+animals	falcon	صقر	falcon
+animals	pufferfish	سمكة منفوخة	pufferfish
+animals	alpaca	ألبكة	alpaca
+home	toothbrush	فرشة أسنان	toothbrush
+home	sponge	إسفنجة	kitchen sponge
+home	towel	منشفة	towel
+home	broom	مكنسة	broom
+home	scissors	مقص	scissors
+home	key	مفتاح	key
+home	padlock	قفل	padlock
+home	comb	مشط	comb
+home	pencil	قلم رصاص	pencil
+home	eraser	ممحاة	eraser
+home	crayons	ألوان شمع	crayons
+home	book	كتاب	book pages
+home	paperclip	مشبك ورق	paper clips
+home	stapler	دبّاسة	stapler
+home	ruler	مسطرة	ruler
+home	keyboard	كيبورد	computer keyboard
+home	headphones	سماعة رأس	headphones
+home	remote	ريموت	remote control
+home	lightbulb	لمبة	light bulb
+home	battery	بطارية	AA batteries
+home	coins	عملات معدنية	coins
+home	zipper	سحّاب	zipper
+home	button	زرّ قميص	sewing buttons
+home	yarn	خيط صوف	yarn ball wool
+home	needle	إبرة	sewing needle
+home	safetypin	دبوس أمان	safety pin
+home	rope	حبل	rope
+home	chain	سلسلة	metal chain
+home	screw	برغي	screw
+home	hammer	مطرقة	hammer
+home	wrench	مفتاح ربط	wrench
+home	brick	طوب	bricks
+home	tire	كفر سيارة	car tire tread
+home	bicycle	سيكل	bicycle isolated
+home	watch	ساعة يد	wristwatch
+home	glasses	نظارة	eyeglasses
+home	sneakers	جزمة رياضية	sneakers
+home	jeans	جينز	denim jeans
+home	umbrella	شمسية	umbrella
+home	balloon	بالونة	toy balloons party
+home	football	كورة	soccer ball
+home	basketball	كورة سلة	basketball ball isolated
+home	tennisball	كورة تنس	tennis ball
+home	golfball	كورة قولف	golf ball
+home	guitar	قيتار	guitar
+home	piano	بيانو	piano keys
+home	dice	زهر	dice
+home	chess	شطرنج	chess pieces
+home	lego	ليقو	lego bricks
+home	puzzle	بزل	jigsaw puzzle
+home	matches	كبريت	matches
+home	candle	شمعة	candle
+home	teapot	براد شاي	teapot
+home	cup	كوب	coffee cup
+home	fork	شوكة	fork
+home	spoon	ملعقة	spoon
+home	grater	مبشرة	grater
+home	whisk	خفّاقة	whisk
+home	toiletpaper	مناديل حمام	toilet paper roll
+home	icecubes	مكعبات ثلج	ice cubes
+home	feather	ريشة	feather
+home	sock	شراب	socks
+home	velcro	لاصق فيلكرو	velcro
+home	sandpaper	ورق صنفرة	sandpaper
+home	bubblewrap	غلاف فقاعي	bubble wrap
+home	eggcarton	كرتون بيض	egg carton
+home	carpet	زولية	persian carpet
+home	pillow	مخدة	pillow
+home	mirror	مراية	mirror
+home	cd	سي دي	compact disc
+home	sunglasses	نظارة شمسية	sunglasses
+home	pen	قلم حبر	ballpoint pen
+home	clock	ساعة حائط	wall clock
+home	fan	مروحة	electric fan
+home	kettle	غلاية	electric kettle
+home	cactus	صبار	cactus plant spines
+nature	pinecone	كوز صنوبر	pine cone
+nature	leaf	ورقة شجر	green leaf
+nature	sunflower	دوار الشمس	sunflower
+nature	rose	وردة	rose flower
+nature	bark	لحاء شجرة	tree bark
+nature	moss	طحلب	moss
+nature	seashell	صدفة	seashell
+nature	coral	مرجان	coral reef
+nature	sand	رمل	sand dunes
+nature	snow	ثلج	snow
+nature	palmtree	نخلة	date palm tree
+nature	dandelion	هندباء	dandelion seed head
+nature	lavender	لافندر	lavender flowers
+nature	tulip	توليب	tulip
+nature	bamboo	خيزران	bamboo
+nature	mushroomwild	فطر بري	fly agaric mushroom
+nature	waterdrops	قطرات ماء	water drops leaf
+nature	lava	حمم بركانية	lava
+nature	cloud	غيوم	cumulus clouds
+nature	rainbow	قوس قزح	rainbow
+nature	crystal	كريستال	quartz crystal
+nature	salt_lake	بحيرة ملح	salt flats
+nature	cotton	قطن	cotton plant boll
+nature	wheat	قمح	wheat ears
+nature	strawflower	شوك	thistle flower
+nature	hay	تبن	hay bale
