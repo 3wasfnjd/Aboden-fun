@@ -117,7 +117,7 @@ function peerClient(code, pid, name) {
     let first = true;
     const connect = () => {
       conn = peer.connect(PREFIX + code, { reliable: true });
-      const t = setTimeout(() => { if (first) { const er = new Error('timeout'); er.type = 'timeout'; reject(er); } }, 15000);
+      const t = setTimeout(() => { if (first) { const er = new Error('timeout'); er.type = 'timeout'; closed = true; try { peer.destroy(); } catch (x) { /* */ } reject(er); } }, 15000);
       conn.on('open', () => {
         clearTimeout(t);
         conn.send({ t: 'hello', pid, name: name });

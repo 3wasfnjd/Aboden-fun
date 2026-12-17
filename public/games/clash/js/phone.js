@@ -1,9 +1,9 @@
-import * as net from './net.js?v=7';
-import { COLORS, WEAPONS, CFG } from './game.js?v=7';
+import * as net from './net.js?v=8';
+import { COLORS, WEAPONS, CFG } from './game.js?v=8';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=7';
+import { unlock, sfx } from './audio.js?v=8';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -94,7 +94,14 @@ async function join() {
   if (!pid) { pid = 'c' + Math.random().toString(36).slice(2, 10); if (!net.isLocal()) store.set('clash-pid', pid); }
   window.__pid = pid;
   $('btnJoin').disabled = true; $('btnJoin').textContent = 'جاري الدخول…';
-  try { client = await net.joinHost(code, pid, name); }
+  try {
+    try { client = await net.joinHost(code, pid, name); }
+    catch (e1) {
+      if (!e1 || e1.type !== 'timeout') throw e1;
+      $('btnJoin').textContent = 'نحاول مرة ثانية…';
+      client = await net.joinHost(code, pid, name);
+    }
+  }
   catch (e) {
     $('btnJoin').disabled = false; $('btnJoin').textContent = 'ادخل الحلبة';
     $('joinErr').textContent = joinError(e, code); if (e && e.type === 'peer-unavailable') { $('inCode').value = ''; $('inCode').focus(); } return;
