@@ -73,6 +73,7 @@ export const sfx = {
   wall(s) { if (!ok()) return; osc('sine', 90, 50, 0.2, Math.min(0.5, s / 14)); noise(0.08, 0.15, 'bandpass', 600, 300); },
   hit() { if (!ok()) return; noise(0.35, 0.55, 'lowpass', 4000, 200); osc('square', 300, 60, 0.3, 0.25); osc('triangle', 1200, 400, 0.15, 0.15, 0.02); },
   ko() { if (!ok()) return; noise(1.1, 0.8, 'lowpass', 3000, 60); osc('sine', 120, 30, 0.9, 0.7); osc('sawtooth', 400, 80, 0.6, 0.12, 0.05); },
+  skid() { if (!ok()) return; noise(0.5, 0.22, 'bandpass', 2600, 1800, 0, 6); noise(0.4, 0.12, 'bandpass', 3400, 2400, 0.05, 8); },
   boost() { if (!ok()) return; noise(0.45, 0.4, 'bandpass', 500, 3000, 0, 2); osc('sawtooth', 120, 260, 0.35, 0.12); },
   pick() { if (!ok()) return; [880, 1175, 1568, 2093].forEach((f, i) => osc('triangle', f, f, 0.14, 0.2, i * 0.05)); },
   box() { if (!ok()) return; osc('sine', 1500, 2200, 0.12, 0.08); },

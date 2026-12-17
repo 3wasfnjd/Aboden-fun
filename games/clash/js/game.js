@@ -23,27 +23,28 @@ export const WEAPONS = {
 const WKEYS = Object.keys(WEAPONS);
 
 export const CFG = {
-  R0: 10.2, RMIN: 5.8, CORNER: 2.2, SHRINK_AT: 70, SHRINK_RATE: 0.12, ROUND_MAX: 130,
-  CAR_R: 0.92, MAX_V: 7.6, ACC: 16, TURN: 6.2, DRAG: 1.5, GRIP: 3.5,
+  R0: 10.6, RMIN: 6, ASP: 1.78, CORNER: 2.4, SHRINK_AT: 55, SHRINK_RATE: 0.12, ROUND_MAX: 130,
+  CAR_R: 0.92, MAX_V: 7.6, ACC: 16, TURN: 6.2, DRAG: 1.5, GRIP: 4.6,
   BOOST_V: 8.5, BOOST_T: 0.4, BOOST_CD: 2.6,
   RAM_MIN: 6.4, INVULN: 1.1, HEARTS: 6,
-  BOXES: 3, BOX_EVERY: 3.5, BOX_R: 0.6,
+  BOXES: 4, BOX_EVERY: 3.5, BOX_R: 0.6,
   ROUNDS: 5, WIN_TO: 3, INTRO: 3.6, ROUND_END: 4.5,
 };
 
 const TAU = Math.PI * 2;
 const ang = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; };
 const len = (x, y) => Math.hypot(x, y);
-// الحلبة مربعة بزوايا مدوّرة: R = نصف الضلع
+// الحلبة مستطيل بعرض التلفزيون بزوايا مدوّرة: R = نصف الارتفاع، ونصف العرض = R × ASP
 export function wallInfo(x, y, R, r) {
-  const rc = Math.min(CFG.CORNER, R * 0.4), inner = R - rc;
+  const HX = R * CFG.ASP, HY = R;
+  const rc = Math.min(CFG.CORNER, R * 0.4);
   const ax = Math.abs(x), ay = Math.abs(y), sx = Math.sign(x) || 1, sy = Math.sign(y) || 1;
-  const qx = ax - inner, qy = ay - inner;
+  const qx = ax - (HX - rc), qy = ay - (HY - rc);
   if (qx > 0 && qy > 0) {
     const d = Math.hypot(qx, qy), pen = d - (rc - r);
     return pen > 0 ? { nx: sx * qx / d, ny: sy * qy / d, pen } : null;
   }
-  const px = ax - (R - r), py = ay - (R - r);
+  const px = ax - (HX - r), py = ay - (HY - r);
   if (px <= 0 && py <= 0) return null;
   return px > py ? { nx: sx, ny: 0, pen: px } : { nx: 0, ny: sy, pen: py };
 }
@@ -136,9 +137,9 @@ export class Clash {
     const n = ps.length;
     const off = this.rng() * TAU;
     this.cars = ps.map((p, i) => {
-      const a = off + i / n * TAU, r = n > 4 ? 7 : 6.4;
+      const a = off + i / n * TAU, r = n > 4 ? 6.8 : 6.2;
       return {
-        pid: p.id, x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, h: a + Math.PI,
+        pid: p.id, x: Math.cos(a) * r * 1.9, y: Math.sin(a) * r, vx: 0, vy: 0, h: a + Math.PI,
         ix: 0, iy: 0, hearts: CFG.HEARTS, alive: true, inv: 0, boostT: 0, boostCd: 0,
         weapon: null, ammo: 0, bubble: 0, hitT: 0, lastBy: null, deadT: 0, place: 0, fireCd: 0,
         bot: p.bot ? { t: 0, tx: 0, ty: 0, wantFire: 0 } : null,
@@ -228,22 +229,37 @@ export class Clash {
         c.h += dt * 3;
         if (c.bubble <= 0) { c.bubble = 0; this.emit({ k: 'pop', pid: c.pid, x: c.x, y: c.y }); }
       } else if (!frozenInput) {
-        const m = Math.min(1, len(c.ix, c.iy));
-        if (m > 0.12) {
-          const want = Math.atan2(c.iy, c.ix);
-          const d = ang(want - c.h);
-          const turn = CFG.TURN * dt * (0.55 + 0.45 * m);
-          c.h += Math.abs(d) < turn ? d : Math.sign(d) * turn;
+        // تنعيم الإدخال (الجوال يرسل ٢٠–٣٠ مرة بالثانية)
+        const kIn = 1 - Math.exp(-14 * dt);
+        c.sx = (c.sx || 0) + (c.ix - (c.sx || 0)) * kIn; c.sy = (c.sy || 0) + (c.iy - (c.sy || 0)) * kIn;
+        const raw = Math.min(1, len(c.sx, c.sy));
+        const m = raw < 0.1 ? 0 : Math.pow((raw - 0.1) / 0.9, 1.25);
+        let target = 0, d = 0;
+        if (m > 0) {
+          d = ang(Math.atan2(c.sy, c.sx) - c.h);
+          target = Math.max(-CFG.TURN, Math.min(CFG.TURN, d * 7)) * (0.6 + 0.4 * m);
+        }
+        // دوران ناعم بسرعة زاوية بدل القفز
+        c.w = (c.w || 0) + (target - (c.w || 0)) * (1 - Math.exp(-11 * dt));
+        c.h += c.w * dt;
+        if (m > 0) {
           const fwd = Math.max(0, Math.cos(d)) * 0.8 + 0.2;
           c.vx += Math.cos(c.h) * CFG.ACC * m * fwd * dt;
           c.vy += Math.sin(c.h) * CFG.ACC * m * fwd * dt;
         }
+        c.turnAmt = Math.min(1, Math.abs(c.w) / CFG.TURN);
       }
-      // احتكاك جانبي + سحب
+      // احتكاك جانبي: الالتفاف القوي بسرعة = دريفت (تنزلق السيارة)
       const hx = Math.cos(c.h), hy = Math.sin(c.h);
       const f = c.vx * hx + c.vy * hy, s = -c.vx * hy + c.vy * hx;
-      const s2 = s * Math.exp(-CFG.GRIP * dt);
+      const spd = len(c.vx, c.vy);
+      const drift = Math.min(1, Math.max(0, ((c.turnAmt || 0) - 0.45) / 0.45)) * Math.min(1, Math.max(0, (spd - 3.5) / 3));
+      const grip = CFG.GRIP * (1 - 0.78 * drift) + (c.boostT > 0 ? 0 : 0);
+      const s2 = s * Math.exp(-grip * dt);
       c.vx = hx * f - hy * s2; c.vy = hy * f + hx * s2;
+      c.slide = Math.abs(s2);
+      c.driftT = Math.max(0, (c.driftT || 0) - dt);
+      if (c.slide > 2.6 && c.driftT <= 0) { c.driftT = 0.7; this.emit({ k: 'drift', pid: c.pid, x: c.x, y: c.y }); }
       const drag = Math.exp(-CFG.DRAG * dt);
       c.vx *= drag; c.vy *= drag;
       const sp = len(c.vx, c.vy), cap = c.boostT > 0 ? CFG.MAX_V + CFG.BOOST_V : CFG.MAX_V * 1.15;
@@ -323,7 +339,7 @@ export class Clash {
     if (this.boxT <= 0 && this.boxes.length < CFG.BOXES) {
       this.boxT = CFG.BOX_EVERY;
       for (let k = 0; k < 20; k++) {
-        const x = (this.rng() * 2 - 1) * (this.R - 2), y = (this.rng() * 2 - 1) * (this.R - 2);
+        const x = (this.rng() * 2 - 1) * (this.R * CFG.ASP - 2), y = (this.rng() * 2 - 1) * (this.R - 2);
         if (!inside(x, y, this.R, 1.5)) continue;
         if (cs.every(c => len(c.x - x, c.y - y) > 2.2) && this.boxes.every(b => len(b.x - x, b.y - y) > 2.5)) {
           this.boxes.push({ x, y, t: 0, id: Math.floor(this.rng() * 1e9) }); this.emit({ k: 'box', x, y }); break;

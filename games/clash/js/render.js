@@ -1,5 +1,5 @@
 // رسم الحلبة على التلفزيون (1920×1080)
-import { CFG, COLORS, WEAPONS } from './game.js?v=3';
+import { CFG, COLORS, WEAPONS } from './game.js?v=5';
 
 export const W = 1920, H = 1080, CX = 960, CY = 540, S = 48;
 const sx = x => CX + x * S, sy = y => CY + y * S;
@@ -14,51 +14,82 @@ function img(name) {
 export function preload() { img('park'); img('box'); COLORS.forEach(c => img('car_' + c.id)); }
 const okImg = i => i.complete && i.naturalWidth > 0;
 // مربع بزوايا مدوّرة حول المركز
-function rbox(g, cx, cy, h, rc, ccw = false) {
-  const L = cx - h, T = cy - h, Rr = cx + h, B = cy + h;
+function rbox(g, cx, cy, hx, hy, rc, ccw = false) {
+  const L = cx - hx, T = cy - hy, Rr = cx + hx, B = cy + hy;
   if (!ccw) { g.moveTo(L + rc, T); g.arcTo(Rr, T, Rr, B, rc); g.arcTo(Rr, B, L, B, rc); g.arcTo(L, B, L, T, rc); g.arcTo(L, T, Rr, T, rc); }
   else { g.moveTo(L + rc, T); g.arcTo(L, T, L, B, rc); g.arcTo(L, B, Rr, B, rc); g.arcTo(Rr, B, Rr, T, rc); g.arcTo(Rr, T, L, T, rc); }
   g.closePath();
 }
+// إطار الحلبة: Rpx نصف الارتفاع بالبكسل، d إزاحة ثابتة للخارج
+const arena = (g, cx, cy, Rpx, d, rc, ccw) => rbox(g, cx, cy, Rpx * CFG.ASP + d, Rpx + d, rc, ccw);
 const rcOf = R => Math.min(CFG.CORNER, R * 0.4) * S;
 
 // ---------- الأرضية الثابتة (تنرسم مرة) ----------
 let floor = null;
 function buildFloor() {
-  const R = CFG.R0 * S, pad = 40;
-  const c = document.createElement('canvas'); c.width = c.height = (R + pad) * 2;
-  const g = c.getContext('2d'); const o = R + pad;
-  g.translate(o, o);
-  const rg = g.createRadialGradient(0, -R * 0.3, R * 0.1, 0, 0, R * 1.3);
+  const R = CFG.R0 * S, RX = R * CFG.ASP, pad = 40;
+  const c = document.createElement('canvas'); c.width = (RX + pad) * 2; c.height = (R + pad) * 2;
+  const g = c.getContext('2d');
+  g.translate(RX + pad, R + pad);
+  const rg = g.createRadialGradient(0, -R * 0.3, R * 0.1, 0, 0, RX * 1.1);
   rg.addColorStop(0, '#26306b'); rg.addColorStop(0.7, '#151a45'); rg.addColorStop(1, '#0c0f2e');
   const rc = rcOf(CFG.R0);
-  g.fillStyle = rg; g.beginPath(); rbox(g, 0, 0, R, rc); g.fill();
-  g.save(); g.beginPath(); rbox(g, 0, 0, R, rc); g.clip();
+  g.fillStyle = rg; g.beginPath(); arena(g, 0, 0, R, 0, rc); g.fill();
+  g.save(); g.beginPath(); arena(g, 0, 0, R, 0, rc); g.clip();
   // سداسيات
   g.strokeStyle = 'rgba(120,140,255,.08)'; g.lineWidth = 2;
   const hs = 34, hw = hs * Math.sqrt(3);
-  for (let row = -14; row <= 14; row++) for (let col = -12; col <= 12; col++) {
+  for (let row = -14; row <= 14; row++) for (let col = -20; col <= 20; col++) {
     const x = col * hw + (row % 2 ? hw / 2 : 0), y = row * hs * 1.5;
     g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(x + Math.cos(a) * hs, y + Math.sin(a) * hs); } g.closePath(); g.stroke();
   }
   // خطوط نيون من المركز
   const neon = ['#ff3fd0', '#38e8ff'];
   for (let k = 0; k < 8; k++) {
-    const a = k / 8 * TAU, far = k % 2 ? R * 1.12 : R * 0.84;
+    const a = k / 8 * TAU, far = (k % 2 ? R * 1.12 : R * 0.84) * (1 + 0.75 * Math.abs(Math.cos(a)));
     g.strokeStyle = neon[k % 2]; g.lineWidth = 5; g.shadowColor = neon[k % 2]; g.shadowBlur = 18; g.globalAlpha = 0.5;
     g.beginPath(); g.moveTo(Math.cos(a) * R * 0.32, Math.sin(a) * R * 0.32); g.lineTo(Math.cos(a) * far, Math.sin(a) * far); g.stroke();
   }
   g.globalAlpha = 0.35; g.strokeStyle = '#38e8ff'; g.lineWidth = 3; g.shadowColor = '#38e8ff';
-  g.beginPath(); rbox(g, 0, 0, R * 0.62, R * 0.12); g.stroke();
+  g.beginPath(); arena(g, 0, 0, R * 0.62, 0, R * 0.12); g.stroke();
+  g.globalAlpha = 0.3; g.strokeStyle = '#ff3fd0'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -R); g.lineTo(0, R); g.stroke();
   g.globalAlpha = 0.5; g.strokeStyle = '#7b6bff'; g.lineWidth = 4; g.shadowColor = '#7b6bff';
   g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.stroke();
   g.globalAlpha = 1; g.shadowBlur = 0;
   // انعكاس أضواء
   const sh = g.createLinearGradient(-R, -R, R, R);
   sh.addColorStop(0, 'rgba(255,255,255,.07)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.03)');
-  g.fillStyle = sh; g.fillRect(-R, -R, R * 2, R * 2);
+  g.globalAlpha = 1; g.fillStyle = sh; g.fillRect(-RX, -R, RX * 2, R * 2);
   g.restore();
   floor = c;
+}
+
+// ---------- آثار الكفرات (تبقى على الأرض وتبهت) ----------
+let skid = null, skidCtx = null, skidRound = -1, skidFade = 0;
+const lastWheel = new Map();
+function skidLayer(game) {
+  if (!skid) { skid = document.createElement('canvas'); skid.width = W / 2; skid.height = H / 2; skidCtx = skid.getContext('2d'); skidCtx.scale(0.5, 0.5); }
+  if (game.round !== skidRound) { skidRound = game.round; skidCtx.clearRect(0, 0, W, H); lastWheel.clear(); }
+  return skidCtx;
+}
+function markSkids(game, dt) {
+  const g = skidLayer(game);
+  skidFade += dt;
+  if (skidFade > 0.25) { skidFade = 0; g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  for (const c of game.cars) {
+    const k = c.pid;
+    if (!c.alive || (c.slide || 0) < 1.6) { lastWheel.delete(k); continue; }
+    const hx = Math.cos(c.h), hy = Math.sin(c.h), px = -hy, py = hx;
+    const a = Math.min(0.55, ((c.slide || 0) - 1.6) / 4 + 0.2);
+    const pts = [-1, 1].map(sd => [sx(c.x - hx * 0.55 + px * 0.42 * sd), sy(c.y - hy * 0.55 + py * 0.42 * sd)]);
+    const prev = lastWheel.get(k);
+    if (prev) {
+      g.strokeStyle = `rgba(8,8,20,${a})`; g.lineWidth = 10; g.lineCap = 'round';
+      for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(prev[i][0], prev[i][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke(); }
+    }
+    lastWheel.set(k, pts);
+    if (Math.random() < 0.5) { const p = pts[Math.random() < 0.5 ? 0 : 1]; smoke(p[0], p[1], 1, 'rgba(210,215,235,', 14, 0.7); }
+  }
 }
 
 // ---------- جسيمات ومؤثرات ----------
@@ -117,19 +148,21 @@ export function draw(ctx, game, dt, now) {
   // ظل حول الحلبة
   const R0 = CFG.R0 * S, R = game.R * S;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 90; ctx.fillStyle = 'rgba(5,5,20,.6)';
-  ctx.beginPath(); rbox(ctx, CX, CY, R0 + 40, rcOf(CFG.R0) + 40); ctx.fill(); ctx.restore();
+  ctx.beginPath(); arena(ctx, CX, CY, R0, 20, rcOf(CFG.R0) + 20); ctx.fill(); ctx.restore();
   ctx.drawImage(floor, CX - floor.width / 2, CY - floor.height / 2);
   // منطقة الخطر لما تضيق الحلبة
   if (R < R0 - 1) {
     ctx.save();
-    ctx.beginPath(); rbox(ctx, CX, CY, R0, rcOf(CFG.R0)); rbox(ctx, CX, CY, R, rcOf(game.R), true);
+    ctx.beginPath(); arena(ctx, CX, CY, R0, 0, rcOf(CFG.R0)); arena(ctx, CX, CY, R, 0, rcOf(game.R), true);
     ctx.fillStyle = `rgba(255,40,70,${0.28 + 0.1 * Math.sin(t * 6)})`; ctx.fill();
     ctx.clip('evenodd');
     ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 18;
-    for (let k = -60; k < 60; k++) { ctx.beginPath(); ctx.moveTo(CX + k * 40 + (t * 40 % 40) - 1200, CY - 600); ctx.lineTo(CX + k * 40 + (t * 40 % 40), CY + 600); ctx.stroke(); }
+    for (let k = -70; k < 70; k++) { ctx.beginPath(); ctx.moveTo(CX + k * 40 + (t * 40 % 40) - 1200, CY - 600); ctx.lineTo(CX + k * 40 + (t * 40 % 40), CY + 600); ctx.stroke(); }
     ctx.restore();
   }
   drawWall(ctx, R, t, R < R0 - 1);
+  if (game.phase === 'fight' || game.phase === 'roundEnd') markSkids(game, dt);
+  if (skid) ctx.drawImage(skid, 0, 0, W, H);
 
   // الصناديق
   const box = img('box');
@@ -208,18 +241,18 @@ export function draw(ctx, game, dt, now) {
 }
 
 function drawWall(ctx, R, t, danger) {
-  const wall = 28, rc = rcOf(R / S), h = R + wall / 2 - 3;
+  const wall = 26, rc = rcOf(R / S);
   ctx.save();
   ctx.strokeStyle = danger ? '#ff3a5a' : '#38e8ff'; ctx.lineWidth = 6; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 30;
   ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * (danger ? 10 : 2));
-  ctx.beginPath(); rbox(ctx, CX, CY, R + wall + 6, rc + wall + 6); ctx.stroke();
+  ctx.beginPath(); arena(ctx, CX, CY, R, wall + 4, rc + wall + 4); ctx.stroke();
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   // الحاجز المطاطي المخطط
   ctx.lineWidth = wall; ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#f4f1ff'; ctx.beginPath(); rbox(ctx, CX, CY, h, rc + wall / 2); ctx.stroke();
+  ctx.strokeStyle = '#f4f1ff'; ctx.beginPath(); arena(ctx, CX, CY, R, wall / 2 - 3, rc + wall / 2); ctx.stroke();
   ctx.strokeStyle = '#e8263f'; ctx.setLineDash([46, 46]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); rbox(ctx, CX, CY, R + 2, rc); ctx.stroke();
-  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); rbox(ctx, CX, CY, R + wall - 4, rc + wall - 4); ctx.stroke();
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); arena(ctx, CX, CY, R, 2, rc); ctx.stroke();
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); arena(ctx, CX, CY, R, wall - 4, rc + wall - 4); ctx.stroke();
   ctx.restore();
 }
 
