@@ -21,8 +21,19 @@ export function makeCode() {
   return s;
 }
 
+// لو مكتبة الاتصال ما تحمّلت من الرابط الأول (حظر أو شبكة) نجرب روابط ثانية
+const PEER_SRC = ['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+export async function ensurePeer() {
+  for (const src of PEER_SRC) {
+    if (window.Peer) return true;
+    await new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = res; document.head.appendChild(s); setTimeout(res, 8000); });
+  }
+  return !!window.Peer;
+}
+
 // ---------------- المضيف (التلفزيون) ----------------
-export function createHost(code) {
+export async function createHost(code) {
+  if (!isLocal()) await ensurePeer();
   return isLocal() ? localHost(code) : peerHost(code);
 }
 
@@ -87,7 +98,8 @@ function localHost(code) {
 }
 
 // ---------------- اللاعب (الجوال) ----------------
-export function joinHost(code, pid, name) {
+export async function joinHost(code, pid, name) {
+  if (!isLocal()) await ensurePeer();
   return isLocal() ? localClient(code, pid, name) : peerClient(code, pid, name);
 }
 
@@ -105,7 +117,7 @@ function peerClient(code, pid, name) {
     let first = true;
     const connect = () => {
       conn = peer.connect(PREFIX + code, { reliable: true });
-      const t = setTimeout(() => { if (first) reject(new Error('timeout')); }, 15000);
+      const t = setTimeout(() => { if (first) { const er = new Error('timeout'); er.type = 'timeout'; reject(er); } }, 15000);
       conn.on('open', () => {
         clearTimeout(t);
         conn.send({ t: 'hello', pid, name: name });
