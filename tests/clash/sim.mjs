@@ -24,7 +24,7 @@ for (let seed = 1; seed <= 12; seed++) {
       if (f.k === 'roundEnd') { totals.rounds++; totals.len += g.t; if (!f.pid) totals.draws++; }
       if (f.k === 'intro') g.cars.forEach(c => { if (!c.bot) c.bot = { t: 0 }; });
     }
-    for (const c of g.cars) { assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y)); assert.ok(Math.max(Math.abs(c.x), Math.abs(c.y)) <= g.R + 0.01, 'inside'); }
+    for (const c of g.cars) { assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y)); if (c.alive) assert.ok(Math.abs(c.x) <= g.R * CFG.ASP + 0.01 && Math.abs(c.y) <= g.R + 0.01, 'inside ' + JSON.stringify([c.x, c.y, c.alive, g.R, g.phase])); }
   }
   assert.equal(g.phase, 'final', 'match ends seed ' + seed);
   const st = g.standings();
@@ -91,7 +91,7 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 120, '
 {
   const R = CFG.R0;
   assert.equal(wallInfo(0, 0, R, CFG.CAR_R), null);
-  const w = wallInfo(R, 0, R, CFG.CAR_R); assert.ok(w && w.nx === 1 && w.pen > 0.9);
-  const c = wallInfo(R - 0.5, R - 0.5, R, CFG.CAR_R); assert.ok(c && c.nx > 0.6 && c.ny > 0.6);
+  const w = wallInfo(R * CFG.ASP, 0, R, CFG.CAR_R); assert.ok(w && w.nx === 1 && w.pen > 0.9);
+  const c = wallInfo(R * CFG.ASP - 0.5, R - 0.5, R, CFG.CAR_R); assert.ok(c && c.nx > 0.6 && c.ny > 0.6);
 }
 console.log('clash sim ok');

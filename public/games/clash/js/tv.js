@@ -1,9 +1,9 @@
-import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=3';
-import * as net from './net.js?v=3';
-import * as R from './render.js?v=3';
+import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=5';
+import * as net from './net.js?v=5';
+import * as R from './render.js?v=5';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=3';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=5';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -25,8 +25,9 @@ export async function startTv() {
   ctx = $('cv').getContext('2d');
   R.preload();
   unlock(); loadMusic(new URL('../audio/arena.mp3', import.meta.url).href);
-  addEventListener('pointerdown', () => unlock());
-  addEventListener('keydown', () => unlock());
+  const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {}); } catch (e) { /* */ } };
+  addEventListener('pointerdown', () => { unlock(); full(); });
+  addEventListener('keydown', () => { unlock(); full(); });
   onState(soundUi); setInterval(soundUi, 1000);
   setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 1000); }, 2900);
 
@@ -68,7 +69,7 @@ export async function startTv() {
 
   let last = performance.now();
   const frame = now => {
-    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    let dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (slowmo > 0) { slowmo -= dt; dt *= 0.35; }
     // خطوات ثابتة للفيزياء
     let left = dt; while (left > 1e-6) { const s = Math.min(1 / 120, left); g.tick(s); left -= s; }
@@ -121,6 +122,7 @@ function onFx(f) {
     case 'ko': sfx.ko(); slowmo = 0.6;
       caption(f.by && f.by !== f.pid ? `${nm(f.by)} طلّع ${nm(f.pid)} 💥` : `${nm(f.pid)} طلع من الحلبة 💥`, 2.4); break;
     case 'boost': sfx.boost(); break;
+    case 'drift': sfx.skid(); break;
     case 'pick': sfx.pick(); break;
     case 'box': sfx.box(); break;
     case 'fire': ({ bolt: sfx.bolt, bubble: sfx.bubble, firework: sfx.firework, rocket: sfx.rocket, laser: sfx.laser, lightning: sfx.lightning }[f.w] || sfx.bolt)(); break;
@@ -173,8 +175,7 @@ function render(dt, now) {
       <img src="art/car_${c.color}.webp" alt=""><div class="pc-i"><div class="pc-n">${esc(c.name)}</div>
       <div class="pc-h">${'❤️'.repeat(Math.max(0, c.hearts))}${'🖤'.repeat(Math.max(0, CFG.HEARTS - Math.max(0, c.hearts)))}</div>
       <div class="pc-w">${'★'.repeat(c.wins)}</div></div>${c.w ? `<div class="pc-wp">${WEAPONS[c.w].i}</div>` : ''}${c.alive ? '' : '<div class="pc-x">طلع</div>'}</div>`;
-    $('sideL').innerHTML = cards.filter((_, i) => i % 2 === 0).map(html).join('');
-    $('sideR').innerHTML = cards.filter((_, i) => i % 2 === 1).map(html).join('');
+    $('players').innerHTML = cards.map(html).join('');
   }
   if (captionT > 0) { captionT -= dt; if (captionT <= 0) $('caption').classList.add('hidden'); }
 }

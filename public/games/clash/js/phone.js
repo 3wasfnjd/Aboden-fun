@@ -1,8 +1,8 @@
-import * as net from './net.js?v=3';
-import { COLORS, WEAPONS, CFG } from './game.js?v=3';
+import * as net from './net.js?v=5';
+import { COLORS, WEAPONS, CFG } from './game.js?v=5';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=3';
+import { unlock, sfx } from './audio.js?v=5';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -47,7 +47,7 @@ export function startPhone() {
     if (!view || view.phase !== 'fight') return;
     const s = sx.toFixed(2) + ',' + sy.toFixed(2);
     if (s !== lastSent || Math.random() < 0.1) { lastSent = s; send({ t: 'in', x: +sx.toFixed(2), y: +sy.toFixed(2) }); }
-  }, 50);
+  }, 33);
   const rot = () => $('rotHint').classList.toggle('show', innerHeight > innerWidth);
   addEventListener('resize', rot); rot();
 }
