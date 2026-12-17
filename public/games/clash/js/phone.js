@@ -1,9 +1,9 @@
-import * as net from './net.js?v=10';
-import { COLORS, WEAPONS, CFG } from './game.js?v=10';
+import * as net from './net.js?v=11';
+import { COLORS, WEAPONS, CFG } from './game.js?v=11';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=10';
+import { unlock, sfx } from './audio.js?v=11';
 
 const $ = id => document.getElementById(id);
 const store = {

@@ -1,5 +1,5 @@
 // رسم الحلبة على التلفزيون (1920×1080)
-import { CFG, COLORS, WEAPONS } from './game.js?v=10';
+import { CFG, COLORS, WEAPONS } from './game.js?v=11';
 
 export const W = 1920, H = 1080, CX = 960, CY = 540, S = 48;
 const sx = x => CX + x * S, sy = y => CY + y * S;
