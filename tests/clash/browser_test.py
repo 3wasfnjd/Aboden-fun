@@ -31,9 +31,22 @@ try:
         assert tv.evaluate('__clash.players.length') == 4, tv.evaluate('__clash.players.length')
         assert tv.evaluate('__clash.player(__clash.humans()[1].id).color') == 'blue'
         tv.screenshot(path=f'{OUT}/01_lobby.png'); phones[1].screenshot(path=f'{OUT}/02_phone_lobby.png'); phones[0].screenshot(path=f'{OUT}/02b_phone_lobby_land.png')
+        # اختيار الأنماط من الجوال
+        assert len(tv.evaluate('__clash.modesOn')) == 6
+        phones[0].click('#modesPick button[data-m="sumo"]'); time.sleep(0.4)
+        assert 'sumo' not in tv.evaluate('__clash.modesOn'), 'mode toggle off'
+        assert 'on' not in (phones[1].get_attribute('#modesPick button[data-m="sumo"]', 'class') or ''), 'other phone sees toggle'
+        tv.screenshot(path=f'{OUT}/01b_lobby_modes.png')
+        phones[0].click('#modesPick button[data-m="sumo"]'); time.sleep(0.4)
+        assert 'sumo' in tv.evaluate('__clash.modesOn')
+        phones[1].screenshot(path=f'{OUT}/02c_phone_modes.png')
         phones[1].click('#btnStart')
-        time.sleep(1.5); tv.screenshot(path=f'{OUT}/03_intro.png'); phones[0].screenshot(path=f'{OUT}/04_phone_intro.png')
-        time.sleep(2.6)
+        time.sleep(1.2); tv.screenshot(path=f'{OUT}/03_intro.png'); phones[0].screenshot(path=f'{OUT}/04_phone_intro.png')
+        print('order', tv.evaluate('__clash.order'))
+        assert sorted(tv.evaluate('__clash.order')) == sorted(['battle','race','crown','sumo','soccer','bomb'])
+        for _ in range(60):
+            if tv.evaluate('__clash.phase') == 'fight': break
+            time.sleep(0.2)
         assert tv.evaluate('__clash.phase') == 'fight'
         # قيادة حقيقية بالعصا من الجوال الأول
         pid0 = phones[0].evaluate('window.__pid')
@@ -45,7 +58,7 @@ try:
         time.sleep(0.8)
         end = tv.evaluate(f"(()=>{{const c=__clash.car('{pid0}');return [c.x,c.y,c.ix,c.iy]}})()")
         phones[0].mouse.up()
-        print('drive', start, end)
+        print('drive', tv.evaluate('__clash.mode'), start, end)
         assert end[2] > 0.8, 'stick input reached TV'
         # دفعة وسلاح من الجوال
         tv.evaluate(f"(()=>{{const c=__clash.car('{pid0}');c.weapon='rocket';c.ammo=1;c.fireCd=0}})()"); time.sleep(0.3)
@@ -61,17 +74,22 @@ try:
         while time.time() < t_end:
             ph_ = tv.evaluate('__clash.phase')
             if ph_ == 'final': break
-            if ph_ == 'intro': tv.evaluate("__clash.cars.forEach(c=>{if(!c.bot)c.bot={t:0}})")
+            if ph_ == 'intro':
+                tv.evaluate("__clash.cars.forEach(c=>{if(!c.bot)c.bot={t:0}})")
+                if f'i{tv.evaluate("__clash.round")}' not in shots:
+                    shots.add(f'i{tv.evaluate("__clash.round")}'); time.sleep(0.6); tv.screenshot(path=f'{OUT}/08_intro_{tv.evaluate("__clash.mode")}.png'); phones[1].screenshot(path=f'{OUT}/09_phone_intro_{tv.evaluate("__clash.mode")}.png')
             r = tv.evaluate('__clash.round')
             ev = tv.evaluate('({sh:__clash.shots.map(s=>s.k), bub:__clash.cars.some(c=>c.bubble>0), R:__clash.R, t:__clash.t})')
             for k in ev['sh']:
                 if f's{k}' not in shots: shots.add(f's{k}'); tv.screenshot(path=f'{OUT}/10_shot_{k}.png')
             if ev['bub'] and 'bub' not in shots: shots.add('bub'); tv.screenshot(path=f'{OUT}/11_bubble.png')
-            if ph_ == 'fight' and f'f{r}' not in shots and ev['t'] > 6: shots.add(f'f{r}'); tv.screenshot(path=f'{OUT}/12_fight_r{r}.png'); phones[1].screenshot(path=f'{OUT}/13_phone_fight_r{r}.png')
+            if ph_ == 'fight' and f'f{r}' not in shots and ev['t'] > 6: shots.add(f'f{r}'); md = tv.evaluate('__clash.mode'); tv.screenshot(path=f'{OUT}/12_fight_{md}.png'); phones[1].screenshot(path=f'{OUT}/13_phone_fight_{md}.png')
+            if ph_ == 'fight' and f'g{r}' not in shots and ev['t'] > 22: shots.add(f'g{r}'); md = tv.evaluate('__clash.mode'); tv.screenshot(path=f'{OUT}/12b_fight_{md}.png'); phones[0].screenshot(path=f'{OUT}/13b_phone_fight_{md}.png')
             if ph_ == 'roundEnd' and f'e{r}' not in shots: shots.add(f'e{r}'); time.sleep(0.7); tv.screenshot(path=f'{OUT}/14_round_end_r{r}.png'); phones[0].screenshot(path=f'{OUT}/15_phone_round_end_r{r}.png')
             time.sleep(0.15)
         assert tv.evaluate('__clash.phase') == 'final'
         print('rounds', tv.evaluate('__clash.round'), tv.evaluate('JSON.stringify(__clash.standings().map(p=>[p.name,p.wins,p.kos]))'))
+        assert tv.evaluate('__clash.round') == 6
         time.sleep(2.5); tv.screenshot(path=f'{OUT}/20_final.png'); phones[0].screenshot(path=f'{OUT}/21_phone_final.png')
         phones[0].click('#btnNext'); time.sleep(0.8)
         assert tv.evaluate('__clash.phase') == 'lobby'

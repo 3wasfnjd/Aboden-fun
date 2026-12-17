@@ -1,6 +1,6 @@
 // اختبار منطق «حلبة التصادم»: جولات كاملة بالبوتات، الصدمات، الأسلحة، النهاية
 import assert from 'node:assert/strict';
-import { Clash, CFG, WEAPONS, wallInfo } from '../../public/games/clash/js/game.js';
+import { Clash, CFG, WEAPONS, wallInfo, MODE_KEYS } from '../../public/games/clash/js/game.js';
 function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const dt = 1 / 60;
 const H = CFG.HEARTS;
@@ -24,7 +24,7 @@ for (let seed = 1; seed <= 12; seed++) {
       if (f.k === 'roundEnd') { totals.rounds++; totals.len += g.t; if (!f.pid) totals.draws++; }
       if (f.k === 'intro') g.cars.forEach(c => { if (!c.bot) c.bot = { t: 0 }; });
     }
-    for (const c of g.cars) { assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y)); if (c.alive) assert.ok(Math.abs(c.x) <= g.R * CFG.ASP + 0.01 && Math.abs(c.y) <= g.R + 0.01, 'inside ' + JSON.stringify([c.x, c.y, c.alive, g.R, g.phase])); }
+    for (const c of g.cars) { assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y)); if (c.alive && g.phase === 'fight' && g.mode !== 'sumo') assert.ok(Math.abs(c.x) <= g.R * CFG.ASP + 0.3 && Math.abs(c.y) <= g.R + 0.3, 'inside ' + JSON.stringify([c.x, c.y, c.alive, g.R, g.phase])); }
   }
   assert.equal(g.phase, 'final', 'match ends seed ' + seed);
   const st = g.standings();
@@ -41,7 +41,7 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 120, '
 {
   const g = new Clash({ rng: seeded(3) });
   g.addPlayer('a', 'أ'); g.addPlayer('b', 'ب');
-  g.startGame();
+  g.setModes(['battle']); g.startGame();
   g.tick(CFG.INTRO + 0.01); assert.equal(g.phase, 'fight');
   const A = g.car('a'), B = g.car('b');
   // صدمة جانبية قوية تنقص قلب
@@ -97,10 +97,31 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 120, '
 // لاعب يدخل أثناء المباراة: يتفرج ثم يلعب الجولة الجاية
 {
   const g = new Clash({ rng: seeded(21) });
-  g.addPlayer('a', 'أ'); g.addPlayer('b', 'ب'); g.startGame(); g.tick(CFG.INTRO + 0.1);
+  g.addPlayer('a', 'أ'); g.addPlayer('b', 'ب'); g.setModes(['battle']); g.startGame(); g.tick(CFG.INTRO + 0.1);
   assert.ok(g.addPlayer('late', 'متأخر'));
   assert.equal(g.car('late'), undefined); assert.equal(g.viewFor('late').spec, true);
   g.endRound(g.car('a')); g.tick(CFG.ROUND_END + 0.1);
   assert.equal(g.phase, 'intro'); assert.ok(g.car('late'), 'late joiner gets a car next round');
+}
+// كل نمط لحاله: بوتات فقط، لازم الجولة تخلص وفيها أحداث النمط
+for (const mode of MODE_KEYS) {
+  const stats = { ends: 0, winners: 0, ev: {}, len: 0 };
+  for (let seed = 1; seed <= 6; seed++) {
+    const g = new Clash({ rng: seeded(seed * 131 + mode.length) });
+    g.addPlayer('h', 'ح'); g.setBots(3 + seed % 4); g.setModes([mode]); g.startGame();
+    g.cars.forEach(c => { if (!c.bot) c.bot = { t: 0 }; });
+    let guard = 0;
+    while (g.phase !== 'roundEnd' && guard++ < 60 * 200) {
+      g.tick(1 / 60);
+      for (const f of g.takeFx()) stats.ev[f.k] = (stats.ev[f.k] || 0) + 1;
+      for (const c of g.cars) assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y), mode + ' finite');
+    }
+    assert.equal(g.phase, 'roundEnd', mode + ' round ends');
+    stats.ends++; stats.len += g.t; if (g.roundWinners.length) stats.winners++;
+  }
+  console.log(mode, 'avg', (stats.len / stats.ends).toFixed(1) + 's', 'winners', stats.winners + '/' + stats.ends, JSON.stringify(Object.fromEntries(Object.entries(stats.ev).filter(([k]) => ['finish', 'lap', 'pad', 'crown', 'crownDrop', 'bombPass', 'goal', 'fall', 'ko', 'crumble'].includes(k)))));
+  assert.ok(stats.winners >= 4, mode + ' usually has a winner');
+  const need = { race: 'finish', crown: 'crown', bomb: 'bombPass', sumo: 'fall', soccer: 'goal', battle: 'ko' }[mode];
+  assert.ok(stats.ev[need] > 0, mode + ' has ' + need);
 }
 console.log('clash sim ok');

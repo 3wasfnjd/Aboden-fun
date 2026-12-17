@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>حلبة التصادم</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -50,6 +50,7 @@
         <div class="card roster">
           <div class="r-head">السائقين <span id="pCount">0</span>/8</div>
           <div id="lobbyList" class="r-list"></div>
+          <div id="lobbyModes" class="r-modes"></div>
           <div id="lobbyHint" class="r-hint">بانتظار أول سائق…</div>
         </div>
       </div>
@@ -66,7 +67,10 @@
       <div class="top">
         <div class="round" id="hRound">الجولة ١</div>
         <div class="clock" id="hClock"></div>
+        <div class="h-mode" id="hMode"></div>
       </div>
+      <div class="h-info hidden" id="hInfo"></div>
+      <div class="mode-intro hidden" id="modeIntro"><div class="mi-n" id="miN"></div><div class="mi-i" id="miI"></div><div class="mi-t" id="miT"></div><div class="mi-d" id="miD"></div><div class="mi-c" id="miC"></div></div>
       <div class="warn hidden" id="warn">⚠️ الحلبة تضيق!</div>
       <div class="count" id="count"></div>
       <div class="caption hidden" id="caption"></div>
@@ -102,6 +106,8 @@
     <div class="p-preview"><img id="myCar" src="art/car_red.webp" alt=""></div>
     <div class="p-sub">اختر لون سيارتك</div>
     <div class="color-grid" id="colorGrid"></div>
+    <div class="p-lbl">أنماط الجولات (اضغط للتشغيل/الإيقاف)</div>
+    <div class="modes-pick" id="modesPick"></div>
     <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
     <div class="p-how">
       <div>🕹️ اسحب بإصبعك يسار الشاشة، والسيارة تمشي باتجاهك</div>
@@ -137,6 +143,6 @@
   <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع 🔄</div>
 </section>
 
-<script type="module" src="js/main.js?v=11"></script>
+<script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>

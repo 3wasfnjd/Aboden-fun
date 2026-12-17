@@ -1,5 +1,5 @@
 // رسم الحلبة على التلفزيون (1920×1080)
-import { CFG, COLORS, WEAPONS } from './game.js?v=11';
+import { CFG, COLORS, WEAPONS, TEAMS } from './game.js?v=12';
 
 export const W = 1920, H = 1080, CX = 960, CY = 540, S = 48;
 const sx = x => CX + x * S, sy = y => CY + y * S;
@@ -120,7 +120,7 @@ export function event(f, game) {
     case 'bump': burst(X, Y, 8 + Math.min(14, f.s * 1.5 | 0), ['#fff', '#ffe27a', '#9ff'], 200 + f.s * 25, 0.35, 5); rings.push({ x: X, y: Y, r: 10, max: 30 + f.s * 6, t: 0, life: 0.3, c: '#fff', w: 6 }); addShake(f.s * 0.6); break;
     case 'wall': burst(X, Y, 6, ['#fff', '#ff8080'], 160, 0.3, 4); break;
     case 'hit': { const p = game.player(f.pid); burst(X, Y, 26, ['#fff', '#ff5a5a', '#ffd23a'], 380, 0.55, 7); rings.push({ x: X, y: Y, r: 20, max: 110, t: 0, life: 0.35, c: '#ff5a5a', w: 10 });
-      floatText(X, Y - 70, '💔', '#fff', 54); addShake(10); break; }
+      floatText(X, Y - 70, f.stun ? '💫' : '💔', '#fff', 54); addShake(f.stun ? 6 : 10); break; }
     case 'ko': { const p = game.player(f.pid); const col = p ? colorOf(p.color).c : '#fff';
       burst(X, Y, 60, ['#fff', '#ffd23a', '#ff7a2a', col], 520, 0.9, 9); confetti(X, Y, 50); smoke(X, Y, 14, 'rgba(60,60,70,', 30, 1.4);
       rings.push({ x: X, y: Y, r: 30, max: 220, t: 0, life: 0.5, c: '#ffd23a', w: 16 }); addShake(24); break; }
@@ -134,6 +134,16 @@ export function event(f, game) {
     case 'chain': beams.push({ pts: f.pts.map(p => ({ x: sx(p.x), y: sy(p.y) })), t: 0, life: 0.6, kind: 'bolt' }); f.pts.slice(1).forEach(p => burst(sx(p.x), sy(p.y), 14, ['#bdf', '#fff'], 260, 0.4, 5)); addShake(12); break;
     case 'trap': rings.push({ x: X, y: Y, r: 10, max: 70, t: 0, life: 0.4, c: '#b8f3ff', w: 6 }); break;
     case 'pop': burst(X, Y, 20, ['#d8fbff', '#fff', '#ff9af0'], 300, 0.4, 5); break;
+    case 'goal': { const col = TEAMS[f.team].c; burst(X, Y, 90, [col, '#fff', '#ffd23a'], 700, 1.1, 9); confetti(X, Y, 80); rings.push({ x: X, y: Y, r: 20, max: 320, t: 0, life: 0.6, c: col, w: 18 }); addShake(22); break; }
+    case 'kick': burst(X, Y, 6, ['#fff', '#cfe'], 180, 0.25, 4); break;
+    case 'finish': { const c = game.car(f.pid); if (c) { confetti(sx(c.x), sy(c.y), 90); rings.push({ x: sx(c.x), y: sy(c.y), r: 20, max: 260, t: 0, life: 0.6, c: '#fff', w: 14 }); } break; }
+    case 'lap': { const c = game.car(f.pid); if (c) floatText(sx(c.x), sy(c.y) - 90, '🏁', '#fff', 54); break; }
+    case 'pad': { const c = game.car(f.pid); if (c) { smoke(sx(c.x), sy(c.y), 8, 'rgba(120,240,255,', 20, 0.5); burst(sx(c.x), sy(c.y), 14, ['#38e8ff', '#fff'], 260, 0.35, 5); } break; }
+    case 'crown': { const c = game.car(f.pid); if (c) { burst(sx(c.x), sy(c.y) - 120, 40, ['#ffd23a', '#fff', '#ffb347'], 380, 0.7, 7); rings.push({ x: sx(c.x), y: sy(c.y), r: 20, max: 160, t: 0, life: 0.5, c: '#ffd23a', w: 12 }); } break; }
+    case 'crownDrop': burst(X, Y, 24, ['#ffd23a', '#fff'], 260, 0.5, 6); break;
+    case 'bombNew': case 'bombPass': { const c = game.car(f.pid); if (c) { burst(sx(c.x), sy(c.y), 26, ['#ff7a2a', '#ffd23a', '#fff'], 320, 0.45, 6); rings.push({ x: sx(c.x), y: sy(c.y), r: 20, max: 130, t: 0, life: 0.4, c: '#ff5a3a', w: 10 }); } addShake(5); break; }
+    case 'fall': burst(X, Y, 50, ['#bfe8ff', '#fff', '#5ab8ff'], 420, 0.8, 8); rings.push({ x: X, y: Y, r: 20, max: 200, t: 0, life: 0.7, c: '#cfefff', w: 10 }); addShake(12); break;
+    case 'crumble': addShake(8); break;
   }
 }
 
@@ -149,9 +159,13 @@ export function draw(ctx, game, dt, now) {
   const R0 = CFG.R0 * S, R = game.R * S;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 90; ctx.fillStyle = 'rgba(5,5,20,.6)';
   ctx.beginPath(); arena(ctx, CX, CY, R0, 20, rcOf(CFG.R0) + 20); ctx.fill(); ctx.restore();
-  ctx.drawImage(floor, CX - floor.width / 2, CY - floor.height / 2);
+  const mode = game.phase === 'lobby' ? 'battle' : game.mode;
+  if (mode === 'sumo') drawSumo(ctx, game, t);
+  else ctx.drawImage(floor, CX - floor.width / 2, CY - floor.height / 2);
+  if (mode === 'race') drawTrack(ctx, game, t);
+  if (mode === 'soccer') drawPitch(ctx, game, t);
   // منطقة الخطر لما تضيق الحلبة
-  if (R < R0 - 1) {
+  if (mode === 'battle' && R < R0 - 1) {
     ctx.save();
     ctx.beginPath(); arena(ctx, CX, CY, R0, 0, rcOf(CFG.R0)); arena(ctx, CX, CY, R, 0, rcOf(game.R), true);
     ctx.fillStyle = `rgba(255,40,70,${0.28 + 0.1 * Math.sin(t * 6)})`; ctx.fill();
@@ -160,7 +174,8 @@ export function draw(ctx, game, dt, now) {
     for (let k = -70; k < 70; k++) { ctx.beginPath(); ctx.moveTo(CX + k * 40 + (t * 40 % 40) - 1200, CY - 600); ctx.lineTo(CX + k * 40 + (t * 40 % 40), CY + 600); ctx.stroke(); }
     ctx.restore();
   }
-  drawWall(ctx, R, t, R < R0 - 1);
+  if (mode !== 'sumo') drawWall(ctx, mode === 'battle' ? R : R0, t, mode === 'battle' && R < R0 - 1);
+  if (mode === 'soccer') drawGoals(ctx, game, t);
   if (game.phase === 'fight' || game.phase === 'roundEnd') markSkids(game, dt);
   if (skid) ctx.drawImage(skid, 0, 0, W, H);
 
@@ -179,6 +194,7 @@ export function draw(ctx, game, dt, now) {
   for (const c of cars) if (c.alive || c.deadT < 1.4) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(sx(c.x) + 8, sy(c.y) + 14, 68, 56, 0, 0, TAU); ctx.fill(); }
   for (const c of cars) drawCar(ctx, game, c, t, dt);
 
+  if (mode === 'soccer' && game.ball) drawBall(ctx, game.ball, t);
   // الطلقات
   for (const s of game.shots) drawShot(ctx, s, t);
 
@@ -229,6 +245,8 @@ export function draw(ctx, game, dt, now) {
   ctx.globalAlpha = 1;
   // أسماء وقلوب فوق السيارات
   for (const c of cars) if (c.alive) drawTag(ctx, game, c, t);
+  if (mode === 'crown' && game.crown) drawCrown(ctx, game, t);
+  if (mode === 'bomb' && game.bomb) drawBomb(ctx, game, t);
   for (let i = texts.length - 1; i >= 0; i--) {
     const x = texts[i]; x.age += dt; if (x.age > x.life) { texts.splice(i, 1); continue; }
     const f = x.age / x.life;
@@ -263,6 +281,7 @@ function drawCar(ctx, game, c, t, dt) {
   if (!c.alive) {
     if (c.deadT > 1.6) return;
     ctx.save(); ctx.globalAlpha = Math.max(0, 1 - c.deadT / 1.6); ctx.translate(x, y); ctx.rotate(c.h + c.deadT * 2);
+    if (c.fell) { const k = Math.max(0.05, 1 - c.deadT / 1.2); ctx.scale(k, k); }
     ctx.filter = 'grayscale(1) brightness(.35)';
     const im = img('car_' + p.color); if (okImg(im)) ctx.drawImage(im, -CW / 2, -CH / 2, CW, CH);
     ctx.restore(); ctx.filter = 'none';
@@ -279,7 +298,9 @@ function drawCar(ctx, game, c, t, dt) {
   ctx.save(); ctx.translate(x, y);
   if (c.bubble > 0) ctx.translate(0, -8 + Math.sin(t * 6) * 6);
   // هالة لون اللاعب تحت السيارة
-  ctx.fillStyle = col.c; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(0, 0, 70, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  const halo = game.mode === 'soccer' && c.team !== undefined ? TEAMS[c.team].c : col.c;
+  ctx.fillStyle = halo; ctx.globalAlpha = game.mode === 'soccer' ? 0.5 : 0.28; ctx.beginPath(); ctx.arc(0, 0, 70, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  if (game.mode === 'soccer') { ctx.strokeStyle = halo; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 74, 0, TAU); ctx.stroke(); }
   ctx.rotate(c.h);
   // ضوء الكشافات على الأرض قدّام السيارة
   const beam = ctx.createLinearGradient(CW * 0.4, 0, CW * 1.55, 0);
@@ -325,7 +346,7 @@ function drawTag(ctx, game, c, t) {
   const x = sx(c.x), y = sy(c.y) - 100 - (c.bubble > 0 ? 16 : 0);
   const col = colorOf(p.color);
   ctx.font = '800 24px Alexandria, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const hearts = '❤️'.repeat(Math.max(0, c.hearts));
+  const hearts = game.mode === 'battle' ? '❤️'.repeat(Math.max(0, c.hearts)) : game.mode === 'race' ? '' : game.mode === 'crown' ? (c.crownT >= 1 ? '👑 ' + String(Math.floor(c.crownT)).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : '') : '';
   const nm = p.name, w = Math.max(ctx.measureText(nm).width, 70) + 26;
   ctx.fillStyle = 'rgba(10,10,30,.78)'; rr(ctx, x - w / 2, y - 17, w, 34, 17); ctx.fill();
   ctx.strokeStyle = col.c; ctx.lineWidth = 3; ctx.stroke();
@@ -368,4 +389,125 @@ function drawShot(ctx, s, t) {
     return;
   }
   ctx.restore();
+}
+
+// ---------- رسومات الأنماط ----------
+let trackCv = null;
+function drawTrack(ctx, game, t) {
+  const tr = game.track; if (!tr) return;
+  if (!trackCv) {
+    trackCv = document.createElement('canvas'); trackCv.width = W; trackCv.height = H;
+    const g = trackCv.getContext('2d');
+    // خارج المضمار أغمق
+    g.fillStyle = 'rgba(4,6,20,.62)'; g.fillRect(0, 0, W, H);
+    const path = () => { g.beginPath(); tr.pts.forEach((p, i) => i ? g.lineTo(sx(p.x), sy(p.y)) : g.moveTo(sx(p.x), sy(p.y))); g.closePath(); };
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.globalCompositeOperation = 'destination-out'; path(); g.lineWidth = tr.W * 2 * S + 30; g.stroke(); g.globalCompositeOperation = 'source-over';
+    // الحواف (أحمر وأبيض)
+    path(); g.lineWidth = tr.W * 2 * S + 26; g.strokeStyle = '#f4f1ff'; g.stroke();
+    g.setLineDash([34, 34]); g.strokeStyle = '#e8263f'; g.stroke(); g.setLineDash([]);
+    // الإسفلت
+    path(); g.lineWidth = tr.W * 2 * S; g.strokeStyle = '#2a2f4a'; g.stroke();
+    path(); g.lineWidth = tr.W * 2 * S - 10; g.strokeStyle = '#323858'; g.stroke();
+    // خط الوسط
+    path(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.25)'; g.setLineDash([26, 30]); g.stroke(); g.setLineDash([]);
+    // خط البداية/النهاية (مربعات)
+    const p0 = tr.pts[0], nx = -p0.ty, ny = p0.tx, cells = 8, cw = tr.W * 2 * S / cells;
+    g.save(); g.translate(sx(p0.x), sy(p0.y)); g.rotate(Math.atan2(ny, nx));
+    for (let k = 0; k < cells; k++) for (let r = 0; r < 2; r++) { g.fillStyle = (k + r) % 2 ? '#111' : '#fff'; g.fillRect(-tr.W * S + k * cw, -cw + r * cw, cw, cw); }
+    g.restore();
+    trackCv._pads = tr.pads;
+  }
+  ctx.drawImage(trackCv, 0, 0);
+  // أسهم السرعة
+  for (const pi of tr.pads) {
+    const p = tr.pts[pi], a = Math.atan2(p.ty, p.tx);
+    ctx.save(); ctx.translate(sx(p.x), sy(p.y)); ctx.rotate(a);
+    for (let k = 0; k < 3; k++) {
+      ctx.globalAlpha = 0.45 + 0.55 * Math.max(0, Math.sin(t * 8 - k));
+      ctx.fillStyle = '#38e8ff'; ctx.beginPath(); ctx.moveTo(-40 + k * 34, -38); ctx.lineTo(-10 + k * 34, 0); ctx.lineTo(-40 + k * 34, 38); ctx.lineTo(-26 + k * 34, 38); ctx.lineTo(4 + k * 34, 0); ctx.lineTo(-26 + k * 34, -38); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+function drawSumo(ctx, game, t) {
+  // ماء متحرك
+  const wg = ctx.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, '#0b4f8a'); wg.addColorStop(1, '#06305c');
+  ctx.fillStyle = wg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(160,220,255,.18)'; ctx.lineWidth = 5;
+  for (let y = 20; y < H; y += 46) { ctx.beginPath(); for (let x = 0; x <= W; x += 30) ctx.lineTo(x, y + Math.sin(x / 70 + t * 2 + y) * 7); ctx.stroke(); }
+  // المنصة
+  const R = game.R * S;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+  ctx.fillStyle = '#c9a26b'; ctx.beginPath(); arena(ctx, CX, CY, R, 14, rcOf(game.R) + 14); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); arena(ctx, CX, CY, R, 0, rcOf(game.R)); ctx.clip();
+  ctx.drawImage(floor, CX - floor.width / 2, CY - floor.height / 2);
+  ctx.restore();
+  ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 8; ctx.setLineDash([22, 16]); ctx.beginPath(); arena(ctx, CX, CY, R, -6, rcOf(game.R)); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawPitch(ctx, game, t) {
+  const HX = CFG.R0 * CFG.ASP * S, HY = CFG.R0 * S;
+  ctx.save(); ctx.beginPath(); arena(ctx, CX, CY, CFG.R0 * S, 0, rcOf(CFG.R0)); ctx.clip();
+  const sw = HX * 2 / 12;
+  for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? 'rgba(40,150,70,.82)' : 'rgba(52,170,84,.82)'; ctx.fillRect(CX - HX + k * sw, CY - HY, sw + 1, HY * 2); }
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(CX, CY - HY); ctx.lineTo(CX, CY + HY); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX, CY, 3.2 * S, 0, TAU); ctx.stroke();
+  [-1, 1].forEach(sg => { ctx.strokeRect(sg < 0 ? CX - HX : CX + HX - 5 * S, CY - 6.5 * S, 5 * S, 13 * S); });
+  ctx.restore();
+}
+function drawGoals(ctx, game, t) {
+  const HX = CFG.R0 * CFG.ASP * S, gh = CFG.GOAL_H * S;
+  [-1, 1].forEach(sg => {
+    const team = sg > 0 ? 1 : 0; // مرمى الفريق
+    const x = sg < 0 ? CX - HX - 34 : CX + HX - 4, col = TEAMS[team].c;
+    ctx.fillStyle = 'rgba(10,12,30,.85)'; ctx.fillRect(x, CY - gh, 38, gh * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+    for (let k = 0; k < gh * 2; k += 14) { ctx.beginPath(); ctx.moveTo(x, CY - gh + k); ctx.lineTo(x + 38, CY - gh + k); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = 10; ctx.shadowColor = col; ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.moveTo(x + (sg < 0 ? 38 : 0), CY - gh); ctx.lineTo(x + (sg < 0 ? 0 : 38), CY - gh); ctx.lineTo(x + (sg < 0 ? 0 : 38), CY + gh); ctx.lineTo(x + (sg < 0 ? 38 : 0), CY + gh); ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+}
+function drawBall(ctx, B, t) {
+  const x = sx(B.x), y = sy(B.y), r = CFG.BALL_R * S;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x + 6, y + 12, r, r * 0.8, 0, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(1, '#cfd6e6');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
+  const rot = (B.x * 0.9 + B.y * 0.6);
+  ctx.fillStyle = '#1b1f33';
+  for (let k = 0; k < 6; k++) { const a = rot + k * TAU / 5, d = k ? r * 0.75 : 0; const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    ctx.beginPath(); for (let j = 0; j < 5; j++) { const b = a + j * TAU / 5; ctx.lineTo(px + Math.cos(b) * r * 0.28, py + Math.sin(b) * r * 0.28); } ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+}
+function emoji(ctx, ch, x, y, size) { ctx.font = `${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, x, y); ctx.textBaseline = 'alphabetic'; }
+function drawCrown(ctx, game, t) {
+  const cr = game.crown, h = cr.holder && game.car(cr.holder);
+  if (h) {
+    const x = sx(h.x), y = sy(h.y) - 150 + Math.sin(t * 5) * 6;
+    ctx.save(); ctx.shadowColor = '#ffd23a'; ctx.shadowBlur = 30; emoji(ctx, '👑', x, y, 64); ctx.restore();
+    const f = Math.min(1, (h.crownT || 0) / CFG.CROWN_GOAL);
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y), 82, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(sx(h.x), sy(h.y), 82, -Math.PI / 2, -Math.PI / 2 + f * TAU); ctx.stroke();
+  } else {
+    const x = sx(cr.x), y = sy(cr.y);
+    const g = ctx.createRadialGradient(x, y, 5, x, y, 110); g.addColorStop(0, 'rgba(255,215,80,.6)'); g.addColorStop(1, 'rgba(255,215,80,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 110, 0, TAU); ctx.fill();
+    ctx.save(); ctx.shadowColor = '#ffd23a'; ctx.shadowBlur = 30; emoji(ctx, '👑', x, y + Math.sin(t * 4) * 8, 84); ctx.restore();
+  }
+}
+function drawBomb(ctx, game, t) {
+  const b = game.bomb, h = b.holder && game.car(b.holder);
+  if (!h) return;
+  const x = sx(h.x), y = sy(h.y), danger = b.t < 4, pulse = danger ? 1 + 0.12 * Math.sin(t * 22) : 1 + 0.05 * Math.sin(t * 6);
+  ctx.strokeStyle = danger ? 'rgba(255,60,60,.9)' : 'rgba(255,160,60,.7)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(x, y, 80 * pulse, 0, TAU); ctx.stroke();
+  emoji(ctx, '💣', x, y - 140, 70 * pulse);
+  ctx.font = '900 44px Lalezar, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.fillStyle = danger ? '#ff5a5a' : '#fff';
+  const txt = String(Math.max(0, Math.ceil(b.t))).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  ctx.strokeText(txt, x + 56, y - 150); ctx.fillText(txt, x + 56, y - 150);
+  if (Math.random() < 0.5) parts.push({ x: x + 22, y: y - 172, vx: (Math.random() - .5) * 120, vy: -120 - Math.random() * 80, life: 0.4, t: 0, c: ['#ffd23a', '#ff7a2a', '#fff'][Math.floor(Math.random() * 3)], s: 5, kind: 'dot' });
 }

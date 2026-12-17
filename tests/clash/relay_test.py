@@ -23,7 +23,10 @@ try:
         r.click('.cc[data-c="green"]'); time.sleep(1)
         rid = r.evaluate('window.__pid')
         assert tv.evaluate(f"__clash.player('{rid}').color") == 'green', 'relay phone message reached TV'
-        r.click('#btnStart'); time.sleep(4.5)
+        tv.evaluate("__clash.setModes(['battle'])"); r.click('#btnStart')
+        for _ in range(50):
+            if tv.evaluate('__clash.phase') == 'fight': break
+            time.sleep(0.2)
         assert tv.evaluate('__clash.phase') == 'fight'
         box = r.locator('#pad').bounding_box(); x0, y0 = box['x'] + box['width'] * .5, box['y'] + box['height'] * .6
         r.mouse.move(x0, y0); r.mouse.down(); r.mouse.move(x0 + 80, y0, steps=4); time.sleep(1)
