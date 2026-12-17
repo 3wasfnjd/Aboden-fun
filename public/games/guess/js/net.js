@@ -2,7 +2,41 @@
 // الوضع العادي: WebRTC عن طريق PeerJS (بدون سيرفر خاص)
 // وضع ?local=1: BroadcastChannel للتجربة داخل متصفح واحد
 
+import { mqttConnect, brokers } from '../../shared/relay.js';
+
 const PREFIX = 'aboden-guess-';
+
+const TOPIC = code => 'aboden/' + PREFIX + code;
+
+// التلفزيون يسمع جوالات الطريق الاحتياطي (ما يتأثر بها أحد غيرهم)
+function relayHost(code, em, directOpen) {
+  const map = new Map();
+  return {
+    start() {
+      brokers().forEach((url, i) => setTimeout(() => {
+        const open = () => mqttConnect(url, 'tv' + code + Math.random().toString(36).slice(2, 8)).then(client => {
+          client.sub(TOPIC(code) + '/up', m => {
+            if (!m || !m.f) return;
+            const pid = String(m.f), d = m.d, now = Date.now();
+            if (d && d.t === 'hello') {
+              const had = map.get(pid);
+              map.set(pid, { client, last: now });
+              if (!had && !directOpen(pid)) em.fire('connect', pid, d);
+              if (had && had.client !== client) had.client = client;
+            } else if (map.has(pid)) { map.get(pid).last = now; em.fire('data', pid, d); }
+          });
+          client.onClose(() => setTimeout(open, 3000));
+        }).catch(() => setTimeout(open, 15000));
+        open();
+      }, i * 400));
+      setInterval(() => {
+        const now = Date.now();
+        map.forEach((r, pid) => { if (now - r.last > 12000) { map.delete(pid); if (!directOpen(pid)) em.fire('close', pid); } });
+      }, 2000);
+    },
+    send(id, msg) { const r = map.get(id); if (r && r.client.open) { r.client.pub(TOPIC(code) + '/dn/' + id, msg); return true; } return false; },
+  };
+}
 
 function emitter() {
   const h = {};
@@ -49,9 +83,16 @@ function peerHost(code) {
       resolve({
         code,
         on: em.on,
-        send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(msg); },
+        send(id, msg) {
+          const c = conns.get(id);
+          if (c && c.open) return c.send(msg);
+          relays.send(id, msg);
+        },
       });
+      startRelays();
     });
+    const relays = relayHost(code, em, pid => !!(conns.get(pid) && conns.get(pid).open));
+    const startRelays = () => relays.start();
     peer.on('connection', conn => {
       conn.on('data', msg => {
         if (msg && msg.t === 'hello') {
@@ -90,17 +131,54 @@ function localHost(code) {
     else if (m.data && m.data.t === 'bye') { known.delete(m.from); em.fire('close', m.from); }
     else if (known.has(m.from)) em.fire('data', m.from, m.data);
   };
+  const relays = new URLSearchParams(location.search).has('relay') ? relayHost(code, em, pid => known.has(pid)) : null;
+  if (relays) relays.start();
   return Promise.resolve({
     code,
     on: em.on,
-    send(id, msg) { bc.postMessage({ to: id, from: 'host', data: msg }); },
+    send(id, msg) { if (relays && relays.send(id, msg)) return; bc.postMessage({ to: id, from: 'host', data: msg }); },
   });
 }
 
 // ---------------- اللاعب (الجوال) ----------------
 export async function joinHost(code, pid, name) {
-  if (!isLocal()) await ensurePeer();
-  return isLocal() ? localClient(code, pid, name) : peerClient(code, pid, name);
+  if (isLocal() && !new URLSearchParams(location.search).has('relay')) return localClient(code, pid, name);
+  if (new URLSearchParams(location.search).has('relayonly')) return relayClient(code, pid, name);
+  await ensurePeer();
+  try { return await peerClient(code, pid, name); }
+  catch (e) {
+    // الاتصال المباشر ما مشى (غالباً إعداد خصوصية بالجوال) → الطريق الاحتياطي
+    if (e && (e.type === 'timeout' || /webrtc|browser|negotiation/.test(e.type || ''))) return relayClient(code, pid, name);
+    throw e;
+  }
+}
+
+async function relayClient(code, pid, name) {
+  const em = emitter();
+  let client = null, closed = false, keep = null;
+  const up = d => { if (client && client.open) client.pub(TOPIC(code) + '/up', { f: pid, d }); };
+  const api = { on: em.on, send(msg) { up(msg); }, close() { closed = true; clearInterval(keep); if (client) client.close(); }, relay: true };
+  const attach = async () => {
+    for (const url of brokers()) {
+      let c;
+      try { c = await mqttConnect(url, 'p' + pid + Math.random().toString(36).slice(2, 6)); } catch (e) { continue; }
+      const got = await new Promise(res => {
+        const t = setTimeout(() => res(false), 6000);
+        c.sub(TOPIC(code) + '/dn/' + pid, msg => { clearTimeout(t); res(true); em.fire('data', msg); });
+        c.pub(TOPIC(code) + '/up', { f: pid, d: { t: 'hello', pid, name } });
+      });
+      if (got) {
+        client = c;
+        c.onClose(() => { if (closed) return; em.fire('lost'); client = null; setTimeout(async () => { if (!closed && await attach()) em.fire('reopen'); }, 1500); });
+        return true;
+      }
+      c.close();
+    }
+    return false;
+  };
+  if (!(await attach())) { const er = new Error('relay'); er.type = 'relay'; throw er; }
+  keep = setInterval(() => up({ t: 'hello', pid, name }), 4000);
+  return api;
 }
 
 function peerClient(code, pid, name) {
@@ -117,7 +195,7 @@ function peerClient(code, pid, name) {
     let first = true;
     const connect = () => {
       conn = peer.connect(PREFIX + code, { reliable: true });
-      const t = setTimeout(() => { if (first) { const er = new Error('timeout'); er.type = 'timeout'; closed = true; try { peer.destroy(); } catch (x) { /* */ } reject(er); } }, 15000);
+      const t = setTimeout(() => { if (first) { const er = new Error('timeout'); er.type = 'timeout'; closed = true; try { peer.destroy(); } catch (x) { /* */ } reject(er); } }, 10000);
       conn.on('open', () => {
         clearTimeout(t);
         conn.send({ t: 'hello', pid, name: name });
