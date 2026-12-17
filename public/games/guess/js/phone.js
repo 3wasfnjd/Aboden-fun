@@ -1,7 +1,7 @@
-import * as net from './net.js?v=1';
+import * as net from './net.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=1';
+import { unlock, sfx } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -89,7 +89,7 @@ function render(prev) {
   $('pGrid').classList.toggle('off', v.phase !== 'ask' || v.locked || myPick !== null || (me && me.late));
   $('fuse').style.width = v.phase === 'ask' ? (v.left * 100) + '%' : v.phase === 'intro' ? '100%' : '0%';
   let html = '', soft = false;
-  if (me && me.late) html = '👀<br>تتفرج الحين<br><small>بتدخل التحقيق الجاي</small>';
+  if (me && me.late) html = '👀<br>تتفرج الحين<br><small>بتدخل القضية الجاية</small>';
   else if (v.phase === 'intro') { html = `<div class="big">${AR(v.round)}</div>القضية الجاية…<br><small>طالع التلفزيون 📺</small>`; if (prev && prev.phase !== 'intro') buzz(40); }
   else if (v.phase === 'ask' && v.locked) { html = '<div class="big">✗</div>غلط!<br><small>انتظر القضية الجاية</small>'; soft = true; if (prev && !prev.locked) { buzz([120, 60, 120]); sfx.wrong(); } }
   else if (v.phase === 'reveal') {

@@ -65,7 +65,11 @@ const dt = 1 / 30;
   for (let i = 0; i < 15 * 30; i++) g.tick(dt);
   g.answer('b', g.q.correct); assert.ok(g.q.pts < fast, 'slower gets fewer points');
   // لاعب ينضم بالنص يتفرج
-  g.addPlayer('late', 'متأخر'); while (g.phase !== 'ask') g.tick(dt);
-  assert.equal(g.answer('late', g.q.correct), null);
+  while (g.phase !== 'ask') g.tick(dt);
+  g.addPlayer('late', 'متأخر');
+  assert.equal(g.answer('late', g.q.correct), null, 'late joiner waits this question');
+  while (g.phase === 'ask') g.tick(dt);
+  while (g.phase !== 'ask') g.tick(dt);
+  assert.equal(g.answer('late', g.q.correct), true, 'late joiner plays next question');
 }
 console.log('guess sim ok', items.length, 'images', JSON.stringify(cats));

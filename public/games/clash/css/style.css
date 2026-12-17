@@ -187,3 +187,10 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
 }
+
+.join-badge{position:absolute;top:16px;left:240px;display:flex;align-items:center;gap:12px;background:rgba(13,15,46,.85);border:3px solid var(--sun);border-radius:18px;padding:6px 16px 6px 6px;box-shadow:0 0 20px rgba(255,210,58,.35)}
+.jb-qr{width:84px;height:84px;background:#fff;border-radius:10px;padding:4px}
+.jb-qr svg{width:100%;height:100%;display:block}
+.jb-t{font-size:22px;font-weight:800;line-height:1.15;text-align:center}
+.jb-t b{display:block;font-family:'Changa',monospace;font-size:40px;letter-spacing:6px;color:var(--sun);direction:ltr}
+.jb-t small{display:block;font-size:15px;opacity:.8;font-weight:600}

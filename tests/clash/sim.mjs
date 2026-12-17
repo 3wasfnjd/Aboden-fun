@@ -94,4 +94,13 @@ assert.ok(totals.len / totals.rounds > 12 && totals.len / totals.rounds < 120, '
   const w = wallInfo(R * CFG.ASP, 0, R, CFG.CAR_R); assert.ok(w && w.nx === 1 && w.pen > 0.9);
   const c = wallInfo(R * CFG.ASP - 0.5, R - 0.5, R, CFG.CAR_R); assert.ok(c && c.nx > 0.6 && c.ny > 0.6);
 }
+// لاعب يدخل أثناء المباراة: يتفرج ثم يلعب الجولة الجاية
+{
+  const g = new Clash({ rng: seeded(21) });
+  g.addPlayer('a', 'أ'); g.addPlayer('b', 'ب'); g.startGame(); g.tick(CFG.INTRO + 0.1);
+  assert.ok(g.addPlayer('late', 'متأخر'));
+  assert.equal(g.car('late'), undefined); assert.equal(g.viewFor('late').spec, true);
+  g.endRound(g.car('a')); g.tick(CFG.ROUND_END + 0.1);
+  assert.equal(g.phase, 'intro'); assert.ok(g.car('late'), 'late joiner gets a car next round');
+}
 console.log('clash sim ok');

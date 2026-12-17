@@ -1,8 +1,8 @@
-import { Guess, CFG } from './game.js?v=1';
-import * as net from './net.js?v=1';
+import { Guess, CFG } from './game.js?v=2';
+import * as net from './net.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=1';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -43,9 +43,9 @@ export async function startTv() {
     const base = location.origin + location.pathname;
     const url = base + '?room=' + host.code + (net.isLocal() ? '&local=1' : '');
     window.__joinUrl = url;
-    $('roomCode').textContent = host.code;
+    $('roomCode').textContent = host.code; $('jbCode').textContent = host.code;
     $('joinUrl').textContent = base.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); }
+    try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); $('jbQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); }
     catch (e) { $('qr').textContent = 'افتح الرابط واكتب الرمز'; }
     host.on('connect', (pid, m) => { if (!g.addPlayer(pid, m.name)) host.send(pid, { t: 'full' }); sent.delete(pid); });
     host.on('close', pid => { g.setDisconnected(pid); sent.delete(pid); });

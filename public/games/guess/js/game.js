@@ -69,6 +69,8 @@ export class Guess {
   }
   nextQ() {
     if (this.round >= this.deck.length) { this.phase = 'final'; this.emit({ k: 'final' }); return; }
+    // اللي دخل أثناء المباراة يلعب من القضية الجاية
+    this.players.forEach(p => { if (p.late && p.connected) p.late = false; });
     const item = this.deck[this.round++];
     this.seen.push(item.id);
     const { opts, correct } = makeOptions(item, this.items, this.rng);
