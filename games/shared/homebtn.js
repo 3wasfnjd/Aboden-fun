@@ -4,6 +4,7 @@ const CSS = `
   font-weight:800;border-radius:999px;display:flex;align-items:center;gap:10px;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 8px 20px rgba(0,0,0,.45)}
 .hb-btn:focus{outline:4px solid #f5d98a}
 .hb-tv{left:28px;bottom:28px;font-size:26px;padding:10px 24px 10px 18px}
+.hb-icon{width:66px;height:66px;padding:0;justify-content:center;font-size:32px}
 .hb-phone{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;width:42px;height:42px;justify-content:center;font-size:20px;padding:0}
 .hb-ov{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,5,2,.72);backdrop-filter:blur(4px)}
 .hb-phone-ov{position:fixed}
@@ -44,10 +45,10 @@ function confirmBox(parent, cls, onYes) {
 }
 
 // التلفزيون: الزر يظهر وقت اللعب. Escape / زر الرجوع بالريموت يفتح التأكيد
-export function tvHome(stage, isPlaying, onHome, pos = 'bottom') {
+export function tvHome(stage, isPlaying, onHome, pos = 'bottom', opts = {}) {
   style();
   const b = document.createElement('button');
-  b.className = 'hb-btn hb-tv'; b.innerHTML = '🏠 الرئيسية'; b.style.display = 'none';
+  b.className = 'hb-btn hb-tv' + (opts.icon ? ' hb-icon' : ''); b.innerHTML = opts.icon ? '🏠' : '🏠 الرئيسية'; if (opts.icon) b.setAttribute('aria-label', 'الرئيسية'); b.style.display = 'none';
   if (pos === 'top') { b.style.bottom = 'auto'; b.style.top = '34px'; }
   stage.appendChild(b);
   const open = () => { if (isPlaying() && !stage.querySelector('.hb-ov')) confirmBox(stage, 'hb-tv-ov', onHome); };

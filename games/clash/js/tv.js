@@ -1,9 +1,9 @@
-import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=10';
-import * as net from './net.js?v=10';
-import * as R from './render.js?v=10';
+import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=11';
+import * as net from './net.js?v=11';
+import * as R from './render.js?v=11';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=10';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=11';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -33,7 +33,7 @@ export async function startTv() {
 
   g = new Clash();
   window.__clash = g;
-  tvHome($('stage'), () => g.phase !== 'lobby', () => g.home(), 'top');
+  tvHome($('stage'), () => g.phase !== 'lobby', () => g.home(), 'top', { icon: true });
   $('netStatus').textContent = 'جاري تجهيز الحلبة…';
   let err = null;
   for (let i = 0; i < 5 && !host; i++) {
