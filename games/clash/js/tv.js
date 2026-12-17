@@ -1,9 +1,9 @@
-import { Clash, COLORS, WEAPONS, CFG } from './game.js?v=11';
-import * as net from './net.js?v=11';
-import * as R from './render.js?v=11';
+import { Clash, COLORS, WEAPONS, CFG, MODES, MODE_KEYS, TEAMS } from './game.js?v=12';
+import * as net from './net.js?v=12';
+import * as R from './render.js?v=12';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=11';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=12';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -58,6 +58,7 @@ export async function startTv() {
       else if (m.t === 'boost') g.boost(pid);
       else if (m.t === 'color') g.setColor(pid, m.c);
       else if (m.t === 'bots') g.setBots(g.bots + (m.d > 0 ? 1 : -1));
+      else if (m.t === 'modes') g.setModes(Array.isArray(m.list) ? m.list : []);
       else if (m.t === 'start') g.startGame();
       else if (m.t === 'home') g.home();
       else if (m.t === 'next') g.next();
@@ -113,9 +114,13 @@ function onFx(f) {
   switch (f.k) {
     case 'join': sfx.join(); break;
     case 'color': sfx.click(); break;
-    case 'intro': $('banner').classList.add('hidden'); $('warn').classList.add('hidden'); showCount(''); break;
-    case 'count': sfx.beep(); showCount(AR(f.n)); break;
-    case 'go': sfx.go(); showCount('صادم! 💥'); break;
+    case 'intro': { $('banner').classList.add('hidden'); $('warn').classList.add('hidden'); showCount('');
+      const M = MODES[f.mode] || MODES.battle, mi = $('modeIntro');
+      $('miN').textContent = `الجولة ${AR(f.round)} من ${AR(g.rounds)}`; $('miC').textContent = ''; $('miI').textContent = M.i; $('miT').textContent = M.n; $('miD').textContent = M.d;
+      mi.classList.remove('hidden'); mi.style.animation = 'none'; void mi.offsetWidth; mi.style.animation = '';
+      $('hMode').textContent = `${M.i} ${M.n}`; sfx.join(); break; }
+    case 'count': sfx.beep(); if (!$('modeIntro').classList.contains('hidden')) { const c = $('miC'); c.textContent = AR(f.n); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } else showCount(AR(f.n)); break;
+    case 'go': sfx.go(); $('modeIntro').classList.add('hidden'); showCount(({ race: 'انطلق! 🏁', crown: 'خذ التاج! 👑', bomb: 'لا تمسكها! 💣', sumo: 'دفّ! 🏝️', soccer: 'العب! ⚽' })[g.mode] || 'صادم! 💥'); break;
     case 'bump': sfx.bump(f.s); break;
     case 'wall': sfx.wall(f.s); break;
     case 'hit': sfx.hit(); break;
@@ -129,15 +134,29 @@ function onFx(f) {
     case 'boom': sfx.boom(f.big); break;
     case 'trap': sfx.trap(); caption(`${nm(f.pid)} انحبس في فقاعة 🫧`, 1.6); break;
     case 'pop': sfx.pop(); break;
+    case 'lap': if (f.lap > 1) caption(`${nm(f.pid)} — اللفة ${AR(f.lap)} من ${AR(CFG.LAPS)}`, 1.6); sfx.pick(); break;
+    case 'finish': caption(`${nm(f.pid)} وصل خط النهاية 🏁`, 2.4); sfx.win(); break;
+    case 'pad': sfx.boost(); break;
+    case 'crown': sfx.pick(); caption(f.steal ? `${nm(f.pid)} سرق التاج 👑` : `${nm(f.pid)} أخذ التاج 👑`, 1.6); break;
+    case 'crownDrop': sfx.pop(); caption(`${nm(f.pid)} طاح منه التاج!`, 1.4); break;
+    case 'bombNew': sfx.trap(); caption(`القنبلة مع ${nm(f.pid)} 💣 — صدم أحد عشان تعطيه`, 2.2); break;
+    case 'bombPass': sfx.bump(6); caption(`${nm(f.from)} عطاها ${nm(f.pid)} 💣`, 1.2); break;
+    case 'fall': sfx.ko(); slowmo = 0.5; caption(`${nm(f.pid)} طاح في الموية 💦`, 2); break;
+    case 'crumble': sfx.shrink(); break;
+    case 'goal': { sfx.win(); slowmo = 0.7; const T = TEAMS[f.team]; showCount('قووول! ⚽'); caption(`هدف للفريق <b style="color:${T.c}">${T.n}</b>`, 2.4); break; }
+    case 'kick': sfx.bump(4); break;
+    case 'kickoff': showCount(''); break;
     case 'shrink': sfx.shrink(); $('warn').classList.remove('hidden'); setTimeout(() => $('warn').classList.add('hidden'), 3000); break;
     case 'roundEnd': {
       sfx.win(); slowmo = 1;
       const b = $('banner'); b.classList.remove('hidden');
-      if (f.pid) {
-        const p = g.player(f.pid);
-        $('bT').innerHTML = `${nm(f.pid)} فاز بالجولة!`;
-        $('bS').textContent = `${'★'.repeat(p.wins)}${'☆'.repeat(Math.max(0, CFG.WIN_TO - p.wins))}  ·  أول من يوصل ${AR(CFG.WIN_TO)} نجوم بطل`;
-      } else { $('bT').textContent = 'تعادل! ما فيه فائز'; $('bS').textContent = 'الجولة الجاية تحسم'; }
+      const left = g.rounds - g.round;
+      const sub = left > 0 ? `${left === 1 ? 'باقي جولة وحدة' : left === 2 ? 'باقي جولتين' : `باقي ${AR(left)} جولات`} — الأكثر نجوم هو البطل` : 'هذي آخر جولة!';
+      if (f.team !== null && f.team !== undefined) {
+        const T = TEAMS[f.team]; $('bT').innerHTML = `الفريق <b style="color:${T.c}">${T.n}</b> فاز! ⭐ لكل لاعب فيه`; $('bS').textContent = sub;
+      } else if (f.pid) {
+        $('bT').innerHTML = `${nm(f.pid)} فاز بالجولة! ⭐`; $('bS').textContent = sub;
+      } else { $('bT').textContent = 'تعادل! ما فيه نجمة هالمرة'; $('bS').textContent = sub; }
       b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
       break;
     }
@@ -160,21 +179,22 @@ function render(dt, now) {
   if (ph === 'final') return;
   R.draw(ctx, g, dt, now);
   // HUD
-  $('hRound').textContent = `الجولة ${AR(g.round)}`;
-  const left = Math.max(0, CFG.ROUND_MAX - g.t);
+  $('hRound').textContent = `الجولة ${AR(g.round)} / ${AR(g.rounds)}`;
+  const left = Math.max(0, g.timeLimit() - g.t);
+  modeHud();
   $('hClock').textContent = ph === 'fight' ? AR(Math.ceil(left)) : '';
   $('hClock').classList.toggle('low', left < 15);
   const cards = g.cars.map(c => {
     const p = g.player(c.pid) || {};
-    return { id: c.pid, name: p.name, color: p.color, hearts: c.hearts, alive: c.alive, wins: p.wins, w: c.weapon, bub: c.bubble > 0 };
+    return { id: c.pid, name: p.name, color: p.color, hearts: g.mode === 'battle' ? c.hearts : -1, alive: c.alive, wins: p.wins, w: c.weapon, bub: c.bubble > 0, team: g.mode === 'soccer' ? c.team : -1, x: modeTag(c) };
   });
   const sig = JSON.stringify(cards);
   if (sig !== hudSig) {
     hudSig = sig;
-    const html = c => `<div class="pc${c.alive ? '' : ' out'}" style="--c:${colorOf(c.color).c}">
+    const html = c => `<div class="pc${c.alive ? '' : ' out'}" style="--c:${c.team >= 0 ? TEAMS[c.team].c : colorOf(c.color).c}">
       <img src="art/car_${c.color}.webp" alt=""><div class="pc-i"><div class="pc-n">${esc(c.name)}</div>
-      <div class="pc-h">${'❤️'.repeat(Math.max(0, c.hearts))}${'🖤'.repeat(Math.max(0, CFG.HEARTS - Math.max(0, c.hearts)))}</div>
-      <div class="pc-w">${'★'.repeat(c.wins)}</div></div>${c.w ? `<div class="pc-wp">${WEAPONS[c.w].i}</div>` : ''}${c.alive ? '' : '<div class="pc-x">طلع</div>'}</div>`;
+      <div class="pc-h">${c.hearts >= 0 ? '❤️'.repeat(Math.max(0, c.hearts)) + '🖤'.repeat(Math.max(0, CFG.HEARTS - Math.max(0, c.hearts))) : c.x}</div>
+      <div class="pc-w">${'★'.repeat(c.wins)}</div></div>${c.w ? `<div class="pc-wp">${WEAPONS[c.w].i}</div>` : ''}${c.alive ? '' : `<div class="pc-x">${g.mode === 'sumo' ? 'طاح' : 'طلع'}</div>`}</div>`;
     $('players').innerHTML = cards.map(html).join('');
   }
   if (captionT > 0) { captionT -= dt; if (captionT <= 0) $('caption').classList.add('hidden'); }
@@ -182,10 +202,11 @@ function render(dt, now) {
 
 function renderLobby() {
   const cp = g.connected();
-  const sig = cp.map(p => p.id + p.name + p.color).join('|');
+  const sig = cp.map(p => p.id + p.name + p.color).join('|') + g.modesOn.join(',');
   if (sig === lobbySig) return;
   lobbySig = sig;
   $('pCount').textContent = AR(cp.length);
+  $('lobbyModes').innerHTML = MODE_KEYS.map(k => `<span class="lm${g.modesOn.includes(k) ? ' on' : ''}">${MODES[k].i} ${MODES[k].n}</span>`).join('');
   $('lobbyList').innerHTML = cp.map(p => `<div class="rp" style="--c:${colorOf(p.color).c}"><img src="art/car_${p.color}.webp" alt=""><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span></div>`).join('');
   const h = g.humans().length;
   $('lobbyHint').textContent = !h ? 'بانتظار أول سائق…' : h === 1 && !g.bots ? 'لحالك؟ نضيف لك بوتات تلقائياً — أو ابدأ إذا دخل الباقي' : 'اختاروا ألوانكم من الجوال، وبعدين «ابدأ المعركة»';
@@ -196,7 +217,26 @@ function renderFinal() {
   const slots = [st[1], st[0], st[2]], heights = [230, 320, 170], places = [2, 1, 3];
   $('podium').innerHTML = slots.map((p, i) => p ? `<div class="pd"><div class="who" style="animation-delay:${0.6 + (2 - places[i]) * 0.3}s">
       <span class="cup">${MEDAL[places[i] - 1]}</span><img src="art/car_${p.color}.webp" alt=""><span class="nm" style="color:${colorOf(p.color).c}">${p.bot ? '🤖 ' : ''}${esc(p.name)}</span>
-      <div class="pts">${'★'.repeat(p.wins) || '—'} · ${AR(p.kos)} طلعات</div></div>
+      <div class="pts">${p.wins ? '⭐'.repeat(Math.min(p.wins, 6)) + (p.wins > 6 ? ' ×' + AR(p.wins) : '') : '—'}</div></div>
       <div class="blk" style="height:${heights[i]}px;animation-delay:${(3 - places[i]) * 0.2}s">${AR(places[i])}</div></div>` : '<div class="pd"></div>').join('');
   $('fRest').innerHTML = st.slice(3).map((p, i) => `${AR(i + 4)}. ${esc(p.name)}`).join(' · ');
+}
+
+function modeTag(c) {
+  const ar = n => AR(Math.floor(n));
+  if (g.mode === 'race') { const lap = Math.min(CFG.LAPS, Math.max(1, Math.floor((c.dist || 0) / g.track.N) + 1)); return c.fin ? '🏁 وصل' : `🏁 ${ar(lap)}/${ar(CFG.LAPS)}`; }
+  if (g.mode === 'crown') return `👑 ${ar(c.crownT || 0)}/${ar(CFG.CROWN_GOAL)}`;
+  if (g.mode === 'bomb') return g.bomb && g.bomb.holder === c.pid ? '💣 معه!' : '';
+  if (g.mode === 'soccer') return `⚽ ${TEAMS[c.team].n}`;
+  if (g.mode === 'sumo') return '🏝️';
+  return '';
+}
+let mhSig = '';
+function modeHud() {
+  let h = '';
+  if (g.mode === 'soccer' && g.score) h = `<span style="color:${TEAMS[0].c}">${TEAMS[0].n}</span> <b class="sc" style="background:${TEAMS[0].c}">${g.score[0]}</b> : <b class="sc" style="background:${TEAMS[1].c}">${g.score[1]}</b> <span style="color:${TEAMS[1].c}">${TEAMS[1].n}</span>`;
+  else if (g.mode === 'race') { const ld = g.cars.filter(c => c.alive).sort((a, b) => (b.fin ? 1e9 - b.fin : b.dist) - (a.fin ? 1e9 - a.fin : a.dist))[0]; h = ld ? `المتصدر: ${esc(nameOf(ld.pid))}` : ''; }
+  else if (g.mode === 'crown' && g.crown) h = g.crown.holder ? `👑 مع ${esc(nameOf(g.crown.holder))}` : '👑 التاج على الأرض!';
+  else if (g.mode === 'bomb' && g.bomb && g.bomb.holder) h = `💣 مع ${esc(nameOf(g.bomb.holder))} — ${AR(Math.max(0, Math.ceil(g.bomb.t)))} ث`;
+  if (h !== mhSig) { mhSig = h; $('hInfo').innerHTML = h; $('hInfo').classList.toggle('hidden', !h); }
 }

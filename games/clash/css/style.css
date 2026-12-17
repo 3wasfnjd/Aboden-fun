@@ -192,3 +192,31 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 .jb-qr{width:104px;height:104px;background:#fff;border-radius:10px;padding:4px}
 .jb-qr svg{width:100%;height:100%;display:block}
 .jb-code{font-family:'Changa',monospace;font-size:30px;font-weight:800;letter-spacing:4px;color:var(--sun);direction:ltr;line-height:1.1}
+/* الأنماط */
+.h-mode{background:rgba(13,15,46,.85);border:3px solid var(--sun);border-radius:999px;padding:2px 20px;font-size:26px;font-weight:800}
+.h-mode:empty{display:none}
+.h-info{position:absolute;top:34px;left:50%;transform:translateX(-50%);background:rgba(13,15,46,.88);border:3px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 34px;font-size:34px;font-weight:800;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.mode-intro{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);text-align:center;background:radial-gradient(circle at 50% 30%,rgba(40,30,110,.96),rgba(10,10,36,.96));border:6px solid var(--sun);border-radius:56px;padding:30px 110px 40px;box-shadow:0 0 90px rgba(255,210,58,.45);animation:banIn .7s cubic-bezier(.3,1.5,.5,1)}
+.mi-n{font-size:30px;opacity:.75;font-weight:800;letter-spacing:1px}
+.mi-i{font-size:150px;line-height:1.15;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5));animation:miBob 1.6s ease-in-out infinite}
+.mi-t{font-family:Lalezar,sans-serif;font-size:96px;color:var(--sun);line-height:1;text-shadow:0 6px 0 #7a3b00}
+.mi-d{margin-top:14px;font-size:34px;font-weight:800;max-width:900px}
+@keyframes miBob{50%{transform:translateY(-12px) rotate(-4deg)}}
+.r-modes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.lm{font-size:22px;font-weight:800;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.08);opacity:.4;text-decoration:line-through}
+.lm.on{opacity:1;text-decoration:none;background:rgba(255,210,58,.18);border:2px solid var(--sun)}
+.modes-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.modes-pick button{font:inherit;font-weight:800;font-size:15px;padding:10px 4px;border-radius:16px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;opacity:.5}
+.modes-pick button.on{opacity:1;border-color:var(--sun);background:rgba(255,210,58,.18)}
+.modes-pick button b{display:block;font-size:26px}
+.p-lbl{font-size:15px;opacity:.75;margin-top:10px;font-weight:700}
+.pp-hearts b{font-weight:800}
+.p-play.bomb{box-shadow:inset 0 0 0 6px #ff5a3a;animation:bombP .5s infinite alternate}
+@keyframes bombP{to{box-shadow:inset 0 0 40px 10px #ff5a3a}}
+.pp-ov small{font-size:.6em;opacity:.85}
+.pp-hearts.txt{letter-spacing:0;font-size:20px;filter:none;font-weight:800}
+.mi-c{font-family:Lalezar,sans-serif;font-size:110px;line-height:1;color:#fff;margin-top:6px;min-height:110px;text-shadow:0 0 30px var(--pink)}
+.mi-c.pop{animation:miPop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes miPop{from{transform:scale(2.2);opacity:0}}
+.h-info .sc{display:inline-block;min-width:52px;text-align:center;border-radius:14px;color:#0b0d26;padding:0 10px;font-family:Lalezar,sans-serif}
+.hud ~ .tap-audio,#tv .tap-audio{top:auto;bottom:118px}
