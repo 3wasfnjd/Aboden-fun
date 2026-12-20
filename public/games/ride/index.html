@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../shared/nogesture.js?v=1"></script>
+<meta name="theme-color" content="#16302e">
+<meta name="robots" content="noindex">
+<title>سباق الجسور</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <img class="home-bg" src="art/keyart.webp" alt="">
+  <div class="home-card">
+    <h1>سباق الجسور</h1>
+    <p>سيارات صغيرة… جسور معلّقة… لا تطيح!</p>
+    <button id="btnTv" class="big-btn hot">📺 هذا الجهاز هو التلفزيون</button>
+    <button id="btnPhone" class="big-btn">🎮 أنا سائق (جوال)</button>
+  </div>
+</section>
+
+<section id="tv" class="screen tv hidden">
+  <div id="stage">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <div id="lobby" class="layer lobby hidden">
+      <img class="keyart" src="art/keyart.webp" alt="">
+      <div class="shade"></div>
+      <div class="l-title"><h1>سباق الجسور</h1><div class="l-sub">ميّل جوالك مثل الدركسون · اقفز فوق البراميل · لا تطيح من الجسر</div></div>
+      <div class="l-row">
+        <div class="card join">
+          <div id="qr" class="qr"></div>
+          <div class="j-info">
+            <div class="j-t">امسح الرمز بجوالك</div>
+            <div class="j-or">أو افتح</div>
+            <div id="joinUrl" class="j-url"></div>
+            <div class="j-or">واكتب الرمز</div>
+            <div id="roomCode" class="j-code">----</div>
+          </div>
+        </div>
+        <div class="card roster">
+          <div class="r-head">السائقين <span id="pCount">0</span>/٨</div>
+          <div id="lobbyList" class="r-list"></div>
+          <div id="lobbyHint" class="r-hint">بانتظار أول سائق…</div>
+        </div>
+      </div>
+      <div class="l-feat">
+        <span>🌉 جسور بدون حواجز</span><span>🛢️ براميل تتدحرج</span><span>🚁 هليكوبتر تنزل</span><span>🟨 منحدرات وقفزات</span><span>⚡ أسهم سرعة</span>
+      </div>
+      <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
+      <div id="netStatus" class="net-status"></div>
+    </div>
+
+    <div id="hud" class="layer hud hidden">
+      <div class="board" id="board"></div>
+      <div class="prog"><div class="prog-start">🚦</div><div class="prog-bar"><div id="progDots" class="prog-dots"></div></div><div class="prog-flag">🏁</div></div>
+      <div class="top">
+        <div class="t-race" id="hRace"></div>
+        <div class="t-name" id="hName"></div>
+        <div class="t-clock hidden" id="hClock"></div>
+      </div>
+      <div class="join-badge" id="joinBadge"><div class="jb-qr" id="jbQr"></div><b class="jb-code" id="jbCode">----</b></div>
+      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">ميّلوا الجوالات · زر القفزة يمين · الفرامل يسار</div></div>
+      <div class="lights hidden" id="lights"><i></i><i></i><i></i></div>
+      <div class="caption hidden" id="caption"></div>
+      <div class="results hidden" id="results">
+        <div class="rs-title" id="rsTitle"></div>
+        <div class="rs-head"><span></span><span></span><span>السائق</span><span>الوقت</span><span>نقاط</span><span>المجموع</span></div>
+        <div class="rs-list" id="rsList"></div>
+        <div class="rs-next" id="rsNext"></div>
+      </div>
+    </div>
+
+    <div id="final" class="layer final hidden">
+      <img class="keyart" src="art/keyart.webp" alt=""><div class="shade"></div>
+      <div class="f-title">بطل الجسور</div>
+      <div class="podium" id="podium"></div>
+      <div class="f-rest" id="fRest"></div>
+      <div class="f-next">اضغطوا «سباق جديد» من أي جوال</div>
+    </div>
+  </div>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<section id="phone" class="screen phone hidden">
+  <div id="pJoin" class="p-view p-join">
+    <img class="p-car-hero" src="art/car_blue.webp" alt="">
+    <div class="p-title">سباق الجسور</div>
+    <label>رمز السباق (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="10" autocomplete="off" placeholder="مثلاً: ناصر">
+    <button id="btnJoin" class="big-btn hot">ادخل السباق</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+
+  <div id="pWait" class="p-view p-wait hidden">
+    <div class="p-chip" id="pMe"></div>
+    <div class="p-big">أنت في السباق ✅</div>
+    <div class="p-preview"><img id="myCar" src="art/car_blue.webp" alt=""></div>
+    <div class="p-sub">اختر لون سيارتك</div>
+    <div class="color-grid" id="colorGrid"></div>
+    <div class="ctl-box">
+      <div id="ctlState" class="ctl-state"></div>
+      <button id="btnCal" class="big-btn">شغّل التحكم بالإمالة</button>
+      <button id="btnTouch" class="link-btn">بدّل بين الإمالة واللمس</button>
+    </div>
+    <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
+    <div class="p-how">
+      <div>🚗 امسك الجوال بالعرض وميّله مثل الدركسون — السيارة تمشي لحالها</div>
+      <div>⬆️ زر <b>قفزة</b> يمين: فوق البراميل والحفر</div>
+      <div>✋ زر <b>فرامل</b> يسار: اضغط مطوّل للدرفت في اللفّات</div>
+      <div>🌉 الجسور اللي بدون حبال تطيّح! والمتأخر ينسحب ورا المجموعة</div>
+    </div>
+    <button id="btnStart" class="big-btn hot">🏁 ابدأ السباق</button>
+  </div>
+
+  <div id="pPlay" class="p-view p-play hidden">
+    <div id="touchZone" class="touch-zone"></div>
+    <div class="pp-top">
+      <div class="p-chip" id="pMe2"></div>
+      <div class="pp-prog"><img id="pCarImg" src="art/car_blue.webp" alt=""><div class="pp-bar"><div id="ppProg"></div></div><span>🏁</span></div>
+      <div class="pp-place" id="ppPlace">-</div>
+    </div>
+    <button id="btnBrake" class="pp-btn brake"><b>✋</b><span>فرامل</span></button>
+    <div id="wheelWrap" class="wheel-wrap">
+      <div id="wheel" class="wheel"><div class="w-rim"></div><div class="w-spoke s1"></div><div class="w-spoke s2"></div><div class="w-spoke s3"></div><div class="w-hub"></div><div class="w-top"></div></div>
+      <div class="wheel-tip" id="wheelTip"></div>
+      <div class="touch-tip">👈 اسحب يمين ويسار 👉</div>
+    </div>
+    <button id="btnJump" class="pp-btn jump ready"><b>⬆️</b><span>قفزة</span></button>
+    <div id="ppOv" class="pp-ov hidden"></div>
+  </div>
+
+  <div id="pEnd" class="p-view p-end hidden">
+    <div class="pe-big" id="peBig">🏆</div>
+    <div class="pe-title" id="peTitle"></div>
+    <div class="pe-sub" id="peSub"></div>
+    <button id="btnNext" class="big-btn hot">🏁 سباق جديد</button>
+  </div>
+
+  <div id="calOv" class="cal-ov hidden">
+    <div class="cal-box">
+      <div id="calWheel" class="wheel small"><div class="w-rim"></div><div class="w-spoke s1"></div><div class="w-spoke s2"></div><div class="w-spoke s3"></div><div class="w-hub"></div><div class="w-top"></div></div>
+      <div class="cal-t" id="calT"></div>
+      <div class="cal-s" id="calS"></div>
+      <button id="calBtn" class="big-btn hot hidden">جاهز ✋</button>
+      <button id="calTouch" class="link-btn hidden">أبي اللمس بدال الإمالة</button>
+    </div>
+  </div>
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال بالتلفزيون… نحاول نرجع</div>
+  <div id="rotHint" class="rot-hint"><div>📱↔️</div>لف الجوال بالعرض</div>
+</section>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
