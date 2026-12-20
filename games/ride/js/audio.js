@@ -73,6 +73,7 @@ export const sfx = {
   jump() { if (!ok()) return; osc('sine', 300, 820, 0.18, 0.28); osc('triangle', 600, 1400, 0.12, 0.08, 0.02); },
   ramp() { if (!ok()) return; osc('sawtooth', 160, 420, 0.35, 0.1); noise(0.4, 0.22, 'bandpass', 600, 2400, 0, 1.5); osc('sine', 400, 900, 0.3, 0.15); },
   land() { if (!ok()) return; const now = ctx.currentTime; if (now - lastLand < 0.05) return; lastLand = now; osc('sine', 110, 50, 0.16, 0.35); noise(0.09, 0.18, 'lowpass', 1400, 200); osc('square', 1600, 1200, 0.03, 0.04, 0.03); },
+  nitro() { if (!ok()) return; noise(0.9, 0.45, 'bandpass', 300, 5000, 0, 2.5); osc('sawtooth', 90, 640, 0.8, 0.14); osc('square', 180, 1280, 0.5, 0.05, 0.05); },
   boost() { if (!ok()) return; noise(0.55, 0.35, 'bandpass', 500, 4000, 0, 2); osc('sawtooth', 140, 520, 0.45, 0.1); },
   barrel() { if (!ok()) return; osc('triangle', 220, 160, 0.5, 0.35); osc('triangle', 331, 250, 0.45, 0.2); noise(0.25, 0.4, 'lowpass', 3000, 200); },
   heli() { if (!ok()) return; for (let i = 0; i < 10; i++) noise(0.05, 0.22, 'lowpass', 600, 300, i * 0.07); osc('square', 880, 880, 0.15, 0.08, 0); osc('square', 660, 660, 0.15, 0.08, 0.2); },

@@ -208,3 +208,14 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 .rot-hint.show{display:flex}
 @media (prefers-reduced-motion:reduce){.keyart,.splash img{animation:none}.splash img{opacity:1}}
 .p-play.touch .wheel-wrap{pointer-events:none}
+
+.nitro-btn{position:absolute;z-index:4;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:min(32vw,170px);height:min(32vw,170px);border-radius:50%;background:radial-gradient(circle at 40% 30%,#5a3a2a,#2a160c);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;touch-action:none;opacity:.75;transition:transform .15s}
+.nitro-btn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.nb-bg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:8}
+.nb-fill{fill:none;stroke:#ff8a2a;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .15s linear}
+.nitro-btn b{font-size:52px;line-height:1;filter:grayscale(.7)}
+.nitro-btn.ready{opacity:1;background:radial-gradient(circle at 40% 30%,#ffe08a,#ff7a1a 55%,#b2360a);color:#3a1604;box-shadow:0 8px 0 #7a2208,0 0 40px rgba(255,120,30,.8);animation:nbPulse .8s ease-in-out infinite}
+.nitro-btn.ready b{filter:none}
+.nitro-btn.ready .nb-fill{stroke:#fff}
+.nitro-btn.fire{transform:scale(.9)}
+@keyframes nbPulse{50%{transform:scale(1.07)}}

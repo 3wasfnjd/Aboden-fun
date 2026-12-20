@@ -1,9 +1,9 @@
-import { Race, COLORS, CFG } from './game.js?v=3';
-import * as net from './net.js?v=3';
-import * as R from './render.js?v=3';
+import { Race, COLORS, CFG } from './game.js?v=4';
+import * as net from './net.js?v=4';
+import * as R from './render.js?v=4';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState, engine } from './audio.js?v=3';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState, engine } from './audio.js?v=4';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -56,6 +56,7 @@ export async function startTv() {
       if (!m) return;
       if (m.t === 'in') g.input(pid, (+m.s || 0) / 100, !!m.b);
       else if (m.t === 'jump') g.jump(pid);
+      else if (m.t === 'nitro') g.nitro(pid);
       else if (m.t === 'assist') g.setAssist(pid, !!m.on);
       else if (m.t === 'color') g.setColor(pid, m.c);
       else if (m.t === 'bots') g.setBots(g.bots + (m.d > 0 ? 1 : -1));
@@ -124,6 +125,8 @@ function onFx(f) {
     case 'ramp': sfx.ramp(); break;
     case 'land': sfx.land(); break;
     case 'pad': sfx.boost(); break;
+    case 'nitro': sfx.nitro(); break;
+    case 'ram': sfx.bump(10); caption(`${nm(f.pid)} دفّ ${nm(f.other)} بالتيربو! 🔥`, 1.4); break;
     case 'barrel': sfx.barrel(); caption(`${nm(f.pid)} صدم برميل! 🛢️`, 1.4); break;
     case 'heliWarn': sfx.heli(); break;
     case 'heliLand': sfx.thud(); break;
