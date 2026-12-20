@@ -43,6 +43,7 @@ console.log(stats, 'avg race', (stats.time / stats.races).toFixed(1));
 assert.equal(stats.races, 15);
 assert.ok(stats.fin / stats.cars > 0.8, 'most cars finish');
 assert.ok(stats.ramp > 20, 'ramps used');
+assert.equal(stats.jump, 0, 'bots no longer jump');
 assert.ok(stats.time / stats.races > 40 && stats.time / stats.races < 150, 'race length');
 // لاعب واقف (ما يحرك) يتسحب مع المجموعة وما يعلق
 {

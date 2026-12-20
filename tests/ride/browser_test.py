@@ -83,10 +83,7 @@ try:
         ph.mouse.move(box['x'] + 420, box['y'] + 200); ph.mouse.down(); ph.mouse.move(box['x'] + 520, box['y'] + 200, steps=5); time.sleep(0.3)
         tin2 = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).tin"); print('touch tin', tin2); assert tin2 > 0.4
         ph.mouse.up(); time.sleep(0.2)
-        # قفزة
-        z0 = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).jcd")
-        ph.click('#btnJump'); time.sleep(0.15)
-        jcd = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).jcd"); print('jump cd', z0, jcd); assert jcd > 0.3
+        assert ph.locator('#btnJump').count() == 0 and ph.locator('#btnBrake').count() == 0
         # نخلي البوت يسوق عن الجميع
         tv.evaluate("__ride.cars.forEach(c=>{c.bot=true;c.skill=0.92;c.blat=0;c.bt=0;c.wob=0})")
         shots = 0; t_end = time.time() + (400 if FULL else 70); seen = set()

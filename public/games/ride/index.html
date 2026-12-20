@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>سباق الجسور</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -54,7 +54,7 @@
         </div>
       </div>
       <div class="l-feat">
-        <span>🌉 جسور بدون حواجز</span><span>🛢️ براميل تتدحرج</span><span>🚁 هليكوبتر تنزل</span><span>🟨 منحدرات وقفزات</span><span>⚡ أسهم سرعة</span>
+        <span>🌉 جسور بدون حواجز</span><span>🛢️ براميل تتدحرج</span><span>🚁 هليكوبتر تنزل</span><span>🟨 منحدرات تطيّرك</span><span>⚡ أسهم سرعة</span>
       </div>
       <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
       <div id="netStatus" class="net-status"></div>
@@ -69,7 +69,7 @@
         <div class="t-clock hidden" id="hClock"></div>
       </div>
       <div class="join-badge" id="joinBadge"><div class="jb-qr" id="jbQr"></div><b class="jb-code" id="jbCode">----</b></div>
-      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">ميّلوا الجوالات · زر القفزة يمين · الفرامل يسار</div></div>
+      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">ميّلوا الجوالات يمين ويسار — السيارة تمشي لحالها</div></div>
       <div class="lights hidden" id="lights"><i></i><i></i><i></i></div>
       <div class="caption hidden" id="caption"></div>
       <div class="results hidden" id="results">
@@ -119,8 +119,8 @@
     <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
     <div class="p-how">
       <div>🚗 امسك الجوال بالعرض وميّله مثل الدركسون — السيارة تمشي لحالها</div>
-      <div>⬆️ زر <b>قفزة</b> يمين: فوق البراميل والحفر</div>
-      <div>✋ زر <b>فرامل</b> يسار: اضغط مطوّل للدرفت في اللفّات</div>
+      <div>🛢️ تفادى البراميل والهليكوبتر بالميلان يمين ويسار</div>
+      <div>🟨 المنحدرات الصفراء تقفّزك فوق الحفر لحالها</div>
       <div>🌉 الجسور اللي بدون حبال تطيّح! والمتأخر ينسحب ورا المجموعة</div>
     </div>
     <button id="btnStart" class="big-btn hot">🏁 ابدأ السباق</button>
@@ -133,13 +133,11 @@
       <div class="pp-prog"><img id="pCarImg" src="art/car_blue.webp" alt=""><div class="pp-bar"><div id="ppProg"></div></div><span>🏁</span></div>
       <div class="pp-place" id="ppPlace">-</div>
     </div>
-    <button id="btnBrake" class="pp-btn brake"><b>✋</b><span>فرامل</span></button>
     <div id="wheelWrap" class="wheel-wrap">
       <div id="wheel" class="wheel"><div class="w-rim"></div><div class="w-spoke s1"></div><div class="w-spoke s2"></div><div class="w-spoke s3"></div><div class="w-hub"></div><div class="w-top"></div></div>
       <div class="wheel-tip" id="wheelTip"></div>
       <div class="touch-tip">👈 اسحب يمين ويسار 👉</div>
     </div>
-    <button id="btnJump" class="pp-btn jump ready"><b>⬆️</b><span>قفزة</span></button>
     <div id="ppOv" class="pp-ov hidden"></div>
   </div>
 
@@ -163,6 +161,6 @@
   <div id="rotHint" class="rot-hint"><div>📱↔️</div>لف الجوال بالعرض</div>
 </section>
 
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
