@@ -1,9 +1,9 @@
-import { Race, COLORS, CFG } from './game.js?v=1';
-import * as net from './net.js?v=1';
-import * as R from './render.js?v=1';
+import { Race, COLORS, CFG } from './game.js?v=2';
+import * as net from './net.js?v=2';
+import * as R from './render.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { unlock, ready as audioReady, sfx, music, loadMusic, onState, engine } from './audio.js?v=1';
+import { unlock, ready as audioReady, sfx, music, loadMusic, onState, engine } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -56,6 +56,7 @@ export async function startTv() {
       if (!m) return;
       if (m.t === 'in') g.input(pid, (+m.s || 0) / 100, !!m.b);
       else if (m.t === 'jump') g.jump(pid);
+      else if (m.t === 'assist') g.setAssist(pid, !!m.on);
       else if (m.t === 'color') g.setColor(pid, m.c);
       else if (m.t === 'bots') g.setBots(g.bots + (m.d > 0 ? 1 : -1));
       else if (m.t === 'start') g.startGame();

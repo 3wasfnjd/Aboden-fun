@@ -187,7 +187,7 @@ export class Race {
     if (humans.length >= CFG.MAX_PLAYERS) return false;
     // لو مليانة بوتات نشيل بوت
     if (this.players.length >= CFG.MAX_PLAYERS) { const b = this.players.findLast(p => p.bot); if (b) this.removePlayer(b.id); else return false; }
-    this.players.push({ id, name: String(name || 'لاعب').slice(0, 12), color: this.freeColor(), pts: 0, connected: true, bot: false, spect: this.phase !== 'lobby' });
+    this.players.push({ id, name: String(name || 'لاعب').slice(0, 12), color: this.freeColor(), pts: 0, connected: true, bot: false, assist: true, spect: this.phase !== 'lobby' });
     this.emit({ k: 'join', pid: id });
     return true;
   }
@@ -217,6 +217,8 @@ export class Race {
 
   // ---- التحكم ----
   input(id, steer, brake) { const c = this.car(id); if (!c) return; c.tin = clamp(+steer || 0, -1, 1); c.brake = !!brake; }
+  // مساعدة القيادة: السيارة تمشي مع المسار، والتحكم يحدد مكانها يمين/يسار الطريق
+  setAssist(id, on) { const p = this.player(id); if (!p) return; p.assist = !!on; const c = this.car(id); if (c) c.assist = !!on; }
   jump(id) {
     const c = this.car(id); if (!c || this.phase !== 'race' || c.fall > 0 || c.fin) return;
     if (c.z <= 0 && c.jcd <= 0 && c.stun <= 0) { c.vz = CFG.JUMP_V; c.z = 0.001; c.jcd = CFG.JUMP_CD; this.emit({ k: 'jump', pid: c.pid }); }
@@ -253,7 +255,7 @@ export class Race {
         pid: p.id, bot: p.bot, skill: p.skill || 1, x: P.x, y: P.y, h: P.a, vx: 0, vy: 0, z: 0, vz: 0,
         tin: 0, st: 0, brake: false, jcd: 0, stun: 0, spin: 0, boost: 0, fall: 0, ghost: 0,
         ti: P.p.i, s, lat, safeS: s, fin: 0, finT: 0, lagT: 0, place: idx + 1, onKind: 'stone', drift: 0,
-        blat: 0, bt: 0, wob: this.rng() * 6.28,
+        blat: 0, bt: 0, wob: this.rng() * 6.28, assist: !p.bot && p.assist !== false, aLat: lat,
       };
     });
     this.phase = 'intro'; this.t = 0; this.firstFin = 0; this.finCount = 0;
@@ -345,7 +347,9 @@ export class Race {
       return;
     }
     // التوجيه بنعومة (يخفف تقطع الشبكة)
-    c.st += (c.tin - c.st) * (1 - Math.exp(-16 * dt));
+    let want = c.tin;
+    if (c.assist && !c.bot && !c.fin) want = this.assistSteer(c, dt);
+    c.st += (want - c.st) * (1 - Math.exp(-16 * dt));
     const air = c.z > 0;
     let fx = Math.cos(c.h), fy = Math.sin(c.h);
     let vF = c.vx * fx + c.vy * fy;
@@ -388,6 +392,14 @@ export class Race {
         // المنحدر يعطي دفعة تكفي تعدّي الفجوة
         const nv = Math.max(vF, 10.5); c.vx += fx * (nv - vF); c.vy += fy * (nv - vF);
         c.vz = 8.8; c.z = 0.001; this.emit({ k: 'ramp', pid: c.pid });
+      } else if (c.assist && !K.wall && !K.hole && Math.abs(pr.lat) > hw - 0.55 && Math.abs(pr.lat) < hw + 0.25) {
+        // مساعدة: حافة مغناطيسية خفيفة تمنع الطيحة إلا بدفة قوية
+        const sg = Math.sign(pr.lat), nx = -tr.ty[pr.i] * sg, ny = tr.tx[pr.i] * sg;
+        const vn = c.vx * nx + c.vy * ny;
+        if (vn > 0) { c.vx -= nx * vn * 0.85; c.vy -= ny * vn * 0.85; }
+        const push = Math.min(Math.abs(pr.lat) - (hw - 0.55), 2.2 * dt);
+        c.x -= nx * push; c.y -= ny * push;
+        c.safeS = Math.max(c.safeS, pr.s);
       } else if (K.hole || (!K.wall && Math.abs(pr.lat) > hw + 0.25)) {
         this.startFall(c); return;
       } else if (K.wall && Math.abs(pr.lat) > hw - CFG.CAR_R * 0.8) {
@@ -537,6 +549,19 @@ export class Race {
     }
   }
 
+  assistSteer(c, dt) {
+    const tr = this.track, p = sampleAt(tr, c.s);
+    const hw = p.w / 2, edge = Math.max(0, hw - (KIND[p.k].wall ? 0.9 : 1.05));
+    // الإمالة = مكانك على عرض الطريق (الوسط = نص الطريق)
+    const target = clamp(c.tin * 1.15, -1, 1) * edge;
+    c.aLat += clamp(target - c.aLat, -7 * dt, 7 * dt);
+    c.aLat = clamp(c.aLat, -edge, edge);
+    const sp = Math.hypot(c.vx, c.vy);
+    const P = pointAt(tr, c.s + 2.4 + Math.max(3, sp) * 0.3, c.aLat);
+    const ang = Math.atan2(P.y - c.y, P.x - c.x);
+    return clamp(wrapA(ang - c.h) * 2.6, -1, 1);
+  }
+
   // ---- البوت ----
   botThink(c, dt) {
     const tr = this.track;
@@ -590,7 +615,7 @@ export class Race {
     const p = this.player(id);
     const v = { phase: this.phase, race: this.race, races: CFG.RACES, bots: this.bots, n: this.players.length };
     if (!p) return v;
-    v.me = { name: p.name, color: p.color, pts: p.pts, spect: !!p.spect };
+    v.me = { name: p.name, color: p.color, pts: p.pts, spect: !!p.spect, assist: p.assist !== false };
     if (this.phase === 'lobby') {
       v.taken = this.players.filter(q => q.id !== id && !q.bot).map(q => q.color);
       v.list = this.players.map(q => ({ name: q.name, color: q.color, bot: q.bot }));
