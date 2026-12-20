@@ -1,9 +1,9 @@
-import * as net from './net.js?v=2';
-import { COLORS, CFG } from './game.js?v=2';
+import * as net from './net.js?v=3';
+import { COLORS, CFG } from './game.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=2';
+import { unlock, sfx } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -41,11 +41,13 @@ function onMotion(e) {
   ctl.gx = a.x; ctl.gy = a.y; ctl.gz = a.z || 0; ctl.got = true;
   if (ctl.mode === 'tilt' && ctl.cal) {
     const ang = tiltAngle() - ctl.cal.zero;
-    const DEAD = 2.2, FULL = assistOn() ? 20 : 23;
+    const DEAD = 1.5, FULL = assistOn() ? 22 : 23;
     const u = clamp((Math.abs(ang) - DEAD) / (FULL - DEAD), 0, 1);
-    const st = Math.sign(ang) * Math.pow(u, assistOn() ? 1 : 1.2);
+    // منحنى ناعم: دقيق قرب الوسط وما يقفز فجأة
+    const st = Math.sign(ang) * (u * u * (3 - 2 * u) * 0.55 + u * 0.45);
     ctl.raw = st;
-    ctl.val += (st - ctl.val) * 0.5;
+    const now = performance.now(), dtm = Math.min(0.1, (now - (ctl.lt || now)) / 1000) || 0.016; ctl.lt = now;
+    ctl.val += (st - ctl.val) * (1 - Math.exp(-dtm * 14));
     if (Math.abs(ctl.val) < 0.01) ctl.val = 0;
   }
   if (calStep) calTick();
@@ -164,11 +166,6 @@ export function startPhone() {
     send({ t: 'color', c: b.dataset.c }); store.set('ride-color', b.dataset.c); buzz(20); sfx.click();
   });
   // أزرار السباق
-  const jb = $('btnJump'), bb = $('btnBrake');
-  jb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); jb.classList.add('down'); if (view && view.car && view.car.jr) { send({ t: 'jump' }); buzz(30); } else buzz(8); });
-  bb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); bb.classList.add('down'); ctl.brake = true; buzz(15); sendIn(true); });
-  const up = (el, fn) => ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => { el.classList.remove('down'); if (fn) fn(); }));
-  up(jb); up(bb, () => { ctl.brake = false; sendIn(true); });
   $('wheelWrap').addEventListener('pointerdown', e => { if (ctl.mode === 'tilt') { e.preventDefault(); recenter(); } });
   setupTouch();
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
@@ -190,7 +187,7 @@ function setupTouch() {
   });
   z.addEventListener('pointermove', e => {
     if (e.pointerId !== ctl.touchId) return;
-    const d = e.clientX - ctl.tx0, MAX = Math.min(130, innerWidth * 0.16);
+    const d = e.clientX - ctl.tx0, MAX = Math.min(150, innerWidth * 0.2);
     if (Math.abs(d) > MAX) ctl.tx0 = e.clientX - Math.sign(d) * MAX;
     ctl.val = clamp((e.clientX - ctl.tx0) / MAX, -1, 1);
   });
@@ -296,7 +293,6 @@ function render(prev) {
   if (c) {
     $('ppPlace').innerHTML = `${AR(c.place)}<small> من ${AR(c.of)}</small>`;
     $('ppProg').style.width = c.prog + '%';
-    $('btnJump').classList.toggle('ready', !!c.jr && !c.fall);
     $('pPlay').classList.toggle('boosting', !!c.boost);
     const pc = prev && prev.car;
     if (pc) {

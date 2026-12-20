@@ -178,7 +178,7 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 .pp-btn.brake{left:max(18px,env(safe-area-inset-left));background:radial-gradient(circle at 40% 30%,#a8e8ff,#3a8adf 60%,#1a4a8a);box-shadow:0 8px 0 #0f2c55,0 0 30px rgba(60,160,255,.35)}
 .pp-btn.down{transform:translateY(6px) scale(.96);box-shadow:0 2px 0 rgba(0,0,0,.5)}
 .wheel-wrap{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);z-index:2;text-align:center}
-.wheel{position:relative;width:min(44vh,230px);height:min(44vh,230px);margin:0 auto;will-change:transform}
+.wheel{position:relative;width:min(62vh,290px);height:min(62vh,290px);margin:0 auto;will-change:transform}
 .wheel.small{width:130px;height:130px;margin-bottom:10px}
 .w-rim{position:absolute;inset:0;border-radius:50%;border:clamp(12px,4.5vh,22px) solid #2a2a30;box-shadow:inset 0 0 0 3px #4a4a55,0 10px 24px rgba(0,0,0,.6),0 0 0 3px #111}
 .w-spoke{position:absolute;left:50%;top:50%;width:8%;height:46%;background:#3a3a44;transform-origin:50% 0;border-radius:6px}

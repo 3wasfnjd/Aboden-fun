@@ -480,7 +480,7 @@ export class Race {
         const w = sampleAt(tr, s).w / 2 - 0.9;
         this.barrels.push({ s, lat: (this.rng() * 2 - 1) * w, vs: -(4.5 + this.rng() * 2), x: 0, y: 0, rot: 0, alive: true, out: 0 });
       }
-      this.barrelCd = 0.75 + this.rng() * 0.8;
+      this.barrelCd = 1.0 + this.rng() * 0.9;
     }
     for (const b of this.barrels) {
       if (b.hit) { b.out -= dt; b.x += b.dx * dt; b.y += b.dy * dt; b.rot += dt * 8; continue; }
@@ -554,12 +554,12 @@ export class Race {
     const hw = p.w / 2, edge = Math.max(0, hw - (KIND[p.k].wall ? 0.9 : 1.05));
     // الإمالة = مكانك على عرض الطريق (الوسط = نص الطريق)
     const target = clamp(c.tin * 1.15, -1, 1) * edge;
-    c.aLat += clamp(target - c.aLat, -7 * dt, 7 * dt);
+    c.aLat += clamp((target - c.aLat) * (1 - Math.exp(-4.5 * dt)), -6 * dt, 6 * dt);
     c.aLat = clamp(c.aLat, -edge, edge);
     const sp = Math.hypot(c.vx, c.vy);
     const P = pointAt(tr, c.s + 2.4 + Math.max(3, sp) * 0.3, c.aLat);
     const ang = Math.atan2(P.y - c.y, P.x - c.x);
-    return clamp(wrapA(ang - c.h) * 2.6, -1, 1);
+    return clamp(wrapA(ang - c.h) * 2.2, -1, 1);
   }
 
   // ---- البوت ----
@@ -576,8 +576,7 @@ export class Race {
       if (b.hit) continue;
       const ds = b.s - c.s;
       if (ds > 0 && ds < 7 && Math.abs(b.lat - c.lat) < 1.5) {
-        if (c.jcd <= 0 && ds < 3.2 && this.rng() < c.skill) this.jump(c.pid);
-        else tl = b.lat > c.lat ? b.lat - 2 : b.lat + 2;
+        tl = b.lat > c.lat ? b.lat - 2.2 : b.lat + 2.2;
       }
     }
     for (const H of this.helis) {
