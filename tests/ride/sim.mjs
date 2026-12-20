@@ -52,4 +52,21 @@ assert.ok(stats.time / stats.races > 40 && stats.time / stats.races < 150, 'race
   console.log('idle human pulls', pulls);
   assert.ok(pulls >= 1);
 }
+// مساعدة القيادة: لاعب يميّل عشوائياً ما يطيح ويوصل
+{
+  let falls = 0, fins = 0, races = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const g = new Race({ rng: seeded(seed * 97) }); g.addPlayer('h1', 'x'); g.addPlayer('h2', 'y'); g.setBots(2); g.startGame();
+    let t = 0, ti = 0;
+    while (g.phase !== 'results' && t < 400) {
+      g.tick(1 / 60); t += 1 / 60;
+      if ((ti++ % 120) === 0) { g.input('h1', Math.sin(t * 0.7 + seed) * 1.0, false); g.input('h2', seed % 2 ? 1 : -1, false); }
+      g.takeFx().forEach(f => { if (f.k === 'fall' && (f.pid === 'h1' || f.pid === 'h2')) falls++; });
+    }
+    races++; fins += g.results.filter(r => (r.pid === 'h1' || r.pid === 'h2') && r.fin).length;
+  }
+  console.log('assist: human falls', falls, 'finished', fins, 'of', races * 2);
+  assert.ok(falls <= 3, 'assist keeps humans on track');
+  assert.ok(fins >= races * 2 - 1, 'assisted humans finish');
+}
 console.log('ride sim ok');

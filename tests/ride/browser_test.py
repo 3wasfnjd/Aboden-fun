@@ -45,6 +45,14 @@ try:
         p0.screenshot(path=f'{OUT}/03_cal_done.png')
         p0.click('#calBtn'); time.sleep(0.3); p0.evaluate("window.__gx=0")
         assert 'إمالة' in p0.inner_text('#ctlState')
+        # مساعدة القيادة شغالة افتراضياً ونقدر نطفيها
+        time.sleep(0.4)
+        assert tv.evaluate("__ride.players.find(p=>p.name==='عبودي').assist") is True
+        p0.click('#btnAssist'); time.sleep(0.4)
+        assert tv.evaluate("__ride.players.find(p=>p.name==='عبودي').assist") is False
+        p0.click('#btnAssist'); time.sleep(0.4)
+        assert tv.evaluate("__ride.players.find(p=>p.name==='عبودي').assist") is True
+        p0.screenshot(path=f'{OUT}/03b_assist.png')
         # الثاني باللمس
         phones[1].click('#btnTouch'); time.sleep(0.2)
         assert 'سحب' in phones[1].inner_text('#ctlState')

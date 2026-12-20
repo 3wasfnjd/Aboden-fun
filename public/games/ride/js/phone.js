@@ -1,9 +1,9 @@
-import * as net from './net.js?v=1';
-import { COLORS, CFG } from './game.js?v=1';
+import * as net from './net.js?v=2';
+import { COLORS, CFG } from './game.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=1';
+import { unlock, sfx } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -18,6 +18,13 @@ const MEDAL = ['🥇', '🥈', '🥉'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 let client = null, view = null;
+const assistOn = () => store.get('ride-assist') !== '0';
+function paintAssist() {
+  const on = assistOn();
+  $('btnAssist').classList.toggle('on', on);
+  $('btnAssist').innerHTML = `🛟 مساعدة القيادة: <b>${on ? 'شغّالة' : 'طافية'}</b>`;
+  $('assistTip').textContent = on ? 'السيارة تمشي مع الطريق لحالها، وأنت تميّل يمين ويسار تختار مكانها' : 'تحكم كامل: أنت اللي تلف السيارة بنفسك (أصعب)';
+}
 
 // ---------- التحكم ----------
 // mode: tilt (إمالة) أو touch (سحب)
@@ -34,9 +41,9 @@ function onMotion(e) {
   ctl.gx = a.x; ctl.gy = a.y; ctl.gz = a.z || 0; ctl.got = true;
   if (ctl.mode === 'tilt' && ctl.cal) {
     const ang = tiltAngle() - ctl.cal.zero;
-    const DEAD = 2.2, FULL = 23;
+    const DEAD = 2.2, FULL = assistOn() ? 20 : 23;
     const u = clamp((Math.abs(ang) - DEAD) / (FULL - DEAD), 0, 1);
-    const st = Math.sign(ang) * Math.pow(u, 1.2);
+    const st = Math.sign(ang) * Math.pow(u, assistOn() ? 1 : 1.2);
     ctl.raw = st;
     ctl.val += (st - ctl.val) * 0.5;
     if (Math.abs(ctl.val) < 0.01) ctl.val = 0;
@@ -146,6 +153,8 @@ export function startPhone() {
   $('botPlus').onclick = () => { send({ t: 'bots', d: 1 }); sfx.click(); };
   $('botMinus').onclick = () => { send({ t: 'bots', d: -1 }); sfx.click(); };
   $('btnCal').onclick = startCal;
+  $('btnAssist').onclick = () => { store.set('ride-assist', assistOn() ? '0' : '1'); paintAssist(); send({ t: 'assist', on: assistOn() }); buzz(20); sfx.click(); };
+  paintAssist();
   $('calBtn').onclick = calDone;
   $('calTouch').onclick = () => { setMode('touch'); calStep = 0; $('calOv').classList.add('hidden'); };
   $('btnTouch').onclick = () => { setMode(ctl.mode === 'touch' && ctl.cal ? 'tilt' : 'touch'); if (ctl.mode === 'tilt' && !ctl.ok) startCal(); };
@@ -241,6 +250,7 @@ async function join() {
   client.on('lost', () => $('pLost').classList.remove('hidden'));
   client.on('reopen', () => $('pLost').classList.add('hidden'));
   only('pWait');
+  setTimeout(() => send({ t: 'assist', on: assistOn() }), 300);
   const pref = store.get('ride-color');
   if (pref) setTimeout(() => send({ t: 'color', c: pref }), 400);
 }

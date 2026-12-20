@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>سباق الجسور</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -113,6 +113,8 @@
       <div id="ctlState" class="ctl-state"></div>
       <button id="btnCal" class="big-btn">شغّل التحكم بالإمالة</button>
       <button id="btnTouch" class="link-btn">بدّل بين الإمالة واللمس</button>
+      <button id="btnAssist" class="assist-btn on">🛟 مساعدة القيادة: <b>شغّالة</b></button>
+      <div class="assist-tip" id="assistTip">السيارة تمشي مع الطريق لحالها، وأنت تميّل يمين ويسار تختار مكانها</div>
     </div>
     <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
     <div class="p-how">
@@ -161,6 +163,6 @@
   <div id="rotHint" class="rot-hint"><div>📱↔️</div>لف الجوال بالعرض</div>
 </section>
 
-<script type="module" src="js/main.js?v=1"></script>
+<script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // رسم سباق الجسور على كانفس 1920×1080 — كاميرا وحدة تلف مع المضمار
-import { CFG, COLORS, KIND, sampleAt, pointAt } from './game.js?v=1';
+import { CFG, COLORS, KIND, sampleAt, pointAt } from './game.js?v=2';
 
 const W = 1920, H = 1080, AX = W / 2, AY = H * 0.75;
 const TAU = Math.PI * 2;

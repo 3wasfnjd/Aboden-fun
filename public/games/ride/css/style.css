@@ -23,6 +23,10 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 .big-btn.hot{background:linear-gradient(180deg,#ffc25a,#ff8a2a 55%,#e0561a);color:#3a1604;border:0;box-shadow:0 7px 0 #8a3208,0 0 26px rgba(255,140,40,.5)}
 .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #24140a}
 .big-btn:disabled{opacity:.6}
+.assist-btn{display:block;width:100%;margin-top:8px;padding:10px;border-radius:14px;font-size:17px;font-weight:700;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.2)}
+.assist-btn.on{border-color:#7dff9a;background:rgba(40,120,60,.35)}
+.assist-btn b{color:var(--gold)}
+.assist-tip{font-size:13px;opacity:.8;margin-top:6px}
 .link-btn{background:none;color:var(--gold);text-decoration:underline;font-size:16px;padding:8px;font-weight:700}
 
 /* ---------- التلفزيون ---------- */
