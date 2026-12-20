@@ -4,6 +4,7 @@ export const CFG = {
   PPU: 58,            // بكسل لكل وحدة عند تكبير ١
   VMAX: 11, ACC: 8.5, BRAKE: 16, BOOST_V: 16.5, BOOST_T: 1.5,
   TURN: 2.6, GRIP: 9, DRIFT_GRIP: 2.0, CAR_R: 0.78,
+  NITRO_FILL: 7.5, NITRO_T: 1.8,
   JUMP_V: 6.4, GRAV: 22, JUMP_CD: 1.1,
   FALL_T: 1.35, GHOST_T: 1.7,
   RACES: 3, INTRO: 3.4, COUNT: 3.2, AFTER_FIRST: 12, RACE_MAX: 210, RESULTS: 6.5,
@@ -217,6 +218,14 @@ export class Race {
 
   // ---- التحكم ----
   input(id, steer, brake) { const c = this.car(id); if (!c) return; c.tin = clamp(+steer || 0, -1, 1); c.brake = !!brake; }
+  // زر التيربو: يتعبّى مع الوقت ويعطي دفعة قوية
+  nitro(id) {
+    const c = this.car(id); if (!c || this.phase !== 'race' || c.fall > 0 || c.fin || c.stun > 0) return false;
+    if (c.nitro < 1) return false;
+    c.nitro = 0; c.boost = CFG.NITRO_T; c.ram = CFG.NITRO_T;
+    this.emit({ k: 'nitro', pid: c.pid });
+    return true;
+  }
   // مساعدة القيادة: السيارة تمشي مع المسار، والتحكم يحدد مكانها يمين/يسار الطريق
   setAssist(id, on) { const p = this.player(id); if (!p) return; p.assist = !!on; const c = this.car(id); if (c) c.assist = !!on; }
   jump(id) {
@@ -255,7 +264,7 @@ export class Race {
         pid: p.id, bot: p.bot, skill: p.skill || 1, x: P.x, y: P.y, h: P.a, vx: 0, vy: 0, z: 0, vz: 0,
         tin: 0, st: 0, brake: false, jcd: 0, stun: 0, spin: 0, boost: 0, fall: 0, ghost: 0,
         ti: P.p.i, s, lat, safeS: s, fin: 0, finT: 0, lagT: 0, place: idx + 1, onKind: 'stone', drift: 0,
-        blat: 0, bt: 0, wob: this.rng() * 6.28, assist: !p.bot && p.assist !== false, aLat: lat,
+        nitro: 0.35, ram: 0, blat: 0, bt: 0, wob: this.rng() * 6.28, assist: !p.bot && p.assist !== false, aLat: lat,
       };
     });
     this.phase = 'intro'; this.t = 0; this.firstFin = 0; this.finCount = 0;
@@ -340,7 +349,8 @@ export class Race {
   }
 
   stepCar(c, dt, tr) {
-    c.jcd = Math.max(0, c.jcd - dt); c.ghost = Math.max(0, c.ghost - dt); c.boost = Math.max(0, c.boost - dt);
+    c.jcd = Math.max(0, c.jcd - dt); c.ghost = Math.max(0, c.ghost - dt); c.boost = Math.max(0, c.boost - dt); c.ram = Math.max(0, (c.ram || 0) - dt);
+    if (this.phase === 'race' && c.fall <= 0 && !c.fin && c.ram <= 0) c.nitro = Math.min(1, (c.nitro || 0) + dt / CFG.NITRO_FILL);
     if (c.fall > 0) {
       c.fall -= dt;
       if (c.fall <= 0) this.respawn(c, c.safeS - 2);
@@ -464,6 +474,13 @@ export class Race {
         const imp = -rv * 0.8;
         a.vx -= nx * imp / 2; a.vy -= ny * imp / 2; b.vx += nx * imp / 2; b.vy += ny * imp / 2;
         if (imp > 2) this.emit({ k: 'bump', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v: imp, a: a.pid, b: b.pid });
+        // صدمة التيربو: تدف اللي قدامك جنب
+        for (const [r, o, sg] of [[a, b, 1], [b, a, -1]]) {
+          if (r.ram > 0 && o.ram <= 0 && o.stun <= 0) {
+            o.vx += nx * sg * 5; o.vy += ny * sg * 5; o.stun = 0.5; o.spin = (this.rng() < 0.5 ? -1 : 1) * 6;
+            this.emit({ k: 'ram', pid: r.pid, other: o.pid, x: o.x, y: o.y });
+          }
+        }
       }
     }
   }
@@ -592,6 +609,7 @@ export class Race {
     const p1 = sampleAt(tr, c.s + 6), p0 = sampleAt(tr, c.s);
     const turn = Math.abs(wrapA(Math.atan2(p1.ty, p1.tx) - Math.atan2(p0.ty, p0.tx)));
     c.brake = turn > 0.75 && Math.hypot(c.vx, c.vy) > 8;
+    if (c.nitro >= 1 && turn < 0.3 && this.rng() < dt * 0.8) this.nitro(c.pid);
   }
 
   endRace() {
@@ -626,7 +644,7 @@ export class Race {
       v.car = {
         place: c.place, of: this.cars.length, prog: Math.round(clamp(c.s / this.track.finishS, 0, 1) * 100),
         fall: c.fall > 0 ? 1 : 0, stun: c.stun > 0 ? 1 : 0, air: c.z > 0 ? 1 : 0, jr: c.jcd <= 0 ? 1 : 0,
-        fin: c.fin, boost: c.boost > 0 ? 1 : 0,
+        fin: c.fin, boost: c.boost > 0 ? 1 : 0, nitro: Math.round((c.nitro || 0) * 20) / 20,
       };
     }
     if (this.phase === 'results' || this.phase === 'final') {

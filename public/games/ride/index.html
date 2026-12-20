@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>سباق الجسور</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -69,7 +69,7 @@
         <div class="t-clock hidden" id="hClock"></div>
       </div>
       <div class="join-badge" id="joinBadge"><div class="jb-qr" id="jbQr"></div><b class="jb-code" id="jbCode">----</b></div>
-      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">ميّلوا الجوالات يمين ويسار — السيارة تمشي لحالها</div></div>
+      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">ميّلوا الجوالات يمين ويسار — واضغطوا 🔥 التيربو لما يتعبّى</div></div>
       <div class="lights hidden" id="lights"><i></i><i></i><i></i></div>
       <div class="caption hidden" id="caption"></div>
       <div class="results hidden" id="results">
@@ -119,6 +119,7 @@
     <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
     <div class="p-how">
       <div>🚗 امسك الجوال بالعرض وميّله مثل الدركسون — السيارة تمشي لحالها</div>
+      <div>🔥 زر <b>تيربو</b>: يتعبّى مع الوقت، اضغطه لدفعة سرعة تدفّ اللي قدامك</div>
       <div>🛢️ تفادى البراميل والهليكوبتر بالميلان يمين ويسار</div>
       <div>🟨 المنحدرات الصفراء تقفّزك فوق الحفر لحالها</div>
       <div>🌉 الجسور اللي بدون حبال تطيّح! والمتأخر ينسحب ورا المجموعة</div>
@@ -138,6 +139,7 @@
       <div class="wheel-tip" id="wheelTip"></div>
       <div class="touch-tip">👈 اسحب يمين ويسار 👉</div>
     </div>
+    <button id="btnNitro" class="nitro-btn"><svg viewBox="0 0 100 100"><circle class="nb-bg" cx="50" cy="50" r="44"/><circle id="nbFill" class="nb-fill" cx="50" cy="50" r="44"/></svg><b>🔥</b><span>تيربو</span></button>
     <div id="ppOv" class="pp-ov hidden"></div>
   </div>
 
@@ -161,6 +163,6 @@
   <div id="rotHint" class="rot-hint"><div>📱↔️</div>لف الجوال بالعرض</div>
 </section>
 
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

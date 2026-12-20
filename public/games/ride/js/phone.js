@@ -1,9 +1,9 @@
-import * as net from './net.js?v=3';
-import { COLORS, CFG } from './game.js?v=3';
+import * as net from './net.js?v=4';
+import { COLORS, CFG } from './game.js?v=4';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=3';
+import { unlock, sfx } from './audio.js?v=4';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -127,6 +127,11 @@ function calDone() {
   calStep = 0; $('calOv').classList.add('hidden'); paintMode();
 }
 function setMode(m) { ctl.mode = m; store.set('ride-mode', m); ctl.val = 0; paintMode(); }
+function paintNitro(n) {
+  const C = 2 * Math.PI * 44;
+  $('nbFill').style.strokeDasharray = C; $('nbFill').style.strokeDashoffset = C * (1 - n);
+  $('btnNitro').classList.toggle('ready', n >= 1);
+}
 function paintMode() {
   const tilt = ctl.mode === 'tilt' && ctl.cal && ctl.ok;
   $('ctlState').innerHTML = tilt ? '🚗 التحكم: <b>إمالة الجوال</b> ✓' : ctl.mode === 'tilt' ? '🚗 الإمالة تحتاج ضبط' : '👆 التحكم: <b>سحب باللمس</b>';
@@ -167,6 +172,12 @@ export function startPhone() {
   });
   // أزرار السباق
   $('wheelWrap').addEventListener('pointerdown', e => { if (ctl.mode === 'tilt') { e.preventDefault(); recenter(); } });
+  const nb = $('btnNitro');
+  nb.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    if (view && view.car && view.car.nitro >= 1 && view.phase === 'race') { send({ t: 'nitro' }); buzz([60, 30, 120]); sfx.click(); nb.classList.add('fire'); setTimeout(() => nb.classList.remove('fire'), 600); view.car.nitro = 0; paintNitro(0); }
+    else buzz(10);
+  });
   setupTouch();
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
     $('pPlay').addEventListener(ev, e => e.preventDefault(), { passive: false }));
@@ -294,6 +305,8 @@ function render(prev) {
     $('ppPlace').innerHTML = `${AR(c.place)}<small> من ${AR(c.of)}</small>`;
     $('ppProg').style.width = c.prog + '%';
     $('pPlay').classList.toggle('boosting', !!c.boost);
+    paintNitro(v.phase === 'race' ? c.nitro || 0 : 0);
+    if (prev && prev.car && (prev.car.nitro || 0) < 1 && c.nitro >= 1) buzz(40);
     const pc = prev && prev.car;
     if (pc) {
       if (!pc.fall && c.fall) buzz([250, 80, 250]);

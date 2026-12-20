@@ -1,5 +1,5 @@
 // رسم سباق الجسور على كانفس 1920×1080 — كاميرا وحدة تلف مع المضمار
-import { CFG, COLORS, KIND, sampleAt, pointAt } from './game.js?v=3';
+import { CFG, COLORS, KIND, sampleAt, pointAt } from './game.js?v=4';
 
 const W = 1920, H = 1080, AX = W / 2, AY = H * 0.75;
 const TAU = Math.PI * 2;
@@ -348,8 +348,9 @@ function drawCar(ctx, game, c, col, t) {
   if (c.boost > 0) {
     const fl = 0.6 + Math.random() * 0.5;
     const g = ctx.createRadialGradient(0, CL * 0.55, 0.05, 0, CL * 0.55, fl);
-    g.addColorStop(0, 'rgba(255,255,220,.95)'); g.addColorStop(0.35, 'rgba(80,230,255,.8)'); g.addColorStop(1, 'rgba(60,120,255,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, CL * 0.55 + fl * 0.4, 0.4, fl, 0, 0, TAU); ctx.fill();
+    if (c.ram > 0) { g.addColorStop(0, 'rgba(255,255,220,.95)'); g.addColorStop(0.35, 'rgba(255,150,40,.9)'); g.addColorStop(1, 'rgba(255,60,20,0)'); }
+    else { g.addColorStop(0, 'rgba(255,255,220,.95)'); g.addColorStop(0.35, 'rgba(80,230,255,.8)'); g.addColorStop(1, 'rgba(60,120,255,0)'); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, CL * 0.55 + fl * 0.4, c.ram > 0 ? 0.6 : 0.4, c.ram > 0 ? fl * 1.6 : fl, 0, 0, TAU); ctx.fill();
   }
   const im = IMG['car_' + col];
   if (im && im.complete && im.naturalWidth) ctx.drawImage(im, -CWD / 2, -CL / 2, CWD, CL);
@@ -422,6 +423,8 @@ export function event(f, game) {
     case 'ramp': if (c) dust(c.x, c.y, 6, '255,220,120'); break;
     case 'jump': if (c) dust(c.x, c.y, 5); break;
     case 'pad': if (c) burst(c.x, c.y, 14, ['#4ff0ff', '#fff'], 6, 0.4, 0.14); break;
+    case 'nitro': if (c) { burst(c.x, c.y, 34, ['#ff6a1a', '#ffd23a', '#fff'], 9, 0.55, 0.18); shake = Math.max(shake, 5); } break;
+    case 'ram': burst(f.x, f.y, 26, ['#ffd23a', '#ff6a1a', '#fff'], 10, 0.5, 0.16); shake = Math.max(shake, 12); break;
     case 'barrel': burst(f.x, f.y, 22, ['#d2541c', '#8a3a14', '#ffb070', '#555'], 9, 0.6, 0.2, 'chip', 6); shake = Math.max(shake, 10); break;
     case 'heliLand': burst(f.x || 0, f.y || 0, 24, ['rgba(255,255,255,.6)'], 7, 0.7, 0.4, 'puff'); shake = Math.max(shake, 6); break;
     case 'heliHit': burst(f.x, f.y, 12, ['#fff', '#ff5a4a'], 7, 0.4, 0.14); shake = Math.max(shake, 8); break;

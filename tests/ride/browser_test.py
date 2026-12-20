@@ -84,6 +84,13 @@ try:
         tin2 = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).tin"); print('touch tin', tin2); assert tin2 > 0.4
         ph.mouse.up(); time.sleep(0.2)
         assert ph.locator('#btnJump').count() == 0 and ph.locator('#btnBrake').count() == 0
+        # التيربو: نعبّيه ونضغط الزر
+        tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).nitro=1"); time.sleep(0.4)
+        assert 'ready' in ph.get_attribute('#btnNitro', 'class')
+        ph.screenshot(path=f'{OUT}/09_nitro_ready.png')
+        ph.click('#btnNitro', force=True); time.sleep(0.2)
+        nb = tv.evaluate("(()=>{const c=__ride.car(__ride.players.find(p=>p.name==='ناصر').id);return [c.boost,c.ram,c.nitro]})()"); print('nitro', nb)
+        assert nb[0] > 0.5 and nb[2] < 0.2
         # نخلي البوت يسوق عن الجميع
         tv.evaluate("__ride.cars.forEach(c=>{c.bot=true;c.skill=0.92;c.blat=0;c.bt=0;c.wob=0})")
         shots = 0; t_end = time.time() + (400 if FULL else 70); seen = set()

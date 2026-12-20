@@ -13,7 +13,7 @@ for (let s = 1; s <= 40; s++) {
 { const t = buildTrack(99); for (let i = 10; i < t.N; i += 37) { const p = project(t, t.x[i], t.y[i]); assert.ok(Math.abs(p.s - i * t.DS) < 1, 'project'); } }
 
 function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-const stats = { races: 0, time: 0, falls: 0, pulls: 0, barrel: 0, heli: 0, jump: 0, ramp: 0, pad: 0, fin: 0, cars: 0 };
+const stats = { nitro: 0, ram: 0, races: 0, time: 0, falls: 0, pulls: 0, barrel: 0, heli: 0, jump: 0, ramp: 0, pad: 0, fin: 0, cars: 0 };
 for (let seed = 1; seed <= 5; seed++) {
   const g = new Race({ rng: seeded(seed * 31) });
   g.addPlayer('h1', 'عبودي'); g.setBots(3 + (seed % 4));
@@ -25,7 +25,7 @@ for (let seed = 1; seed <= 5; seed++) {
     g.tick(1 / 60);
     if (ph === 'intro' && g.phase === 'intro') g.cars.forEach(c => { if (!c.bot) { c.bot = true; c.skill = 0.9; c.blat = 0; c.bt = 0; c.wob = 0; } });
     for (const f of g.takeFx()) {
-      if (f.k === 'fall') stats.falls++; if (f.k === 'pull') stats.pulls++; if (f.k === 'barrel') stats.barrel++;
+      if (f.k === 'fall') stats.falls++; if (f.k === 'nitro') stats.nitro++; if (f.k === 'ram') stats.ram++; if (f.k === 'pull') stats.pulls++; if (f.k === 'barrel') stats.barrel++;
       if (f.k === 'heliHit') stats.heli++; if (f.k === 'jump') stats.jump++; if (f.k === 'ramp') stats.ramp++; if (f.k === 'pad') stats.pad++;
       if (f.k === 'results') { stats.races++; stats.time += f.t; stats.fin += g.results.filter(r => r.fin).length; stats.cars += g.results.length; }
     }
@@ -44,6 +44,7 @@ assert.equal(stats.races, 15);
 assert.ok(stats.fin / stats.cars > 0.8, 'most cars finish');
 assert.ok(stats.ramp > 20, 'ramps used');
 assert.equal(stats.jump, 0, 'bots no longer jump');
+assert.ok(stats.nitro > 30, 'bots use nitro');
 assert.ok(stats.time / stats.races > 40 && stats.time / stats.races < 150, 'race length');
 // لاعب واقف (ما يحرك) يتسحب مع المجموعة وما يعلق
 {
