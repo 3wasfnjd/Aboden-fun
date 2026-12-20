@@ -30,32 +30,7 @@ try:
             assert not ph.is_hidden('#pWait'), 'phone in lobby'
             phones.append(ph)
         phones[0].screenshot(path=f'{OUT}/01_phone_lobby.png')
-        # معايرة الإمالة على الجوال الأول
         p0 = phones[0]
-        p0.evaluate("window.__mt=setInterval(()=>window.dispatchEvent(new DeviceMotionEvent('devicemotion',{accelerationIncludingGravity:{x:window.__gx||0,y:window.__gy||-9.6,z:window.__gz||1.5}})),16)")
-        p0.bring_to_front()
-        print('mt', p0.evaluate("(()=>{let n=0;addEventListener('devicemotion',()=>n++);return new Promise(r=>setTimeout(()=>r(n),500))})()"))
-        p0.click('#btnCal'); time.sleep(0.8)
-        print('ctl', p0.evaluate('JSON.stringify(window.__ctl)'), p0.evaluate('typeof DeviceMotionEvent.requestPermission'))
-        assert 'الدركسون' in p0.inner_text('#calT'), p0.inner_text('#calT')
-        p0.screenshot(path=f'{OUT}/02_cal1.png')
-        p0.click('#calBtn'); time.sleep(0.3)
-        p0.evaluate("window.__gx=5.0"); time.sleep(0.4)
-        assert 'تمام' in p0.inner_text('#calT'), p0.inner_text('#calT')
-        p0.screenshot(path=f'{OUT}/03_cal_done.png')
-        p0.click('#calBtn'); time.sleep(0.3); p0.evaluate("window.__gx=0")
-        assert 'إمالة' in p0.inner_text('#ctlState')
-        # مساعدة القيادة شغالة افتراضياً ونقدر نطفيها
-        time.sleep(0.4)
-        assert tv.evaluate("__ride.players.find(p=>p.name==='عبودي').assist") is True
-        p0.click('#btnAssist'); time.sleep(0.4)
-        assert tv.evaluate("__ride.players.find(p=>p.name==='عبودي').assist") is False
-        p0.click('#btnAssist'); time.sleep(0.4)
-        assert tv.evaluate("__ride.players.find(p=>p.name==='عبودي').assist") is True
-        p0.screenshot(path=f'{OUT}/03b_assist.png')
-        # الثاني باللمس
-        phones[1].click('#btnTouch'); time.sleep(0.2)
-        assert 'سحب' in phones[1].inner_text('#ctlState')
         phones[1].click('#botPlus'); phones[1].click('#botPlus'); phones[1].click('#botPlus'); time.sleep(0.6)
         phones[1].click('.cc[data-c="red"]'); time.sleep(0.5)
         tv.screenshot(path=f'{OUT}/04_tv_lobby.png')
@@ -70,27 +45,26 @@ try:
         for _ in range(60):
             if tv.evaluate('__ride.phase') == 'race': break
             time.sleep(0.1)
-        # إمالة يمين → التوجيه في التلفزيون يمين
-        p0.evaluate("window.__gx=3.0"); time.sleep(0.5)
-        tin = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='عبودي').id).tin"); print('tilt tin', tin)
-        assert tin > 0.4, tin
-        p0.screenshot(path=f'{OUT}/08_phone_tilt.png')
-        p0.evaluate("window.__gx=-3.0"); time.sleep(0.4)
-        tin = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='عبودي').id).tin"); print('tilt left tin', tin); assert tin < -0.4
-        p0.evaluate("window.__gx=0"); time.sleep(0.3)
-        # لمس على الجوال الثاني
-        ph = phones[1]; ph.bring_to_front(); box = ph.locator('#touchZone').bounding_box()
-        ph.mouse.move(box['x'] + 420, box['y'] + 200); ph.mouse.down(); ph.mouse.move(box['x'] + 520, box['y'] + 200, steps=5); time.sleep(0.3)
-        tin2 = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).tin"); print('touch tin', tin2); assert tin2 > 0.4
-        ph.mouse.up(); time.sleep(0.2)
-        assert ph.locator('#btnJump').count() == 0 and ph.locator('#btnBrake').count() == 0
-        # التيربو: نعبّيه ونضغط الزر
-        tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).nitro=1"); time.sleep(0.4)
+        ph = phones[1]; ph.bring_to_front()
+        assert ph.locator('#btnJump').count() == 0 and ph.locator('#wheel').count() == 0
+        tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).nitro=0")
+        time.sleep(0.3)
+        for i in range(22):
+            ph.mouse.click(300 + (i % 3) * 20, 200); time.sleep(0.07)
+        time.sleep(0.5)
+        n = tv.evaluate("__ride.car(__ride.players.find(p=>p.name==='ناصر').id).nitro"); print('nitro after taps', n)
+        assert n >= 0.99, n
         assert 'ready' in ph.get_attribute('#btnNitro', 'class')
         ph.screenshot(path=f'{OUT}/09_nitro_ready.png')
-        ph.click('#btnNitro', force=True); time.sleep(0.2)
-        nb = tv.evaluate("(()=>{const c=__ride.car(__ride.players.find(p=>p.name==='ناصر').id);return [c.boost,c.ram,c.nitro]})()"); print('nitro', nb)
-        assert nb[0] > 0.5 and nb[2] < 0.2
+        print('el at btn', ph.evaluate("(()=>{const r=document.getElementById('btnNitro').getBoundingClientRect();const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.id||e.className+' '+JSON.stringify([r.x,r.y,r.width])})()"))
+        ph.click('#btnNitro', force=True); time.sleep(0.25)
+        for _ in range(15):
+            nb = tv.evaluate("(()=>{const c=__ride.car(__ride.players.find(p=>p.name==='ناصر').id);return [c.boost,c.ram,c.nitro]})()")
+            if nb[2] < 0.2: break
+            time.sleep(0.1)
+        print('nitro', nb)
+        assert nb[1] > 0.3 and nb[2] < 0.2
+        ph.mouse.click(300, 200); time.sleep(0.3); ph.screenshot(path=f'{OUT}/09b_tapping.png')
         # نخلي البوت يسوق عن الجميع
         tv.evaluate("__ride.cars.forEach(c=>{c.bot=true;c.skill=0.92;c.blat=0;c.bt=0;c.wob=0})")
         shots = 0; t_end = time.time() + (400 if FULL else 70); seen = set()

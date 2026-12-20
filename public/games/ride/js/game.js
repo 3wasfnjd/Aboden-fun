@@ -4,7 +4,7 @@ export const CFG = {
   PPU: 58,            // بكسل لكل وحدة عند تكبير ١
   VMAX: 11, ACC: 8.5, BRAKE: 16, BOOST_V: 16.5, BOOST_T: 1.5,
   TURN: 2.6, GRIP: 9, DRIFT_GRIP: 2.0, CAR_R: 0.78,
-  NITRO_FILL: 7.5, NITRO_T: 1.8,
+  NITRO_FILL: 16, NITRO_TAP: 0.05, NITRO_T: 1.8,
   JUMP_V: 6.4, GRAV: 22, JUMP_CD: 1.1,
   FALL_T: 1.35, GHOST_T: 1.7,
   RACES: 3, INTRO: 3.4, COUNT: 3.2, AFTER_FIRST: 12, RACE_MAX: 210, RESULTS: 6.5,
@@ -220,11 +220,23 @@ export class Race {
   input(id, steer, brake) { const c = this.car(id); if (!c) return; c.tin = clamp(+steer || 0, -1, 1); c.brake = !!brake; }
   // زر التيربو: يتعبّى مع الوقت ويعطي دفعة قوية
   nitro(id) {
-    const c = this.car(id); if (!c || this.phase !== 'race' || c.fall > 0 || c.fin || c.stun > 0) return false;
-    if (c.nitro < 1) return false;
+    const c = this.car(id); if (!c || this.phase !== 'race' || c.fin || c.nitro < 1) return false;
+    // لو السيارة دايخة أو طايحة نخزّن الضغطة وتنطلق أول ما ترجع
+    if (c.fall > 0 || c.stun > 0) { c.nitroQ = true; return false; }
+    c.nitroQ = false;
     c.nitro = 0; c.boost = CFG.NITRO_T; c.ram = CFG.NITRO_T;
     this.emit({ k: 'nitro', pid: c.pid });
     return true;
+  }
+  // ضغط متكرر يعبّي التيربو (حد أعلى للسرعة عشان ما ينغش)
+  tap(id, n) {
+    const c = this.car(id); if (!c || this.phase !== 'race' || c.fall > 0 || c.fin || c.ram > 0) return;
+    n = clamp(Math.floor(+n || 0), 0, 3);
+    const now = this.t; c.tapWin = c.tapWin || { t: now, n: 0 };
+    if (now - c.tapWin.t > 1) c.tapWin = { t: now, n: 0 };
+    n = Math.min(n, 13 - c.tapWin.n); if (n <= 0) return;
+    c.tapWin.n += n;
+    c.nitro = Math.min(1, (c.nitro || 0) + n * CFG.NITRO_TAP);
   }
   // مساعدة القيادة: السيارة تمشي مع المسار، والتحكم يحدد مكانها يمين/يسار الطريق
   setAssist(id, on) { const p = this.player(id); if (!p) return; p.assist = !!on; const c = this.car(id); if (c) c.assist = !!on; }
@@ -264,7 +276,7 @@ export class Race {
         pid: p.id, bot: p.bot, skill: p.skill || 1, x: P.x, y: P.y, h: P.a, vx: 0, vy: 0, z: 0, vz: 0,
         tin: 0, st: 0, brake: false, jcd: 0, stun: 0, spin: 0, boost: 0, fall: 0, ghost: 0,
         ti: P.p.i, s, lat, safeS: s, fin: 0, finT: 0, lagT: 0, place: idx + 1, onKind: 'stone', drift: 0,
-        nitro: 0.35, ram: 0, blat: 0, bt: 0, wob: this.rng() * 6.28, assist: !p.bot && p.assist !== false, aLat: lat,
+        nitro: 0.35, ram: 0, blat: 0, bt: 0, wob: this.rng() * 6.28, assist: true, aLat: lat, tapAcc: 0,
       };
     });
     this.phase = 'intro'; this.t = 0; this.firstFin = 0; this.finCount = 0;
@@ -331,7 +343,7 @@ export class Race {
     this.updateCam(dt);
     const v = this.view(), rear = this.cam.s - v.behind + 1.2;
     for (const c of this.cars) {
-      if (c.bot && !c.fin) this.botThink(c, dt);
+      if (!c.fin) this.autoDrive(c, dt);
       this.stepCar(c, dt, tr);
       // متأخر برا الشاشة؟ نسحبه
       if (!c.fin && c.fall <= 0 && c.s < rear) { c.lagT += dt; if (c.lagT > 0.5) { this.respawn(c, rear + 3.5, true); c.lagT = 0; } }
@@ -350,6 +362,7 @@ export class Race {
 
   stepCar(c, dt, tr) {
     c.jcd = Math.max(0, c.jcd - dt); c.ghost = Math.max(0, c.ghost - dt); c.boost = Math.max(0, c.boost - dt); c.ram = Math.max(0, (c.ram || 0) - dt);
+    if (c.nitroQ && c.fall <= 0 && c.stun <= 0) this.nitro(c.pid);
     if (this.phase === 'race' && c.fall <= 0 && !c.fin && c.ram <= 0) c.nitro = Math.min(1, (c.nitro || 0) + dt / CFG.NITRO_FILL);
     if (c.fall > 0) {
       c.fall -= dt;
@@ -358,7 +371,7 @@ export class Race {
     }
     // التوجيه بنعومة (يخفف تقطع الشبكة)
     let want = c.tin;
-    if (c.assist && !c.bot && !c.fin) want = this.assistSteer(c, dt);
+    if (c.assist && !c.fin) want = this.assistSteer(c, dt);
     c.st += (want - c.st) * (1 - Math.exp(-16 * dt));
     const air = c.z > 0;
     let fx = Math.cos(c.h), fy = Math.sin(c.h);
@@ -580,6 +593,30 @@ export class Race {
   }
 
   // ---- البوت ----
+  autoDrive(c, dt) {
+    const tr = this.track;
+    c.bt -= dt;
+    const pr = sampleAt(tr, c.s), hw = pr.w / 2;
+    const edge = Math.max(0.01, hw - (KIND[pr.k].wall ? 0.9 : 1.05));
+    if (c.bt <= 0) { c.bt = 1.6 + this.rng() * 2.2; c.blat = (this.rng() * 2 - 1) * edge * 0.6; }
+    let tl = c.blat;
+    for (const b of this.barrels) {
+      if (b.hit) continue;
+      const ds = b.s - c.s;
+      if (ds > 0 && ds < 8 && Math.abs(b.lat - c.lat) < 1.6) tl = b.lat > c.lat ? b.lat - 2.3 : b.lat + 2.3;
+    }
+    for (const H of this.helis) {
+      if ((H.st === 'warn' || H.st === 'land') && H.s - c.s > -1 && H.s - c.s < 11 && Math.abs(H.lat - tl) < 2.9) tl = H.lat > 0 ? H.lat - 3.3 : H.lat + 3.3;
+    }
+    c.tin = clamp(tl / (edge * 1.15), -1, 1);
+    c.brake = false;
+    if (c.bot) {
+      // البوت "يضغط" بسرعة حسب مهارته ويستخدم التيربو أول ما يتعبّى غالباً
+      c.tapAcc += dt * (3.5 + c.skill * 4);
+      const n = Math.floor(c.tapAcc); if (n) { c.tapAcc -= n; this.tap(c.pid, n); }
+      if (c.nitro >= 1 && this.rng() < dt * 1.5) this.nitro(c.pid);
+    }
+  }
   botThink(c, dt) {
     const tr = this.track;
     c.bt -= dt;

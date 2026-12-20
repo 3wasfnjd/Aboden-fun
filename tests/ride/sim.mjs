@@ -54,21 +54,27 @@ assert.ok(stats.time / stats.races > 40 && stats.time / stats.races < 150, 'race
   console.log('idle human pulls', pulls);
   assert.ok(pulls >= 1);
 }
-// مساعدة القيادة: لاعب يميّل عشوائياً ما يطيح ويوصل
+// قيادة آلية: اللاعب ما يحرك شي ويوصل، واللي يضغط ويطلق التيربو غالباً يسبق
 {
-  let falls = 0, fins = 0, races = 0;
-  for (let seed = 1; seed <= 6; seed++) {
+  let falls = 0, fins = 0, races = 0, tapperWins = 0;
+  for (let seed = 1; seed <= 8; seed++) {
     const g = new Race({ rng: seeded(seed * 97) }); g.addPlayer('h1', 'x'); g.addPlayer('h2', 'y'); g.setBots(2); g.startGame();
-    let t = 0, ti = 0;
+    let t = 0, acc = 0;
     while (g.phase !== 'results' && t < 400) {
       g.tick(1 / 60); t += 1 / 60;
-      if ((ti++ % 120) === 0) { g.input('h1', Math.sin(t * 0.7 + seed) * 1.0, false); g.input('h2', seed % 2 ? 1 : -1, false); }
+      if (g.phase === 'race') { acc += 1 / 60 * 9; const n = Math.floor(acc); if (n) { acc -= n; g.tap('h1', n); } const c = g.car('h1'); if (c.nitro >= 1) g.nitro('h1'); }
       g.takeFx().forEach(f => { if (f.k === 'fall' && (f.pid === 'h1' || f.pid === 'h2')) falls++; });
     }
     races++; fins += g.results.filter(r => (r.pid === 'h1' || r.pid === 'h2') && r.fin).length;
+    const r1 = g.results.find(r => r.pid === 'h1'), r2 = g.results.find(r => r.pid === 'h2');
+    if (r1.place < r2.place) tapperWins++;
   }
-  console.log('assist: human falls', falls, 'finished', fins, 'of', races * 2);
-  assert.ok(falls <= 3, 'assist keeps humans on track');
-  assert.ok(fins >= races * 2 - 1, 'assisted humans finish');
+  console.log('auto: human falls', falls, 'finished', fins, 'of', races * 2, 'tapper ahead', tapperWins, '/', races);
+  assert.ok(falls <= 3, 'auto keeps humans on track');
+  assert.ok(fins >= races * 2 - 1, 'auto humans finish');
+  assert.ok(tapperWins >= 6, 'tapping matters');
 }
+// الحد الأعلى للضغط
+{ const g = new Race({ rng: seeded(3) }); g.addPlayer('h', 'x'); g.startGame(); while (g.phase !== 'race') g.tick(1 / 60);
+  const c = g.car('h'); c.nitro = 0; for (let i = 0; i < 50; i++) g.tap('h', 3); assert.ok(c.nitro <= 13 * 0.05 + 1e-9, 'tap cap ' + c.nitro); }
 console.log('ride sim ok');

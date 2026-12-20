@@ -163,7 +163,7 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 .p-play{padding:0;overflow:hidden;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--me) 35%,transparent),transparent 60%),radial-gradient(circle at 50% 0%,#2a4a46,var(--ink) 75%)}
 .p-play.boosting{box-shadow:inset 0 0 60px rgba(80,230,255,.6)}
 .touch-zone{position:absolute;inset:0;z-index:1}
-.pp-top{position:absolute;top:max(8px,env(safe-area-inset-top));left:60px;right:16px;display:flex;align-items:center;gap:12px;z-index:3;pointer-events:none}
+.pp-top{position:absolute;top:max(8px,env(safe-area-inset-top));left:84px;right:16px;display:flex;align-items:center;gap:12px;z-index:3;pointer-events:none}
 .pp-prog{flex:1;display:flex;align-items:center;gap:8px}
 .pp-prog img{width:16px;transform:rotate(-90deg)}
 .pp-bar{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden;direction:rtl}
@@ -219,3 +219,20 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 .nitro-btn.ready .nb-fill{stroke:#fff}
 .nitro-btn.fire{transform:scale(.9)}
 @keyframes nbPulse{50%{transform:scale(1.07)}}
+
+.tap-pad{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding-right:max(36vw,230px);padding-left:70px;touch-action:none}
+.tap-col{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+.tap-meter{position:absolute;left:max(22px,env(safe-area-inset-left));top:22%;bottom:12%;width:30px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.4)}
+.tap-fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#ff5a1a,#ffd23a);transition:height .12s}
+.tap-knob{width:min(46vh,230px);height:min(46vh,230px);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(16vh,80px);
+  background:radial-gradient(circle at 40% 30%,color-mix(in srgb,var(--me) 60%,#fff),var(--me) 55%,#0a1a2a 130%);box-shadow:0 10px 0 rgba(0,0,0,.45),0 0 40px color-mix(in srgb,var(--me) 50%,transparent)}
+.tap-knob.hit{animation:knob .16s ease-out}
+@keyframes knob{40%{transform:scale(.88) translateY(6px)}}
+.tap-hint{font-size:22px;font-weight:800;color:var(--gold)}
+.tap-hint.nudge{animation:nudge .4s}
+@keyframes nudge{25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+.tap-pad.full .tap-knob{filter:grayscale(.6) brightness(.7)}
+.tap-spark{position:absolute;z-index:3;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:5px solid #ffd23a;pointer-events:none;animation:spk .45s ease-out forwards}
+@keyframes spk{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+.nitro-btn{width:min(40vw,200px)!important;height:min(40vw,200px)!important}
+.nitro-btn.shout{animation:none;transform:scale(1.15)}

@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>سباق الجسور</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -35,7 +35,7 @@
     <div id="lobby" class="layer lobby hidden">
       <img class="keyart" src="art/keyart.webp" alt="">
       <div class="shade"></div>
-      <div class="l-title"><h1>سباق الجسور</h1><div class="l-sub">ميّل جوالك مثل الدركسون · اقفز فوق البراميل · لا تطيح من الجسر</div></div>
+      <div class="l-title"><h1>سباق الجسور</h1><div class="l-sub">السيارات تسوق لحالها · اضغط بسرعة وعبّ التيربو · أطلقه وادفّ اللي قدامك!</div></div>
       <div class="l-row">
         <div class="card join">
           <div id="qr" class="qr"></div>
@@ -69,7 +69,7 @@
         <div class="t-clock hidden" id="hClock"></div>
       </div>
       <div class="join-badge" id="joinBadge"><div class="jb-qr" id="jbQr"></div><b class="jb-code" id="jbCode">----</b></div>
-      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">ميّلوا الجوالات يمين ويسار — واضغطوا 🔥 التيربو لما يتعبّى</div></div>
+      <div class="intro hidden" id="intro"><div class="i-race" id="iRace"></div><div class="i-name" id="iName"></div><div class="i-tip">اضغطوا الجوالات بسرعة تعبّون التيربو 🔥 — وأطلقوه بالوقت الصح</div></div>
       <div class="lights hidden" id="lights"><i></i><i></i><i></i></div>
       <div class="caption hidden" id="caption"></div>
       <div class="results hidden" id="results">
@@ -109,18 +109,11 @@
     <div class="p-preview"><img id="myCar" src="art/car_blue.webp" alt=""></div>
     <div class="p-sub">اختر لون سيارتك</div>
     <div class="color-grid" id="colorGrid"></div>
-    <div class="ctl-box">
-      <div id="ctlState" class="ctl-state"></div>
-      <button id="btnCal" class="big-btn">شغّل التحكم بالإمالة</button>
-      <button id="btnTouch" class="link-btn">بدّل بين الإمالة واللمس</button>
-      <button id="btnAssist" class="assist-btn on">🛟 مساعدة القيادة: <b>شغّالة</b></button>
-      <div class="assist-tip" id="assistTip">السيارة تمشي مع الطريق لحالها، وأنت تميّل يمين ويسار تختار مكانها</div>
-    </div>
     <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
     <div class="p-how">
-      <div>🚗 امسك الجوال بالعرض وميّله مثل الدركسون — السيارة تمشي لحالها</div>
-      <div>🔥 زر <b>تيربو</b>: يتعبّى مع الوقت، اضغطه لدفعة سرعة تدفّ اللي قدامك</div>
-      <div>🛢️ تفادى البراميل والهليكوبتر بالميلان يمين ويسار</div>
+      <div>🚗 السيارة تسوق لحالها وتتفادى البراميل والهليكوبتر</div>
+      <div>👆 اضغط على الشاشة بسرعة وبتكرار عشان تعبّي التيربو</div>
+      <div>🔥 لما يتعبّى اضغط زر <b>تيربو</b>: سرعة تطيّرك وتدفّ اللي قدامك</div>
       <div>🟨 المنحدرات الصفراء تقفّزك فوق الحفر لحالها</div>
       <div>🌉 الجسور اللي بدون حبال تطيّح! والمتأخر ينسحب ورا المجموعة</div>
     </div>
@@ -128,16 +121,11 @@
   </div>
 
   <div id="pPlay" class="p-view p-play hidden">
-    <div id="touchZone" class="touch-zone"></div>
+    <div id="tapPad" class="tap-pad"><div class="tap-col"><div class="tap-meter"><div id="tapFill" class="tap-fill"></div></div><div id="tapKnob" class="tap-knob">👆</div><div id="tapHint" class="tap-hint">اضغط بسرعة! 👆</div></div></div>
     <div class="pp-top">
       <div class="p-chip" id="pMe2"></div>
       <div class="pp-prog"><img id="pCarImg" src="art/car_blue.webp" alt=""><div class="pp-bar"><div id="ppProg"></div></div><span>🏁</span></div>
       <div class="pp-place" id="ppPlace">-</div>
-    </div>
-    <div id="wheelWrap" class="wheel-wrap">
-      <div id="wheel" class="wheel"><div class="w-rim"></div><div class="w-spoke s1"></div><div class="w-spoke s2"></div><div class="w-spoke s3"></div><div class="w-hub"></div><div class="w-top"></div></div>
-      <div class="wheel-tip" id="wheelTip"></div>
-      <div class="touch-tip">👈 اسحب يمين ويسار 👉</div>
     </div>
     <button id="btnNitro" class="nitro-btn"><svg viewBox="0 0 100 100"><circle class="nb-bg" cx="50" cy="50" r="44"/><circle id="nbFill" class="nb-fill" cx="50" cy="50" r="44"/></svg><b>🔥</b><span>تيربو</span></button>
     <div id="ppOv" class="pp-ov hidden"></div>
@@ -150,19 +138,10 @@
     <button id="btnNext" class="big-btn hot">🏁 سباق جديد</button>
   </div>
 
-  <div id="calOv" class="cal-ov hidden">
-    <div class="cal-box">
-      <div id="calWheel" class="wheel small"><div class="w-rim"></div><div class="w-spoke s1"></div><div class="w-spoke s2"></div><div class="w-spoke s3"></div><div class="w-hub"></div><div class="w-top"></div></div>
-      <div class="cal-t" id="calT"></div>
-      <div class="cal-s" id="calS"></div>
-      <button id="calBtn" class="big-btn hot hidden">جاهز ✋</button>
-      <button id="calTouch" class="link-btn hidden">أبي اللمس بدال الإمالة</button>
-    </div>
-  </div>
   <div id="pLost" class="p-lost hidden">انقطع الاتصال بالتلفزيون… نحاول نرجع</div>
   <div id="rotHint" class="rot-hint"><div>📱↔️</div>لف الجوال بالعرض</div>
 </section>
 
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>
