@@ -56,7 +56,7 @@ try:
               let ing = c ? o.dish.ing.find(x=>!k.pot.includes(x)) : k.kitchenIngs.find(x=>!o.dish.ing.includes(x));
               if(!ing) return null; const p=k.players.find(p=>p.ings.includes(ing)); return {ing, pid:p.id}}""", correct)
             if not info: return False
-            pid_page[info['pid']].dispatch_event(f".ing[data-ing=\"{info['ing']}\"]", 'pointerdown')
+            pid_page[info['pid']].click(f".ing[data-ing=\"{info['ing']}\"]")
             return True
 
         add_next(); time.sleep(0.3); add_next(); time.sleep(0.15)

@@ -164,19 +164,32 @@ function renderIngs(ings) {
   ingSig = sig;
   const g = $('ingGrid');
   g.innerHTML = '';
+  g.classList.toggle('many', ings.length > 12);
   ings.forEach(x => {
     const b = document.createElement('button');
     b.className = 'ing';
     b.dataset.ing = x;
     b.innerHTML = `<b>${ING[x].e}</b>${ING[x].n}`;
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
+    // الاختيار يصير عند رفع الإصبع، وبشرط ما تحرك الإصبع (عشان التمرير ما يختار مكوّن بالغلط)
+    let down = null;
+    b.addEventListener('pointerdown', e => { down = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.classList.add('press'); });
+    const cancel = () => { down = null; b.classList.remove('press'); };
+    b.addEventListener('pointermove', e => {
+      if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) cancel();
+    });
+    b.addEventListener('pointercancel', cancel);
+    b.addEventListener('pointerleave', cancel);
+    b.addEventListener('pointerup', e => {
+      if (!down || e.pointerId !== down.id) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10;
+      down = null;
+      setTimeout(() => b.classList.remove('press'), 90);
+      if (moved) return;
       send({ t: 'add', ing: x });
       sfx.click();
-      b.classList.add('press');
       buzz(12);
-      setTimeout(() => b.classList.remove('press'), 90);
     });
+    b.addEventListener('click', e => { if (e.detail === 0) send({ t: 'add', ing: x }); });
     g.appendChild(b);
   });
 }
