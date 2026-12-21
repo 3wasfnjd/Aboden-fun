@@ -1,9 +1,9 @@
-import * as net from './net.js?v=1';
-import { COLORS, COL_AR } from './game.js?v=1';
+import * as net from './net.js?v=2';
+import { COLORS, COL_AR } from './game.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=1';
+import { unlock, sfx } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -30,7 +30,7 @@ export function startPhone() {
   $('btnAgain').onclick = () => { send({ t: 'again' }); buzz(30); sfx.click(); };
   $('botPlus').onclick = () => { send({ t: 'bots', d: 1 }); sfx.click(); };
   $('botMinus').onclick = () => { send({ t: 'bots', d: -1 }); sfx.click(); };
-  $('jerseys').innerHTML = COLORS.map(c => `<button class="jy" data-c="${c.id}" style="--c:${c.c}"><img src="art/kicker_${c.id}.webp" alt=""><span>${c.n}</span></button>`).join('');
+  $('jerseys').innerHTML = COLORS.map(c => `<button class="jy" data-c="${c.id}" style="--c:${c.c}"><img src="art/kicker_${c.id}.webp?v=2" alt=""><span>${c.n}</span></button>`).join('');
   $('jerseys').querySelectorAll('.jy').forEach(b => b.onclick = () => {
     if (b.classList.contains('taken')) return;
     send({ t: 'color', c: b.dataset.c }); store.set('rk-color', b.dataset.c); buzz(20); sfx.click();
@@ -174,7 +174,7 @@ function render(prev) {
       $('kGuess').querySelector('.g-btns').classList.toggle('locked', v.guess != null);
       $('gLock').textContent = v.guess != null ? `توقعت ${COL_AR[v.guess]} 🔮` : '';
     }
-    $('gWho').innerHTML = `<img src="art/kicker_${v.kicker.color}.webp" alt=""><span>الدور على <b style="color:${colorOf(v.kicker.color).c}">${esc(v.kicker.name)}</b></span>`;
+    $('gWho').innerHTML = `<img src="art/kicker_${v.kicker.color}.webp?v=2" alt=""><span>الدور على <b style="color:${colorOf(v.kicker.color).c}">${esc(v.kicker.name)}</b></span>`;
     return;
   }
   sub('kMsg');

@@ -1,16 +1,16 @@
-import { Match, COLORS, CFG, COL_AR } from './game.js?v=1';
-import * as net from './net.js?v=1';
-import * as R from './render.js?v=1';
+import { Match, COLORS, CFG, COL_AR } from './game.js?v=2';
+import * as net from './net.js?v=2';
+import * as R from './render.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
 import { tvJoinBadge } from '../../shared/joinbadge.js';
-import { unlock, ready as audioReady, sfx, crowd, onState } from './audio.js?v=1';
+import { unlock, ready as audioReady, sfx, crowd, onState } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const colorOf = id => COLORS.find(c => c.id === id) || COLORS[0];
-const av = p => `<div class="av"><img src="art/kicker_${p.color}.webp" alt=""></div>`;
+const av = p => `<div class="av"><img src="art/kicker_${p.color}.webp?v=2" alt=""></div>`;
 const ORD = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة'];
 let g, host, ctx, lastPhase = null, sendClock = 0, hudClock = 0;
 const st = { shot: null, plan: null, t: 0, color: 'orange', fired: {} };
@@ -101,7 +101,7 @@ function onFx(f) {
       const p = g.player(f.pid); if (!p) break;
       document.documentElement.style.setProperty('--c', colorOf(p.color).c);
       $('turnCard').style.setProperty('--c', colorOf(p.color).c);
-      $('tcImg').src = `art/kicker_${p.color}.webp`;
+      $('tcImg').src = `art/kicker_${p.color}.webp?v=2`;
       $('tcK').textContent = f.sd ? 'موت مفاجئ — الدور على' : `الركلة ${ORD[f.kick] || AR(f.kick)} · الدور على`;
       $('tcN').textContent = p.name.replace(/^🤖\s*/, '');
       $('tcN').style.fontSize = p.name.length > 8 ? '72px' : '';
@@ -169,7 +169,7 @@ function showFinal() {
   const order = [1, 0, 2];
   $('podium').innerHTML = order.map(i => {
     const p = stn[i]; if (!p) return '<div class="pod empty"></div>';
-    return `<div class="pod p${i + 1}" style="--c:${colorOf(p.color).c}"><span class="pod-m">${['🥇', '🥈', '🥉'][i]}</span><img src="art/kick_${p.color}.webp" alt=""><div class="pod-n">${esc(p.name)}</div><div class="pod-s">${AR(p.pts)}</div></div>`;
+    return `<div class="pod p${i + 1}" style="--c:${colorOf(p.color).c}"><span class="pod-m">${['🥇', '🥈', '🥉'][i]}</span><img src="art/kick_${p.color}.webp?v=2" alt=""><div class="pod-n">${esc(p.name)}</div><div class="pod-s">${AR(p.pts)}</div></div>`;
   }).join('');
   $('fRest').innerHTML = stn.slice(3).map((p, i) => `<span>${AR(i + 4)}. ${esc(p.name)} — ${AR(p.pts)}</span>`).join('');
   sfx.fanfare(); sfx.cheer(1);

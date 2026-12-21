@@ -1,5 +1,5 @@
 // رسم ملعب «ركلات الحارة» على كانفس 1920×1080
-import { COLORS } from './game.js?v=1';
+import { COLORS } from './game.js?v=2';
 
 const W = 1920, H = 1080, TAU = Math.PI * 2;
 // المرمى على الشاشة
@@ -10,7 +10,7 @@ const IMG = {};
 const parts = [], fw = [];
 let shake = 0, flash = 0, cheer = 0, ripple = null, lastT = 0;
 
-function img(n) { const i = new Image(); i.src = new URL('../art/' + n + '.webp', import.meta.url).href; return i; }
+function img(n) { const i = new Image(); i.src = new URL('../art/' + n + '.webp?v=2', import.meta.url).href; return i; }
 export function preload() {
   for (const n of ['stadium', 'keeper_ready', 'keeper_jump', 'keeper_catch', 'keeper_dive', 'ball', 'trophy']) IMG[n] = img(n);
   for (const c of COLORS) { IMG['kicker_' + c.id] = img('kicker_' + c.id); IMG['kick_' + c.id] = img('kick_' + c.id); }
