@@ -517,6 +517,7 @@
   "games/rukla/js/net.js",
   "games/rukla/js/phone.js",
   "games/rukla/js/render.js",
+  "games/rukla/js/scene.js",
   "games/rukla/js/tv.js",
   "games/shared/awake.mp4",
   "games/shared/fonts.css",
