@@ -5,6 +5,8 @@ import { cardHTML, backHTML, suitSvg, RED } from './cards.js';
 import * as snd from './audio.js';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
+import { tvJoinBadge } from '../../shared/joinbadge.js';
+const POS_BALOOT = { right: '26px', bottom: '26px' }; // مكان رمز الغرفة وقت اللعب
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,6 +49,7 @@ export async function startTv() {
     const base = location.origin + location.pathname;
     const url = base + '?room=' + host.code + (net.isLocal() ? '&local=1' : '');
     $('roomCode').textContent = host.code;
+    tvJoinBadge($('stage'), host.code, url, () => g.phase !== 'lobby', POS_BALOOT);
     $('joinUrl').textContent = base.replace(/^https?:\/\//, '');
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); }
     catch (e) { $('qr').textContent = 'افتح الرابط واكتب الرمز'; }

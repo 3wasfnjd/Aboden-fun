@@ -4,6 +4,8 @@ import * as net from './net.js?v=3';
 import * as snd from './audio.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
+import { tvJoinBadge } from '../../shared/joinbadge.js';
+const POS_EYES = { right: '26px', bottom: '26px' }; // مكان رمز الغرفة وقت اللعب
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,6 +35,7 @@ export async function startTv() {
     const base = location.origin + location.pathname;
     const url = base + '?room=' + host.code + (net.isLocal() ? '&local=1' : '');
     $('roomCode').textContent = host.code;
+    tvJoinBadge($('stage'), host.code, url, () => g.phase !== 'lobby', POS_EYES);
     $('joinUrl').textContent = base.replace(/^https?:\/\//, '');
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = 'افتح الرابط'; }
     host.on('connect', (pid, m) => { if (!g.addPlayer(pid, m.name)) host.send(pid, { t: 'full' }); sent.delete(pid); });

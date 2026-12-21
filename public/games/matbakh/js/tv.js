@@ -2,7 +2,9 @@ import { Kitchen, ING, DISHES, DAYS } from './game.js?v=2';
 import * as net from './net.js?v=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
+import { tvJoinBadge } from '../../shared/joinbadge.js';
 import { unlock, ready as audioReady, sfx, music, sizzleLevel, load as loadAudio, say, onState, MUTED } from './audio.js?v=2';
+const POS_MATBAKH = { right: '26px', bottom: '26px' }; // مكان رمز الغرفة وقت اللعب
 
 const $ = id => document.getElementById(id);
 const DISH = Object.fromEntries(DISHES.map(d => [d.id, d]));
@@ -62,6 +64,7 @@ export async function startTv() {
   const base = location.origin + location.pathname;
   const url = base + '?room=' + host.code + (net.isLocal() ? '&local=1' : '');
   $('roomCode').textContent = host.code;
+  tvJoinBadge($('stage'), host.code, url, () => k.phase !== 'lobby', POS_MATBAKH);
   $('joinUrl').textContent = base.replace(/^https?:\/\//, '');
   drawQR(url);
 
