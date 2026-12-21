@@ -1,4 +1,4 @@
-import { startTv } from './tv.js?v=2';
+import { startTv } from './tv.js?v=3';
 import { startPhone } from './phone.js?v=2';
 import { unlock } from './audio.js?v=2';
 
