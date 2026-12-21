@@ -1,9 +1,9 @@
-import * as net from './net.js?v=2';
-import { COLORS, COL_AR } from './game.js?v=2';
+import * as net from './net.js?v=3';
+import { COLORS, COL_AR } from './game.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
-import { unlock, sfx } from './audio.js?v=2';
+import { unlock, sfx } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -14,7 +14,7 @@ const colorOf = id => COLORS.find(c => c.id === id) || COLORS[0];
 
 let client = null, view = null;
 // حالة التسديد على الجوال
-const aim = { zone: null, t0: 0, on: false, sent: false, key: '' };
+const aim = { sent: false, key: '' };
 let guessKey = '';
 
 export function startPhone() {
@@ -35,33 +35,7 @@ export function startPhone() {
     if (b.classList.contains('taken')) return;
     send({ t: 'color', c: b.dataset.c }); store.set('rk-color', b.dataset.c); buzz(20); sfx.click();
   });
-  // اختيار الزاوية
-  $('pgoal').querySelectorAll('.z').forEach(b => b.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (!view || !view.mine || view.ph !== 'aim' || aim.sent) return;
-    aim.zone = +b.dataset.z; aim.t0 = performance.now(); aim.on = true;
-    $('pgoal').querySelectorAll('.z').forEach(z => z.classList.toggle('sel', z === b));
-    $('pgoal').classList.add('locked');
-    const row = Math.floor(aim.zone / 3);
-    const [g0, g1] = (view.golds || [[0.7, 0.8], [0.64, 0.82]])[row];
-    $('mGold').style.left = (g0 * 100) + '%'; $('mGold').style.width = ((g1 - g0) * 100) + '%';
-    const over = row === 0 ? 0.9 : 0.95; $('mOver').style.width = ((1 - over) * 100) + '%';
-    $('meter').classList.remove('hidden'); $('btnShoot').classList.remove('hidden');
-    $('kStep').textContent = 'وقّف العداد بالذهبي ⭐';
-    $('kTip').textContent = row === 0 ? 'الزاوية العليا: الأحمر = فوق العارضة! (اضغط على الزاوية مرة ثانية تغيّر)' : 'الأرضية أضمن، بس الحارس يوصلها أسهل (تقدر تغيّر الزاوية)';
-    buzz(15); sfx.click();
-  }));
-  $('btnShoot').addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (!aim.on || aim.sent || aim.zone == null) return;
-    const p = meterValue();
-    aim.sent = true; aim.on = false;
-    send({ t: 'shoot', z: aim.zone, p: Math.round(p * 1000) / 1000 });
-    buzz([40, 30, 90]); sfx.kick();
-    $('btnShoot').classList.add('hidden');
-    $('kStep').textContent = 'انطلقت! طالع التلفزيون 📺';
-    needle(p);
-  });
+  setupSwipe();
   $('kGuess').querySelectorAll('.g-btns button').forEach(b => b.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (!view || view.mine || (view.ph !== 'aim' && view.ph !== 'turn') || view.guess != null || $('kGuess').dataset.locked === '1') return;
@@ -74,15 +48,84 @@ export function startPhone() {
   requestAnimationFrame(loop);
 }
 
-// عداد القوة: ذهاب وإياب ثابت السرعة
-function meterValue() {
-  const sp = (view && view.speed) || 0.9;
-  const ph = ((performance.now() - aim.t0) / 1000 * sp) % 1;
-  return ph < 0.5 ? ph * 2 : 2 - ph * 2;
+// ---------- التسديد بالرسم: اسحب من الكورة للمرمى ----------
+// نقطة رفع الإصبع = مكان الكورة في المرمى، لفّة الخط = لفّة الكورة، سرعة السحب = القوة
+const sw = { down: false, id: null, pts: [], power: 0 };
+function speedNow(pts) {
+  const b = pts[pts.length - 1]; let k = pts.length - 1;
+  while (k > 0 && b.t - pts[k].t < 0.1) k--;
+  const q = pts[k], dt = Math.max(0.016, b.t - q.t);
+  return Math.hypot(b.x - q.x, b.y - q.y) / dt;
 }
+const powerOf = spd => clamp01((spd / innerHeight - 0.4) / 3.2);
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function setupSwipe() {
+  const area = $('swipe'), cv = $('swCv');
+  const pt = e => { const r = area.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() / 1000 }; };
+  area.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!view || !view.mine || view.ph !== 'aim' || aim.sent || sw.down) return;
+    try { area.setPointerCapture(e.pointerId); } catch (x) { /* */ }
+    sw.down = true; sw.id = e.pointerId; sw.pts = [pt(e)]; sw.power = 0;
+    $('swHand').classList.add('hidden'); area.classList.add('drawing');
+    drawPath(); needle(0);
+  });
+  area.addEventListener('pointermove', e => {
+    if (!sw.down || e.pointerId !== sw.id) return;
+    sw.pts.push(pt(e)); if (sw.pts.length > 120) sw.pts.splice(1, 1);
+    sw.power = Math.max(sw.power * 0.9, powerOf(speedNow(sw.pts)));
+    needle(sw.power); drawPath();
+  });
+  const end = e => {
+    if (!sw.down || e.pointerId !== sw.id) return;
+    sw.down = false; area.classList.remove('drawing');
+    if (e.type === 'pointerup') release(); else clearPath();
+  };
+  area.addEventListener('pointerup', end);
+  area.addEventListener('pointercancel', end);
+  const fit = () => { const r = area.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; drawPath(); };
+  addEventListener('resize', fit); setTimeout(fit, 50); sw.fit = fit;
+}
+function release() {
+  const pts = sw.pts, a = pts[0], b = pts[pts.length - 1];
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (dy > -50 || len < 70) { $('kStep').textContent = 'اسحب لفوق نحو المرمى ⬆️'; buzz(30); clearPath(); return; }
+  const power = powerOf(speedNow(pts));
+  // كم انحنى الخط (يمين/يسار) عن الخط المستقيم
+  let dev = 0;
+  for (const p of pts) { const xc = a.x + (p.y - a.y) / dy * dx, off = p.x - xc; if (Math.abs(off) > Math.abs(dev)) dev = off; }
+  const c = Math.max(-1, Math.min(1, dev / (len * 0.25)));
+  // مكان رفع الإصبع بالنسبة للمرمى
+  const ar = $('swipe').getBoundingClientRect(), gr = $('pgoal').getBoundingClientRect();
+  const gl = gr.left - ar.left + 9, gw = gr.width - 18, gb = gr.bottom - ar.top, gh = gr.height - 9;
+  let u = (b.x - gl) / gw, v = (gb - b.y) / gh;
+  if (b.y > gb) v = 0.05;                                   // رفعت قبل المرمى: كورة أرضية
+  aim.sent = true;
+  send({ t: 'shoot', a: { u: +u.toFixed(3), v: +v.toFixed(3), c: +c.toFixed(2), p: +power.toFixed(3) } });
+  needle(power);
+  buzz([40, 30, 90]); sfx.kick();
+  const g = view && view.golds ? view.golds[v >= 0.5 ? 0 : 1] : [0.7, 0.8];
+  $('kStep').textContent = 'انطلقت! طالع التلفزيون 📺';
+  $('kTip').textContent = power > 0.9 ? 'قوية زيادة… الله يستر 😬' : power >= g[0] && power <= g[1] ? 'قوة مثالية ⭐' : power < 0.32 ? 'ناعمة… 🪶' : 'تسديدة حلوة 👌';
+  drawPath(true);
+}
+function clearPath() { sw.pts = []; drawPath(); }
+function drawPath(done) {
+  const cv = $('swCv'), x = cv.getContext('2d'), d = devicePixelRatio || 1;
+  x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  const pts = sw.pts; if (pts.length < 2) return;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 12; line(x, pts, 2);
+  const g = x.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
+  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, done ? '#F5C04A' : '#ffe596');
+  x.strokeStyle = g; x.lineWidth = 7; x.setLineDash(done ? [] : [14, 10]); line(x, pts, 0); x.setLineDash([]);
+  const b = pts[pts.length - 1];
+  x.fillStyle = '#F5C04A'; x.beginPath(); x.arc(b.x, b.y, done ? 13 : 9, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 3; x.stroke();
+}
+function line(x, pts, oy) { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p.x, p.y + oy) : x.moveTo(p.x, p.y + oy)); x.stroke(); }
 function needle(p) { $('mNeedle').style.left = (p * 100) + '%'; }
 function loop() {
-  if (aim.on && !aim.sent) needle(meterValue());
   if (view && view.ph === 'aim' && aimLeftAt) {
     const left = Math.max(0, Math.ceil(aimLeftAt - performance.now() / 1000));
     $('kLeft').textContent = AR(left);
@@ -90,11 +133,14 @@ function loop() {
   requestAnimationFrame(loop);
 }
 function resetAim() {
-  $('pgoal').querySelectorAll('.z').forEach(z => z.classList.remove('sel'));
-  $('pgoal').classList.remove('locked');
-  $('meter').classList.add('hidden'); $('btnShoot').classList.add('hidden');
-  $('kStep').textContent = 'اختر الزاوية 🎯';
-  $('kTip').textContent = 'الزوايا العليا أصعب على الحارس… وأخطر عليك';
+  sw.down = false; clearPath(); needle(0);
+  $('swHand').classList.remove('hidden');
+  $('kStep').textContent = 'ارسم مسار الكورة ✍️';
+  $('kTip').textContent = 'اسحب من الكورة للمكان اللي تبيه • لفّ الخط = الكورة تلف';
+  const g = (view && view.golds) ? view.golds[0] : [0.7, 0.8];
+  $('mGold').style.left = (g[0] * 100) + '%'; $('mGold').style.width = ((g[1] - g[0]) * 100) + '%';
+  $('mOver').style.width = '10%';
+  if (sw.fit) setTimeout(sw.fit, 30);
 }
 
 function send(m) { if (client) client.send(m); }
@@ -162,7 +208,7 @@ function render(prev) {
   const key = v.ph + ':' + v.kick + ':' + (v.kicker ? v.kicker.id : '') + ':' + (v.sd ? 's' : '');
   if (v.ph === 'aim' && v.mine) {
     sub('kAim');
-    if (aim.key !== key) { aim.key = key; aim.sent = false; aim.on = false; aim.zone = null; resetAim(); aimLeftAt = performance.now() / 1000 + (v.left || 13); buzz([80, 40, 80]); sfx.join(); }
+    if (aim.key !== key) { aim.key = key; aim.sent = false; resetAim(); aimLeftAt = performance.now() / 1000 + (v.left || 13); buzz([80, 40, 80]); sfx.join(); }
     return;
   }
   if ((v.ph === 'aim' || v.ph === 'turn') && !v.mine && v.kicker) {

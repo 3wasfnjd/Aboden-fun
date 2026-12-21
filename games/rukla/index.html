@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>ركلات الحارة</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -39,8 +39,8 @@
       <div class="lb-row">
         <div class="panel how">
           <div class="p-title">كيف تلعب</div>
-          <div class="step"><b>١</b><div><strong>اختر الزاوية</strong><span>٦ زوايا في المرمى — الزوايا العليا نقاطها أكثر</span></div></div>
-          <div class="step"><b>٢</b><div><strong>وقّف عداد القوة</strong><span>بالمنطقة الذهبية = ضربة مثالية، وزيادة = فوق العارضة</span></div></div>
+          <div class="step"><b>١</b><div><strong>ارسم المسار</strong><span>اسحب من الكورة للمرمى بجوالك — الزوايا العليا نقاطها أكثر</span></div></div>
+          <div class="step"><b>٢</b><div><strong>سرعة السحب = القوة</strong><span>الذهبي = ضربة مثالية، والقوية زيادة تطيش · لفّ الخط يلفّ الكورة</span></div></div>
           <div class="step"><b>٣</b><div><strong>اخدع الحارس</strong><span>يحفظ الزاوية اللي تكررها! غيّر عليه</span></div></div>
           <div class="step"><b>٤</b><div><strong>توقّع وأنت تنتظر</strong><span>خمّن وين بيسدد غيرك واكسب نقاط</span></div></div>
         </div>
@@ -116,8 +116,8 @@
     <div class="jerseys" id="jerseys"></div>
     <div class="bots"><button id="botMinus" aria-label="أقل">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus" aria-label="أكثر">+</button></div>
     <div class="howp">
-      <div>🎯 اختر زاوية من ٦ — العليا <b>+٥</b> والأرضية <b>+٢</b></div>
-      <div>⚡ وقّف العداد بالذهبي = قوة مثالية <b>+٣</b></div>
+      <div>✍️ اسحب من الكورة للمرمى — الزوايا العليا <b>+٥</b> والأرضية <b>+٢</b></div>
+      <div>⚡ اسحب بسرعة ذهبية = قوة مثالية <b>+٣</b></div>
       <div>🧠 الحارس يحفظك لو كررت نفس الجهة</div>
       <div>🔮 وأنت تنتظر: توقّع وين بيسدد غيرك <b>+٢</b></div>
     </div>
@@ -128,18 +128,24 @@
     <div class="pg-top"><div class="chip" id="pMe2"></div><div class="pg-pts" id="pgPts">٠</div></div>
     <!-- الركل -->
     <div id="kAim" class="k-aim hidden">
-      <div class="k-head"><span id="kStep">اختر الزاوية</span><b id="kLeft"></b></div>
-      <div class="pgoal" id="pgoal">
-        <div class="pg-net"></div>
-        <button class="z" data-z="0"><i>+٥</i></button><button class="z" data-z="1"><i>+٢</i></button><button class="z" data-z="2"><i>+٥</i></button>
-        <button class="z" data-z="3"><i>+٢</i></button><button class="z" data-z="4"><i></i></button><button class="z" data-z="5"><i>+٢</i></button>
+      <div class="k-head"><span id="kStep">ارسم مسار الكورة ✍️</span><b id="kLeft"></b></div>
+      <div class="swipe" id="swipe">
+        <div class="pgoal" id="pgoal">
+          <div class="pg-net"></div>
+          <span class="z"><i>+٥</i></span><span class="z"><i>+٢</i></span><span class="z"><i>+٥</i></span>
+          <span class="z"><i>+٢</i></span><span class="z"><i></i></span><span class="z"><i>+٢</i></span>
+          <img class="pg-keeper" src="art/keeper_ready.webp?v=2" alt="">
+        </div>
+        <div class="sw-grass"></div>
+        <img class="sw-ball" id="swBall" src="art/ball.webp?v=2" alt="">
+        <div class="sw-hand" id="swHand">👆</div>
+        <canvas id="swCv"></canvas>
       </div>
-      <div class="meter hidden" id="meter">
+      <div class="meter" id="meter">
         <div class="m-bar" id="mBar"><div class="m-gold" id="mGold"></div><div class="m-over" id="mOver"></div><div class="m-needle" id="mNeedle"></div></div>
-        <div class="m-legend"><span>ضعيفة</span><span class="g">⭐ مثالية</span><span class="r">فوق العارضة</span></div>
+        <div class="m-legend"><span>ناعمة</span><span class="g">⭐ مثالية</span><span class="r">تطيش</span></div>
       </div>
-      <button id="btnShoot" class="shoot hidden">⚽ سدّد!</button>
-      <div class="k-tip" id="kTip">الزوايا العليا أصعب على الحارس… وأخطر عليك</div>
+      <div class="k-tip" id="kTip">اسحب من الكورة للمكان اللي تبيه • لفّ الخط = الكورة تلف</div>
     </div>
     <!-- التوقع -->
     <div id="kGuess" class="k-guess hidden">
@@ -162,6 +168,6 @@
   <div id="pLost" class="p-lost hidden">انقطع الاتصال بالتلفزيون… نحاول نرجع</div>
 </section>
 
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

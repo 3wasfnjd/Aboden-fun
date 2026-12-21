@@ -1,5 +1,5 @@
 // رسم ملعب «ركلات الحارة» على كانفس 1920×1080
-import { COLORS } from './game.js?v=2';
+import { COLORS } from './game.js?v=3';
 
 const W = 1920, H = 1080, TAU = Math.PI * 2;
 // المرمى على الشاشة
@@ -27,16 +27,28 @@ export function zonePoint(zone) {
   return { x: lerp(GOAL.L, GOAL.R, [0.15, 0.5, 0.85][col]), y: lerp(GOAL.T, GOAL.G, [0.24, 0.74][row]) };
 }
 
+// ---------- كاميرا الملعب (منظور حقيقي بالأمتار) ----------
+// المرمى ٧٫٣٢×٢٫٤٤ م على بعد ١١ م من نقطة الجزاء، ومعايَر على صورة الملعب
+const CAM = { F: 2732, Zc: 9.39, Hc: 2.02, cx: 960, cy: 379.5 };
+const GW = 7.32, GH = 2.44, GZ = 11, BR = 0.11, GRAV = 9.8;
+function proj(X, Y, Z) { const k = CAM.F / (Z + CAM.Zc); return { x: CAM.cx + X * k, y: CAM.cy - (Y - CAM.Hc) * k, k }; }
+function unproj(x, y, Z) { const k = CAM.F / (Z + CAM.Zc); return { X: (x - CAM.cx) / k, Y: CAM.Hc - (y - CAM.cy) / k }; }
+export function aimPoint(a) { const p = proj((a.u - 0.5) * GW, a.v * GH, GZ); return { x: p.x, y: p.y }; }
+
 // ---------- خطة الركلة (كل التوقيتات من لحظة بداية الحركة) ----------
 export const KICK_AT = 0.62;
 export function planShot(s) {
   const r = mulberry(s.seed);
-  const tp = zonePoint(s.zone);
-  const jx = (r() - 0.5) * 60, jy = (r() - 0.5) * 34;
+  const tp = s.aim ? aimPoint(s.aim) : zonePoint(s.zone);
+  const jx = s.aim ? 0 : (r() - 0.5) * 60, jy = s.aim ? 0 : (r() - 0.5) * 34;
   let end = { x: tp.x + jx, y: tp.y + jy };
   const dur = s.perfect ? 0.36 : s.weak ? 0.8 : s.strong ? 0.4 : 0.5;
   const plan = { dur, end, after: null, keeper: null, impact: KICK_AT + dur };
-  if (s.result === 'over') { plan.end = { x: tp.x + jx * 0.5, y: GOAL.T - 150 }; plan.flyOut = true; }
+  if (s.aim && (s.result === 'over' || s.result === 'wide' || s.result === 'post')) {
+    plan.end = { x: tp.x, y: tp.y }; plan.flyOut = s.result !== 'post';
+    if (s.result === 'post') plan.after = { x: plan.end.x + (plan.end.x < 960 ? -260 : 260) * (0.6 + r() * 0.6), y: GOAL.G + 120 + r() * 80, t: 0.7 };
+  }
+  else if (s.result === 'over') { plan.end = { x: tp.x + jx * 0.5, y: GOAL.T - 150 }; plan.flyOut = true; }
   else if (s.result === 'wide') { plan.end = { x: s.col === 0 ? GOAL.L - 90 : s.col === 2 ? GOAL.R + 90 : (r() < 0.5 ? GOAL.L - 90 : GOAL.R + 90), y: GOAL.G - 60 }; plan.flyOut = true; }
   else if (s.result === 'post') {
     if (s.row === 0 && (s.col === 1 || r() < 0.5)) plan.end = { x: tp.x, y: GOAL.T + 4 };
@@ -227,24 +239,20 @@ function ballAt(st) {
   if (!st.shot || tt < KICK_AT) return { x: SPOT.x, y: SPOT.y, d: 64, gx: SPOT.x, gy: SPOT.y + 22, h: 0, rot: 0 };
   const f = (tt - KICK_AT) / p.dur;
   const s = st.shot;
-  if (f <= 1) {
-    const e = f, lift = (s.row === 0 ? 110 : 45) * Math.sin(e * Math.PI) * (s.weak ? 0.6 : 1);
-    const x = lerp(SPOT.x, p.end.x, e), y = lerp(SPOT.y, p.end.y, e) - lift;
-    const d = lerp(64, p.flyOut ? 22 : 28, e);
-    const gx = lerp(SPOT.x, p.end.x, e), gy = lerp(SPOT.y + 22, p.flyOut ? GOAL.G - 40 : GOAL.G + 2, e);
-    return { x, y, d, gx, gy, h: (gy - y), rot: e * 14 };
-  }
+  // طيران حقيقي: جاذبية + لفّة جانبية (نفس فكرة دحروج)، والمنظور يصغّر الكورة مع البعد
   const t2 = tt - KICK_AT - p.dur;
+  if (f <= 1 || (p.flyOut && t2 < p.dur * 0.9)) {
+    const b = flight(st, Math.min(tt - KICK_AT, p.dur * 1.9));
+    if (f > 1) b.fade = clamp(1 - t2 / (p.dur * 0.9), 0, 1);
+    return b;
+  }
   if (s.result === 'goal' && p.net) {
     const a = clamp(t2 / 0.16, 0, 1), b = clamp((t2 - 0.16) / 0.5, 0, 1);
     let x = lerp(p.end.x, p.net.x, a), y = lerp(p.end.y, p.net.y, a);
     y = lerp(y, BACK.G - 12, b * b); const d = lerp(28, 22, a);
     return { x, y, d, gx: x, gy: BACK.G, h: BACK.G - y, rot: 14 + t2 * 6 };
   }
-  if (p.flyOut) {
-    const x = lerp(SPOT.x, p.end.x, 1 + t2 / p.dur * 0.7), y = lerp(SPOT.y, p.end.y, 1 + t2 / p.dur * 0.7);
-    return { x, y, d: Math.max(10, 22 - t2 * 18), gx: x, gy: GOAL.G - 40, h: 999, rot: 14 + t2 * 8, fade: clamp(1 - t2 / 0.7, 0, 1) };
-  }
+  if (p.flyOut) return null;
   if (p.after) {
     const a = clamp(t2 / p.after.t, 0, 1);
     const x = lerp(p.end.x, p.after.x, a), y = lerp(p.end.y, p.after.y, a) - Math.sin(a * Math.PI) * 120;
@@ -252,6 +260,19 @@ function ballAt(st) {
   }
   if (p.catch) return null; // في حضن الحارس
   return null;
+}
+function flight(st, t) {
+  const p = st.plan, s = st.shot;
+  if (!p.fl) {
+    const T = unproj(p.end.x, p.end.y, GZ), ft = p.dur;
+    const c = s.aim ? s.aim.c : 0;
+    const ax = -c * 22, ay = -GRAV;                 // الانحناء يطلع بنفس جهة الخط المرسوم
+    p.fl = { ft, ax, ay, vx: (T.X - 0.5 * ax * ft * ft) / ft, vy: (T.Y - BR - 0.5 * ay * ft * ft) / ft, vz: GZ / ft };
+  }
+  const F = p.fl;
+  const X = F.vx * t + 0.5 * F.ax * t * t, Y = Math.max(BR, BR + F.vy * t + 0.5 * F.ay * t * t), Z = F.vz * t;
+  const c = proj(X, Y, Z), g = proj(X, 0, Z);
+  return { x: c.x, y: c.y, d: Math.max(9, 2 * BR * c.k), gx: g.x, gy: g.y, h: (g.y - c.y), rot: t * 26 };
 }
 function drawBall(ctx, b) {
   if (!b) return;

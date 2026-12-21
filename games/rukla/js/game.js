@@ -164,11 +164,25 @@ export class Match {
     this.guesses[id] = col;
     this.emit({ k: 'guess', pid: id });
   }
-  shoot(id, zone, power) {
+  shoot(id, zone, power, a) {
     if (this.phase !== 'aim' || id !== this.kickerId()) return false;
-    zone = Math.floor(+zone); if (!(zone >= 0 && zone <= 5)) return false;
-    power = clamp(+power || 0, 0, 1);
-    this.resolve(this.kicker(), zone, power, false);
+    let aim = null;
+    if (a && typeof a === 'object') {
+      // تسديدة مرسومة من الجوال: نقطة الوصول (u يسار→يمين، v أرض→عارضة) + الانحناء + القوة
+      let u = +a.u, v = +a.v, c = clamp(+a.c || 0, -1, 1);
+      if (!Number.isFinite(u) || !Number.isFinite(v)) return false;
+      power = clamp(+a.p || 0, 0, 1);
+      u = clamp(u, -0.6, 1.6); v = clamp(v, 0, 1.8);
+      // القوة الزايدة تطيّش الكورة (غالباً لفوق)
+      if (power > 0.9) { const e = (power - 0.9) / 0.1; u += (this.rng() - 0.5) * 0.36 * e; v += this.rng() * 0.32 * e; }
+      aim = { u, v, c };
+      const uc = clamp(u, 0, 1), vc = clamp(v, 0, 1);
+      zone = (vc >= 0.5 ? 0 : 3) + (uc < 0.36 ? 0 : uc > 0.64 ? 2 : 1);
+    } else {
+      zone = Math.floor(+zone); if (!(zone >= 0 && zone <= 5)) return false;
+      power = clamp(+power || 0, 0, 1);
+    }
+    this.resolve(this.kicker(), zone, power, false, aim);
     return true;
   }
   autoShoot(k) { this.resolve(k, Math.floor(this.rng() * 6), 0.25 + this.rng() * 0.5, true); }
@@ -202,7 +216,7 @@ export class Match {
     return { col: kcol, row: krow, read };
   }
 
-  resolve(k, zone, power, timeout) {
+  resolve(k, zone, power, timeout, aim = null) {
     const col = zone % 3, row = Math.floor(zone / 3);
     const [g0, g1] = goldZone(row, this.kick);
     const keep = this.keeperDecide(k, zone);
@@ -210,7 +224,13 @@ export class Match {
     const weak = power < 0.32, strong = power > g1;
     let result = 'goal', panenka = false, why = '';
     const R = this.rng();
-    if (row === 0 && power > 0.9) result = 'over';
+    if (aim) {
+      // المكان المرسوم هو اللي يقرر: برا المرمى = برا
+      const { u, v } = aim;
+      if (u < 0 || u > 1) result = v > 1 ? 'over' : 'wide';
+      else if (v > 1) result = 'over';
+      else if ((u < 0.035 || u > 0.965 || v > 0.955) && R < 0.55) result = 'post';
+    } else if (row === 0 && power > 0.9) result = 'over';
     else if (row === 1 && power > 0.95) result = R < 0.5 ? 'wide' : 'goal';
     else if (row === 0 && strong && R < 0.25) result = 'post';
     else if (col !== 1 && power > 0.86 && R < 0.15) result = 'post';
@@ -265,9 +285,25 @@ export class Match {
     } else if (result === 'save') {
       if (why === 'read') pool = LINES.read; else if (why === 'weak') pool = LINES.weak; else if (why === 'embarrass') pool = LINES.embarrass;
     }
-    this.shot = { pid: k.id, zone, col, row, power, perfect, weak, strong, result, keep, panenka, bonus, pts, line: this.pick(pool), right, timeout, kick: this.kick, sd: !!this.sd, seed: Math.floor(this.rng() * 1e6) };
+    aim = this.fitAim(aim, col, row, result);
+    this.shot = { pid: k.id, zone, col, row, power, aim, perfect, weak, strong, result, keep, panenka, bonus, pts, line: this.pick(pool), right, timeout, kick: this.kick, sd: !!this.sd, seed: Math.floor(this.rng() * 1e6) };
     this.phase = 'shot'; this.t = 0;
     this.emit({ k: 'shot', shot: this.shot });
+  }
+
+  // نقطة الوصول على المرمى متوافقة مع النتيجة (للتسديد الآلي ولضربات القائم)
+  fitAim(aim, col, row, result) {
+    const R = () => this.rng();
+    let a = aim ? { ...aim } : { u: [0.13, 0.5, 0.87][col] + (R() - 0.5) * 0.12, v: [0.8, 0.26][row] + (R() - 0.5) * 0.14, c: (R() - 0.5) * 0.7 };
+    if (result === 'over' && a.v <= 1) a.v = 1.12 + R() * 0.2;
+    if (result === 'wide' && a.u >= 0 && a.u <= 1) { a.u = col === 0 ? -0.1 : col === 2 ? 1.1 : (R() < 0.5 ? -0.1 : 1.1); a.v = Math.min(a.v, 0.5); }
+    if (result === 'post') {
+      if (a.v > 0.955 || (!aim && row === 0 && (col === 1 || R() < 0.5))) a.v = 1;
+      else a.u = a.u < 0.5 ? 0 : 1;
+    }
+    if (result === 'goal' || result === 'save') { a.u = clamp(a.u, 0.04, 0.96); a.v = clamp(a.v, 0.06, 0.94); }
+    a.u = Math.round(a.u * 1000) / 1000; a.v = Math.round(a.v * 1000) / 1000; a.c = Math.round(a.c * 100) / 100;
+    return a;
   }
 
   // ---------- بعد الركلة ----------

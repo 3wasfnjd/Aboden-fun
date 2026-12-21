@@ -1,10 +1,10 @@
-import { Match, COLORS, CFG, COL_AR } from './game.js?v=2';
-import * as net from './net.js?v=2';
-import * as R from './render.js?v=2';
+import { Match, COLORS, CFG, COL_AR } from './game.js?v=3';
+import * as net from './net.js?v=3';
+import * as R from './render.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { tvJoinBadge } from '../../shared/joinbadge.js?v=2';
-import { unlock, ready as audioReady, sfx, crowd, onState } from './audio.js?v=2';
+import { tvJoinBadge } from '../../shared/joinbadge.js?v=3';
+import { unlock, ready as audioReady, sfx, crowd, onState } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -49,7 +49,7 @@ export async function startTv() {
     host.on('close', pid => { g.setDisconnected(pid); sent.delete(pid); });
     host.on('data', (pid, m) => {
       if (!m) return;
-      if (m.t === 'shoot') g.shoot(pid, m.z, m.p);
+      if (m.t === 'shoot') g.shoot(pid, m.z, m.p, m.a);
       else if (m.t === 'guess') g.guess(pid, m.c);
       else if (m.t === 'color') g.setColor(pid, m.c);
       else if (m.t === 'bots') g.setBots(g.bots + (m.d > 0 ? 1 : -1));
