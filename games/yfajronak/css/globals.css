@@ -1,0 +1,8 @@
+@font-face{font-family:Kufi;src:url(../art/kufi.ttf);font-weight:700;font-display:swap}
+@font-face{font-family:Ar;src:url(../art/arabic.ttf);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#1d1059;font:700 16px/1.45 Ar,Arial,sans-serif;color:white}
+#intro{position:fixed;inset:0;background:radial-gradient(circle,#5326ba,#160944);display:flex;justify-content:center;align-items:center;flex-direction:column;z-index:9000;pointer-events:none;animation:fadeAway .35s 1s forwards}
+#intro strong{font:700 9vmin/1.55 Kufi,sans-serif;color:#ffce37;text-shadow:0 .06em #ca5517,0 .12em #291068}
+#intro b{font:bold 3.2vmin/2 Arial;letter-spacing:.24em}
+@keyframes fadeAway{to{opacity:0;visibility:hidden}}
