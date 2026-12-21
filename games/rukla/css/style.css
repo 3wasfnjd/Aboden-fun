@@ -196,7 +196,7 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit;background:no
 .k-aim,.k-guess,.k-msg{flex:1;display:flex;flex-direction:column}
 .k-head{display:flex;align-items:center;justify-content:space-between;font-size:22px;font-weight:800;margin-bottom:10px}
 .k-head b{min-width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(245,192,74,.15);border:2px solid var(--gold);color:var(--gold)}
-.pgoal{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:6px;aspect-ratio:2.4/1;padding:10px 10px 4px;border:9px solid #f2f4f8;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.2);transition:transform .3s}
+.pgoal{direction:ltr;position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:6px;aspect-ratio:2.4/1;padding:10px 10px 4px;border:9px solid #f2f4f8;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 2px rgba(0,0,0,.2);transition:transform .3s}
 .pg-net{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);background-size:14px 14px;pointer-events:none}
 .z{position:relative;border-radius:12px;background:rgba(255,255,255,.07);border:2px dashed rgba(255,255,255,.35);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;touch-action:manipulation;transition:transform .12s,background .2s}
 .z i{font-style:normal;color:var(--gold);font-size:18px}
@@ -220,7 +220,7 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit;background:no
 .g-who img{height:90px}
 .g-q{text-align:center;font-size:20px;margin:6px 0 14px}
 .g-q b{color:var(--gold)}
-.g-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;max-height:260px}
+.g-btns{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;max-height:260px}
 .g-btns button{border-radius:22px;background:linear-gradient(180deg,var(--navy3),var(--navy2));border:2px solid rgba(255,255,255,.18);font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
 .g-btns button span{font-size:18px;font-weight:800}
 .g-btns button.sel{border:3px solid var(--gold);background:linear-gradient(180deg,#6a4a10,#2a1a06);box-shadow:0 0 22px rgba(245,192,74,.5)}
