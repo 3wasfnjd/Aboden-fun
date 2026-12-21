@@ -51,14 +51,23 @@ try:
                         pg.click(f'.g-btns button[data-g="{random.randint(0,2)}"]'); time.sleep(0.1); tv.bring_to_front()
                 if kname in byname:
                     pg = byname[kname]
-                    if pg.is_visible('#kAim') and pg.is_visible('.z[data-z="0"]') and not pg.is_visible('#btnShoot'):
-                        z = random.randint(0, 5)
-                        pg.click(f'.z[data-z="{z}"]'); time.sleep(0.2)
+                    if pg.is_visible('#kAim') and pg.evaluate("!document.getElementById('swHand').classList.contains('hidden')"):
+                        # سحب من الكورة لمكان عشوائي في المرمى (أحياناً بلفّة)
+                        bb = pg.locator('#swBall').bounding_box(); gb = pg.locator('#pgoal').bounding_box()
+                        sx, sy = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
+                        tx = gb['x'] + gb['width'] * random.uniform(0.05, 0.95); ty = gb['y'] + gb['height'] * random.uniform(0.1, 0.9)
+                        bend = random.choice([0, 0, 60, -60]); n = 14; dt = random.uniform(0.008, 0.02)
+                        pg.mouse.move(sx, sy); pg.mouse.down()
+                        for i in range(1, n + 1):
+                            f = i / n
+                            pg.mouse.move(sx + (tx - sx) * f + bend * 4 * f * (1 - f), sy + (ty - sy) * f); time.sleep(dt)
                         if 'aim' not in [s[0] for s in seen if isinstance(s, tuple)]:
-                            seen.add(('aim', 'x')); time.sleep(0.4); pg.screenshot(path=f'{OUT}/05_phone_aim_{kname}.png'); tv.screenshot(path=f'{OUT}/05b_tv_aim.png')
+                            seen.add(('aim', 'x')); pg.screenshot(path=f'{OUT}/05_phone_aim_{kname}.png')
                             other = [x for x in byname if x != kname][0]; byname[other].screenshot(path=f'{OUT}/05c_phone_guess.png')
-                        time.sleep(random.uniform(0.2, 1.2))
-                        pg.click('#btnShoot', force=True); tv.bring_to_front()
+                        pg.mouse.up(); tv.bring_to_front()
+                        time.sleep(0.3)
+                        if pg.is_visible('#kAim'): pg.screenshot(path=f'{OUT}/05d_phone_after.png')
+                        tv.screenshot(path=f'{OUT}/05b_tv_aim.png')
             s = tv.evaluate('__rk.shot') if ph_ == 'shot' else None
             if s:
                 key = ('shot', s['pid'], s['kick'], s['sd'])
