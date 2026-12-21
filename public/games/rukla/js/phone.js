@@ -4,6 +4,7 @@ import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';
 import { unlock, sfx } from './audio.js?v=3';
+import { camera, proj, unproj, drawPitch, drawNet, drawPosts, GW, GH, GZ, BR } from './scene.js?v=1';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
@@ -83,7 +84,12 @@ function setupSwipe() {
   };
   area.addEventListener('pointerup', end);
   area.addEventListener('pointercancel', end);
-  const fit = () => { const r = area.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; drawPath(); };
+  const fit = () => {
+    const r = area.getBoundingClientRect(), d = devicePixelRatio || 1;
+    if (!r.width) return;
+    cv.width = r.width * d; cv.height = r.height * d;
+    padScene(r.width, r.height); drawPath();
+  };
   addEventListener('resize', fit); setTimeout(fit, 50); sw.fit = fit;
 }
 function release() {
@@ -95,11 +101,17 @@ function release() {
   let dev = 0;
   for (const p of pts) { const xc = a.x + (p.y - a.y) / dy * dx, off = p.x - xc; if (Math.abs(off) > Math.abs(dev)) dev = off; }
   const c = Math.max(-1, Math.min(1, dev / (len * 0.25)));
-  // مكان رفع الإصبع بالنسبة للمرمى
-  const ar = $('swipe').getBoundingClientRect(), gr = $('pgoal').getBoundingClientRect();
-  const gl = gr.left - ar.left + 9, gw = gr.width - 18, gb = gr.bottom - ar.top, gh = gr.height - 9;
-  let u = (b.x - gl) / gw, v = (gb - b.y) / gh;
-  if (b.y > gb) v = 0.05;                                   // رفعت قبل المرمى: كورة أرضية
+  // مكان رفع الإصبع على مستوى المرمى (نفس منظور التلفزيون)
+  const C = sw.cam, gGround = proj(C, 0, 0, GZ).y;
+  let ex = b.x, ey = b.y;
+  if (ey > gGround - 4) {
+    // رفع إصبعه قبل ما يوصل المرمى: نكمل اتجاه السحبة لين خط المرمى، وتطلع أرضية
+    const q = pts[Math.max(0, pts.length - 6)], ddx = b.x - q.x, ddy = b.y - q.y;
+    const t = ddy < -1 ? (gGround - 10 - b.y) / ddy : 0;
+    ex = b.x + ddx * t; ey = gGround - 10;
+  }
+  const w = unproj(C, ex, ey, GZ);
+  let u = w.X / GW + 0.5, v = Math.max(0.04, w.Y / GH);
   aim.sent = true;
   send({ t: 'shoot', a: { u: +u.toFixed(3), v: +v.toFixed(3), c: +c.toFixed(2), p: +power.toFixed(3) } });
   needle(power);
@@ -109,19 +121,57 @@ function release() {
   $('kTip').textContent = power > 0.9 ? 'قوية زيادة… الله يستر 😬' : power >= g[0] && power <= g[1] ? 'قوة مثالية ⭐' : power < 0.32 ? 'ناعمة… 🪶' : 'تسديدة حلوة 👌';
   drawPath(true);
 }
+// المشهد في الجوال: نفس ملعب التلفزيون بمنظور قريب من الكورة (مثل دحروج)
+const padImg = {};
+function pimg(n) { if (!padImg[n]) { const i = new Image(); i.onload = () => sw.fit && sw.fit(); i.src = `art/${n}.webp?v=2`; padImg[n] = i; } return padImg[n]; }
+function padScene(Wp, Hp) {
+  // المرمى ٧٦٪ من العرض، وفوقه شوي سما، والكورة تحت
+  const Zc = 2.3, F = 0.76 * Wp * (GZ + Zc) / GW, a = F / (GZ + Zc), b = F / Zc;
+  const topY = 0.13 * Hp, ballY = 0.86 * Hp;
+  const Hc = (ballY - topY - GH * a + BR * b) / (b - a);
+  const cy = topY + (GH - Hc) * a;
+  const C = sw.cam = camera(F, Zc, Hc, Wp / 2, cy);
+  const cv = $('swBg'), d = devicePixelRatio || 1; cv.width = Wp * d; cv.height = Hp * d;
+  const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+  // المدرجات
+  const bg = pimg('stadium'), yb = proj(C, 0, 0, 15.4).y;
+  x.fillStyle = '#0b1730'; x.fillRect(0, 0, Wp, Hp);
+  if (bg.naturalWidth) { const sc = Wp * 1.9 / 1920; x.drawImage(bg, (Wp - 1920 * sc) / 2, yb - 655 * sc, 1920 * sc, 1080 * sc); }
+  const bt = proj(C, 0, 0.62, 15.4).y;
+  x.fillStyle = '#16346f'; x.fillRect(0, bt, Wp, yb - bt);
+  drawPitch(x, C, 15.4, -Zc + 0.4, { c1: '#2f8e40', c2: '#287f38' });
+  drawNet(x, C, null, 0.5);
+  // الحارس واقف
+  const kp = pimg('keeper_ready');
+  if (kp.naturalWidth) { const f = proj(C, 0, 0, GZ - 0.25), h = 1.9 * f.k, w = h * kp.naturalWidth / kp.naturalHeight; x.drawImage(kp, f.x - w / 2, f.y - h, w, h); }
+  drawPosts(x, C, false);
+  // تلميح النقاط على الزوايا
+  x.font = `800 ${Math.round(0.05 * 0.76 * Wp)}px Alexandria, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const [u, v, t] of [[0.1, 0.84, '+٥'], [0.9, 0.84, '+٥'], [0.1, 0.2, '+٢'], [0.9, 0.2, '+٢']]) {
+    const p = proj(C, (u - 0.5) * GW, v * GH, GZ); x.fillStyle = 'rgba(245,192,74,.7)'; x.fillText(t, p.x, p.y);
+  }
+  // الكورة على نقطة الجزاء
+  const bl = pimg('ball'), bp = proj(C, 0, BR, 0), bd = 2 * BR * bp.k;
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(bp.x, bp.y + bd * 0.45, bd * 0.55, bd * 0.15, 0, 0, Math.PI * 2); x.fill();
+  if (bl.naturalWidth) x.drawImage(bl, bp.x - bd / 2, bp.y - bd / 2, bd, bd);
+  sw.ball = { x: bp.x, y: bp.y, d: bd };
+  // للاختبار: نقطة على المرمى بإحداثيات اللوحة
+  window.__rkPad = (u, v) => { const p = proj(C, (u - 0.5) * GW, v * GH, GZ); return { x: p.x, y: p.y, bx: bp.x, by: bp.y }; };
+}
 function clearPath() { sw.pts = []; drawPath(); }
 function drawPath(done) {
   const cv = $('swCv'), x = cv.getContext('2d'), d = devicePixelRatio || 1;
   x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
   const pts = sw.pts; if (pts.length < 2) return;
+  // خط منقّط مثل دحروج
   x.lineCap = 'round'; x.lineJoin = 'round';
-  x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 12; line(x, pts, 2);
-  const g = x.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
-  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, done ? '#F5C04A' : '#ffe596');
-  x.strokeStyle = g; x.lineWidth = 7; x.setLineDash(done ? [] : [14, 10]); line(x, pts, 0); x.setLineDash([]);
+  x.setLineDash([0.1, 13]);
+  x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 9; line(x, pts, 2);
+  x.strokeStyle = done ? '#F5C04A' : 'rgba(255,255,255,.95)'; x.lineWidth = 7; line(x, pts, 0);
+  x.setLineDash([]);
   const b = pts[pts.length - 1];
-  x.fillStyle = '#F5C04A'; x.beginPath(); x.arc(b.x, b.y, done ? 13 : 9, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = '#fff'; x.lineWidth = 3; x.stroke();
+  x.strokeStyle = done ? '#F5C04A' : 'rgba(255,255,255,.9)'; x.lineWidth = 3;
+  x.beginPath(); x.arc(b.x, b.y, done ? 12 : 9, 0, Math.PI * 2); x.stroke();
 }
 function line(x, pts, oy) { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p.x, p.y + oy) : x.moveTo(p.x, p.y + oy)); x.stroke(); }
 function needle(p) { $('mNeedle').style.left = (p * 100) + '%'; }

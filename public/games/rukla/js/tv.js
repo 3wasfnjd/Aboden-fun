@@ -1,9 +1,9 @@
 import { Match, COLORS, CFG, COL_AR } from './game.js?v=3';
 import * as net from './net.js?v=3';
-import * as R from './render.js?v=3';
+import * as R from './render.js?v=4';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
-import { tvJoinBadge } from '../../shared/joinbadge.js?v=3';
+import { tvJoinBadge } from '../../shared/joinbadge.js?v=4';
 import { unlock, ready as audioReady, sfx, crowd, onState } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id);
@@ -44,7 +44,7 @@ export async function startTv() {
     $('roomCode').textContent = host.code;
     $('joinUrl').textContent = base.replace(/^https?:\/\//, '');
     try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = 'افتح الرابط'; }
-    tvJoinBadge($('stage'), host.code, url, () => g.phase !== 'lobby', { right: '26px', bottom: '150px', size: 210 });
+    tvJoinBadge($('stage'), host.code, url, () => g.phase !== 'lobby', { right: '26px', bottom: '150px', size: 210, bright: true });
     host.on('connect', (pid, m) => { if (!g.addPlayer(pid, m.name)) host.send(pid, { t: 'full' }); sent.delete(pid); });
     host.on('close', pid => { g.setDisconnected(pid); sent.delete(pid); });
     host.on('data', (pid, m) => {

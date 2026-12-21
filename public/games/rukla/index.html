@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <title>ركلات الحارة</title>
 <link rel="stylesheet" href="../shared/fonts.css">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -130,14 +130,7 @@
     <div id="kAim" class="k-aim hidden">
       <div class="k-head"><span id="kStep">ارسم مسار الكورة ✍️</span><b id="kLeft"></b></div>
       <div class="swipe" id="swipe">
-        <div class="pgoal" id="pgoal">
-          <div class="pg-net"></div>
-          <span class="z"><i>+٥</i></span><span class="z"><i>+٢</i></span><span class="z"><i>+٥</i></span>
-          <span class="z"><i>+٢</i></span><span class="z"><i></i></span><span class="z"><i>+٢</i></span>
-          <img class="pg-keeper" src="art/keeper_ready.webp?v=2" alt="">
-        </div>
-        <div class="sw-grass"></div>
-        <img class="sw-ball" id="swBall" src="art/ball.webp?v=2" alt="">
+        <canvas id="swBg"></canvas>
         <div class="sw-hand" id="swHand">👆</div>
         <canvas id="swCv"></canvas>
       </div>
@@ -168,6 +161,6 @@
   <div id="pLost" class="p-lost hidden">انقطع الاتصال بالتلفزيون… نحاول نرجع</div>
 </section>
 
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

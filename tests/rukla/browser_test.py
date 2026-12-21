@@ -53,9 +53,9 @@ try:
                     pg = byname[kname]
                     if pg.is_visible('#kAim') and pg.evaluate("!document.getElementById('swHand').classList.contains('hidden')"):
                         # سحب من الكورة لمكان عشوائي في المرمى (أحياناً بلفّة)
-                        bb = pg.locator('#swBall').bounding_box(); gb = pg.locator('#pgoal').bounding_box()
-                        sx, sy = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
-                        tx = gb['x'] + gb['width'] * random.uniform(0.05, 0.95); ty = gb['y'] + gb['height'] * random.uniform(0.1, 0.9)
+                        ab = pg.locator('#swipe').bounding_box()
+                        q = pg.evaluate(f"window.__rkPad({random.uniform(0.05,0.95)},{random.uniform(0.1,0.9)})")
+                        sx, sy = ab['x'] + q['bx'], ab['y'] + q['by']; tx, ty = ab['x'] + q['x'], ab['y'] + q['y']
                         bend = random.choice([0, 0, 60, -60]); n = 14; dt = random.uniform(0.008, 0.02)
                         pg.mouse.move(sx, sy); pg.mouse.down()
                         for i in range(1, n + 1):

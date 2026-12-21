@@ -202,11 +202,8 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit;background:no
 .z i{font-style:normal;color:var(--gold);font-size:15px;opacity:.85}
 .swipe{position:relative;flex:1;min-height:360px;display:flex;flex-direction:column;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:22px;overflow:hidden;
   background:radial-gradient(120% 60% at 50% 0%,rgba(255,230,160,.12),transparent 60%),linear-gradient(180deg,#14284f 0%,#0f2244 38%,#1d6a35 39%,#2a8a45 70%,#1f7a3b 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
-.swipe .pgoal{width:86%;margin-top:7%;flex:none}
-.pg-keeper{position:absolute;left:50%;bottom:0;height:82%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
-.sw-grass{position:absolute;left:0;right:0;bottom:0;height:61%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 26px,transparent 26px 52px);pointer-events:none}
-.sw-ball{position:absolute;left:50%;bottom:9%;width:64px;height:64px;margin-left:-32px;pointer-events:none;filter:drop-shadow(0 8px 6px rgba(0,0,0,.45))}
-.sw-hand{position:absolute;left:50%;bottom:6%;font-size:40px;margin-left:-6px;pointer-events:none;animation:swHand 1.6s ease-in-out infinite}
+#swBg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sw-hand{position:absolute;left:50%;bottom:4%;font-size:40px;margin-left:-6px;pointer-events:none;animation:swHand 1.6s ease-in-out infinite}
 @keyframes swHand{0%{transform:translate(0,0);opacity:0}15%{opacity:1}70%{transform:translate(34px,-190px);opacity:1}100%{transform:translate(40px,-220px);opacity:0}}
 .swipe.drawing{box-shadow:inset 0 0 0 3px rgba(245,192,74,.6)}
 #swCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
