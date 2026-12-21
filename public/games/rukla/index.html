@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../shared/nogesture.js?v=1"></script>
+<meta name="theme-color" content="#0B1730">
+<meta name="robots" content="noindex">
+<title>ركلات الحارة</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <img class="home-bg" src="art/keyart.webp" alt="">
+  <div class="home-card">
+    <h1 class="brand">ركلات <span>الحارة</span></h1>
+    <p>ضربات جزاء عائلية… التلفزيون ملعب والجوال قدمك</p>
+    <button id="btnTv" class="btn gold">📺 هذا الجهاز هو التلفزيون</button>
+    <button id="btnPhone" class="btn">🎮 أنا لاعب (جوال)</button>
+  </div>
+</section>
+
+<!-- ======================= التلفزيون ======================= -->
+<section id="tv" class="screen tv hidden">
+  <div id="stage">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <div id="lobby" class="layer lobby hidden">
+      <img class="keyart" src="art/keyart.webp" alt=""><div class="shade"></div>
+      <div class="lb-head"><h1 class="brand big">ركلات <span>الحارة</span></h1><div class="lb-sub">مين بطل الحارة الليلة؟ ⚽</div></div>
+      <div class="lb-row">
+        <div class="panel how">
+          <div class="p-title">كيف تلعب</div>
+          <div class="step"><b>١</b><div><strong>اختر الزاوية</strong><span>٦ زوايا في المرمى — الزوايا العليا نقاطها أكثر</span></div></div>
+          <div class="step"><b>٢</b><div><strong>وقّف عداد القوة</strong><span>بالمنطقة الذهبية = ضربة مثالية، وزيادة = فوق العارضة</span></div></div>
+          <div class="step"><b>٣</b><div><strong>اخدع الحارس</strong><span>يحفظ الزاوية اللي تكررها! غيّر عليه</span></div></div>
+          <div class="step"><b>٤</b><div><strong>توقّع وأنت تنتظر</strong><span>خمّن وين بيسدد غيرك واكسب نقاط</span></div></div>
+        </div>
+        <div class="panel join">
+          <div id="qr" class="qr"></div>
+          <div class="j-t">امسح الرمز بجوالك</div>
+          <div class="j-or">أو افتح <span id="joinUrl" class="j-url"></span> واكتب</div>
+          <div id="roomCode" class="j-code">----</div>
+        </div>
+        <div class="panel roster">
+          <div class="p-title">اللاعبين <span id="pCount">٠</span></div>
+          <div id="lobbyList" class="r-list"></div>
+          <div id="lobbyHint" class="r-hint">بانتظار أول لاعب…</div>
+        </div>
+      </div>
+      <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
+      <div id="netStatus" class="net-status"></div>
+    </div>
+
+    <div id="hud" class="layer hud hidden">
+      <div class="board">
+        <div class="bd-title">ركلات <span>الحارة</span></div>
+        <div class="bd-kick" id="bdKick"></div>
+        <div class="bd-dots" id="bdDots"></div>
+      </div>
+      <div class="aim hidden" id="aim"><div class="aim-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="ar-bg"/><circle cx="50" cy="50" r="44" class="ar-fg" id="aimFg"/></svg><b id="aimN">١٣</b></div><div class="aim-t" id="aimT"></div><div class="aim-g" id="aimG"></div></div>
+      <div class="turn hidden" id="turnCard">
+        <div class="tc-img"><img id="tcImg" src="" alt=""></div>
+        <div class="tc-body"><div class="tc-k" id="tcK"></div><div class="tc-n" id="tcN"></div><div class="tc-s" id="tcS"></div><div class="tc-h">اختر زاويتك من جوالك 📱</div></div>
+      </div>
+      <div class="result hidden" id="result">
+        <div class="rs-word" id="rsWord"></div>
+        <div class="rs-line" id="rsLine"></div>
+        <div class="rs-chips" id="rsChips"></div>
+        <div class="rs-guess" id="rsGuess"></div>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div class="intro hidden" id="intro"><div class="in-k">الليلة في الحارة</div><div class="brand huge">ركلات <span>الحارة</span></div><div class="in-s" id="inS"></div></div>
+      <div class="between hidden" id="between"><div class="bt-t" id="btT"></div><div class="bt-list" id="btList"></div></div>
+      <div class="sdcard hidden" id="sdCard"><div class="sd-t">موت مفاجئ! ⚡</div><div class="sd-s" id="sdS"></div></div>
+    </div>
+
+    <div id="final" class="layer final hidden">
+      <div class="f-glow"></div>
+      <div class="f-k">بطل الحارة 🏆</div>
+      <div class="f-champ" id="fChamp"></div>
+      <img class="f-trophy" src="art/trophy.webp" alt="">
+      <div class="podium" id="podium"></div>
+      <div class="f-rest" id="fRest"></div>
+      <div class="f-next">اضغطوا «العب مرة ثانية» من أي جوال</div>
+    </div>
+  </div>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<!-- ======================= الجوال ======================= -->
+<section id="phone" class="screen phone hidden">
+  <div id="pJoin" class="pv p-join">
+    <h1 class="brand">ركلات <span>الحارة</span></h1>
+    <img class="pj-ball" src="art/ball.webp" alt="">
+    <label>رمز الغرفة (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="10" autocomplete="off" placeholder="مثلاً: ناصر">
+    <button id="btnJoin" class="btn gold">ادخل الملعب</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+
+  <div id="pWait" class="pv p-wait hidden">
+    <div class="chip" id="pMe"></div>
+    <div class="pw-title">أنت في الملعب ✅</div>
+    <div class="pw-sub">اختر لون فانيلتك</div>
+    <div class="jerseys" id="jerseys"></div>
+    <div class="bots"><button id="botMinus" aria-label="أقل">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus" aria-label="أكثر">+</button></div>
+    <div class="howp">
+      <div>🎯 اختر زاوية من ٦ — العليا <b>+٥</b> والأرضية <b>+٢</b></div>
+      <div>⚡ وقّف العداد بالذهبي = قوة مثالية <b>+٣</b></div>
+      <div>🧠 الحارس يحفظك لو كررت نفس الجهة</div>
+      <div>🔮 وأنت تنتظر: توقّع وين بيسدد غيرك <b>+٢</b></div>
+    </div>
+    <button id="btnStart" class="btn gold">⚽ ابدأ المباراة</button>
+  </div>
+
+  <div id="pGame" class="pv p-game hidden">
+    <div class="pg-top"><div class="chip" id="pMe2"></div><div class="pg-pts" id="pgPts">٠</div></div>
+    <!-- الركل -->
+    <div id="kAim" class="k-aim hidden">
+      <div class="k-head"><span id="kStep">اختر الزاوية</span><b id="kLeft"></b></div>
+      <div class="pgoal" id="pgoal">
+        <div class="pg-net"></div>
+        <button class="z" data-z="0"><i>+٥</i></button><button class="z" data-z="1"><i>+٢</i></button><button class="z" data-z="2"><i>+٥</i></button>
+        <button class="z" data-z="3"><i>+٢</i></button><button class="z" data-z="4"><i></i></button><button class="z" data-z="5"><i>+٢</i></button>
+      </div>
+      <div class="meter hidden" id="meter">
+        <div class="m-bar" id="mBar"><div class="m-gold" id="mGold"></div><div class="m-over" id="mOver"></div><div class="m-needle" id="mNeedle"></div></div>
+        <div class="m-legend"><span>ضعيفة</span><span class="g">⭐ مثالية</span><span class="r">فوق العارضة</span></div>
+      </div>
+      <button id="btnShoot" class="shoot hidden">⚽ سدّد!</button>
+      <div class="k-tip" id="kTip">الزوايا العليا أصعب على الحارس… وأخطر عليك</div>
+    </div>
+    <!-- التوقع -->
+    <div id="kGuess" class="k-guess hidden">
+      <div class="g-who" id="gWho"></div>
+      <div class="g-q">وين تتوقع بيسدد؟ <b>+٢</b></div>
+      <div class="g-btns"><button data-g="0">⬅️<span>يسار</span></button><button data-g="1">⬆️<span>وسط</span></button><button data-g="2">➡️<span>يمين</span></button></div>
+      <div class="g-lock" id="gLock"></div>
+    </div>
+    <!-- الرسائل -->
+    <div id="kMsg" class="k-msg hidden"></div>
+    <div class="pg-dots" id="pgDots"></div>
+  </div>
+
+  <div id="pEnd" class="pv p-end hidden">
+    <img class="pe-trophy" src="art/trophy.webp" alt="">
+    <div class="pe-title" id="peTitle"></div>
+    <div class="pe-sub" id="peSub"></div>
+    <button id="btnAgain" class="btn gold">🔁 العب مرة ثانية</button>
+  </div>
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال بالتلفزيون… نحاول نرجع</div>
+</section>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
