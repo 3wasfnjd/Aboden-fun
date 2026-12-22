@@ -96,6 +96,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1730}
   tv.src = location.pathname + '?tv=1&solotv=1' + qsl();
   const wait = document.createElement('div'); wait.className = 's-wait'; wait.textContent = 'نجهّز يد التحكم…';
   wrap.append(tv, wait); document.body.appendChild(wrap);
+  // صوت واحد مشترك: لمسة يد التحكم تشغّل صوت الشاشة اللي فوق
+  let actx = null;
+  window.__soloAudio = () => { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; actx = AC ? new AC() : null; } return actx; };
+  const wake = () => { try { const c = window.__soloAudio(); if (c && c.state !== 'running') c.resume(); } catch (x) { /* */ } };
   let pad = null;
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'ph-code' || pad) return;
@@ -110,8 +114,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1730}
         const src = pick(cs) ? cs : ch;
         wrap.style.backgroundColor = src.backgroundColor; wrap.style.backgroundImage = src.backgroundImage;
         const st = d.createElement('style');
-        st.textContent = 'html,body{background:transparent!important}';
+        // صفحة وحدة + ما نطلب لف الجوال (يد التحكم تشتغل بالطول هنا)
+        st.textContent = 'html,body{background:transparent!important}#rotHint,.rot-hint,.rotate-hint{display:none!important}';
         d.head.appendChild(st);
+        for (const ev of ['pointerdown', 'touchstart', 'keydown']) w.addEventListener(ev, wake, true);
       } catch (x) { /* */ }
     });
     wait.replaceWith(pad);
@@ -128,4 +134,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1730}
       if (tries > 60) clearInterval(t);
     }, 250);
   });
+}
+
+// داخل الشاشة اللي فوق (وضع العب هنا على الجوال): بدون تنبيه الصوت، والصوت من الصفحة الأم
+export function soloTv() {
+  const st = document.createElement('style');
+  st.textContent = '#tvTapAudio,.tap-audio,#soundState,.sound-state{display:none!important}';
+  document.head.appendChild(st);
+  try {
+    if (parent && parent !== window && parent.__soloAudio) {
+      const shared = function () { return parent.__soloAudio(); };
+      window.AudioContext = shared; window.webkitAudioContext = shared;
+    }
+  } catch (e) { /* */ }
 }

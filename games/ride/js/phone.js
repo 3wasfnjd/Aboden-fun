@@ -1,4 +1,4 @@
-import * as net from './net.js?h=4';
+import * as net from './net.js?h=5';
 import { COLORS } from './game.js?v=5';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
@@ -61,7 +61,7 @@ export function startPhone() {
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
     $('pPlay').addEventListener(ev, e => e.preventDefault(), { passive: false }));
   setInterval(flushTaps, 90);
-  const rot = () => $('rotHint').classList.toggle('show', innerHeight > innerWidth && !$('pPlay').classList.contains('hidden'));
+  const rot = () => $('rotHint').classList.remove('show');   // التحكم صار يشتغل بالطول
   addEventListener('resize', rot); setInterval(rot, 1000); rot();
 }
 
