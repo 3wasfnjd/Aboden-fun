@@ -59,7 +59,9 @@ export function playHere(code, { remoteCount = () => 0, prefix = '' } = {}) {
   function sync() {
     const opened = panel.classList.contains('open');
     // لو فيه جوالات داخلة، التلفزيون يصير شاشة عرض: نخفي الزر (إلا لو اللاعب المحلي موجود)
-    const show = !opened && (remoteCount() === 0 || !!ui.frame);
+    // الزر للجوال بس: على شاشة التلفزيون الكبيرة ما يطلع
+    const phone = innerWidth < 900 || innerHeight > innerWidth;
+    const show = phone && !opened && (remoteCount() === 0 || !!ui.frame);
     btn.classList.toggle('hide', !show);
     btn.innerHTML = ui.frame ? '<span style="font-size:26px">🎮</span> يد التحكم' : '<span style="font-size:26px">🎮</span> العب هنا';
   }

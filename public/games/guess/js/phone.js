@@ -1,4 +1,4 @@
-import * as net from './net.js?h=5';
+import * as net from './net.js?h=6';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
 import { phoneHome } from '../../shared/homebtn.js';

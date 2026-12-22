@@ -1,5 +1,5 @@
 import { Guess, CFG } from './game.js?v=5';
-import * as net from './net.js?h=5';
+import * as net from './net.js?h=6';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
 import { unlock, ready as audioReady, sfx, music, loadMusic, onState } from './audio.js?v=5';
