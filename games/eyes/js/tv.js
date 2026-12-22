@@ -1,6 +1,6 @@
 import { Eyes, TYPE_AR, TYPE_HINT, T } from './game.js?v=3';
 import { drawChallenge } from './render.js?v=3';
-import * as net from './net.js?v=3';
+import * as net from './net.js?h=2';
 import * as snd from './audio.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';

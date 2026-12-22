@@ -66,7 +66,7 @@ export async function ensurePeer() {
 }
 
 // ---------------- المضيف (التلفزيون) ----------------
-export async function createHost(code) {
+async function createHost0(code) {
   if (!isLocal()) await ensurePeer();
   return isLocal() ? localHost(code) : peerHost(code);
 }
@@ -140,8 +140,35 @@ function localHost(code) {
   });
 }
 
+// ---------------- «العب هنا»: لاعب على نفس الجهاز ----------------
+export async function createHost(code) {
+  const host = await createHost0(code);
+  const remote = new Set();
+  host.on('connect', id => remote.add(id));
+  host.on('close', id => remote.delete(id));
+  let here = null;
+  if (!isLocal()) {
+    here = new Set();
+    const handlers = {}, on0 = host.on, send0 = host.send;
+    const fire = (ev, ...a) => (handlers[ev] || []).forEach(fn => { try { fn(...a); } catch (e) { console.error(e); } });
+    host.on = (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); on0(ev, fn); };
+    const bc = new BroadcastChannel(PREFIX + code);
+    bc.onmessage = ev => {
+      const m = ev.data;
+      if (!m || m.to !== 'host') return;
+      if (m.data && m.data.t === 'hello') { here.add(m.from); fire('connect', m.from, m.data); }
+      else if (m.data && m.data.t === 'bye') { here.delete(m.from); fire('close', m.from); }
+      else if (here.has(m.from)) fire('data', m.from, m.data);
+    };
+    host.send = (id, msg) => here.has(id) ? bc.postMessage({ to: id, from: 'host', data: msg }) : send0(id, msg);
+  }
+  import('../../shared/playhere.js?v=1').then(m => m.playHere(code, { remoteCount: () => remote.size })).catch(() => {});
+  return host;
+}
+
 // ---------------- اللاعب (الجوال) ----------------
 export async function joinHost(code, pid, name) {
+  if (new URLSearchParams(location.search).has('here')) return localClient(code, pid, name);
   if (isLocal() && !new URLSearchParams(location.search).has('relay')) return localClient(code, pid, name);
   if (new URLSearchParams(location.search).has('relayonly')) return relayClient(code, pid, name);
   await ensurePeer();
@@ -227,5 +254,6 @@ function localClient(code, pid, name) {
     close() { bc.close(); },
   };
   setTimeout(() => api.send({ t: 'hello', pid, name: name }), 50);
+  addEventListener('pagehide', () => api.send({ t: 'bye' }));
   return Promise.resolve(api);
 }
