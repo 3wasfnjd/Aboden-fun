@@ -1,5 +1,5 @@
 import { Clash, COLORS, WEAPONS, CFG, MODES, MODE_KEYS, TEAMS } from './game.js?v=12';
-import * as net from './net.js?h=3';
+import * as net from './net.js?h=4';
 import * as R from './render.js?v=12';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';

@@ -17,7 +17,7 @@ try:
       p=ctx.new_page(); p.on('pageerror',lambda e,errs=errs:errs.append(str(e)))
       p.goto(f'http://localhost:8783/{g}/?local=1'); time.sleep(1)
       try:
-        p.click('#btnSolo',timeout=5000)
+        assert '🎮 العب هنا' in p.inner_text('#btnSolo'); p.click('#btnSolo',timeout=5000)
         p.wait_for_selector('.solo iframe:nth-of-type(2), .solo iframe + iframe',timeout=15000,state='attached')
         pad=p.frame_locator('.solo iframe >> nth=1')
         time.sleep(5)

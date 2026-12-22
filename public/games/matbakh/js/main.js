@@ -1,12 +1,12 @@
-import { startTv } from './tv.js?h=3';
-import { startPhone } from './phone.js?h=3';
+import { startTv } from './tv.js?h=4';
+import { startPhone } from './phone.js?h=4';
 import { unlock } from './audio.js?v=2';
 
 const qs = new URLSearchParams(location.search);
 const home = document.getElementById('home');
 // «العب بجوالك بس»: الشاشة ويد التحكم على نفس الجوال
 const solo = qs.has('solo');
-if (solo) import('../../shared/playhere.js?v=2').then(m => m.soloLayout());
+if (solo) import('../../shared/playhere.js?v=3').then(m => m.soloLayout());
 
 if (solo) home.classList.add('hidden');
 else if (qs.has('room') || qs.has('play')) {
@@ -19,7 +19,7 @@ else if (qs.has('room') || qs.has('play')) {
   document.getElementById('btnTv').onclick = () => { unlock(); home.classList.add('hidden'); startTv(); };
   document.getElementById('btnPhone').onclick = () => { home.classList.add('hidden'); startPhone(); };
   const bp = document.getElementById('btnPhone'), bs = bp.cloneNode(true);
-  bs.id = 'btnSolo'; bs.textContent = '🎮 العب بجوالك بس (بدون تلفزيون)';
+  bs.id = 'btnSolo'; bs.textContent = '🎮 العب هنا';
   bs.onclick = () => { location.href = location.pathname + '?solo=1' + (qs.has('local') ? '&local=1' : ''); };
   bp.after(bs);
 }
