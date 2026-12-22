@@ -1,5 +1,5 @@
-import { startTv } from './tv.js?v=12';
-import { startPhone } from './phone.js?v=12';
+import { startTv } from './tv.js?h=2';
+import { startPhone } from './phone.js?h=2';
 import { unlock } from './audio.js?v=12';
 
 const qs = new URLSearchParams(location.search);

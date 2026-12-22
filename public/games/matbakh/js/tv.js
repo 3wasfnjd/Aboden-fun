@@ -1,5 +1,5 @@
 import { Kitchen, ING, DISHES, DAYS } from './game.js?v=2';
-import * as net from './net.js?v=2';
+import * as net from './net.js?h=2';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
 import { tvJoinBadge } from '../../shared/joinbadge.js';
