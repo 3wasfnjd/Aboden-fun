@@ -1,4 +1,4 @@
-import * as net from './net.js?h=4';
+import * as net from './net.js?h=5';
 import { COLORS, WEAPONS, CFG, MODES, MODE_KEYS, TEAMS } from './game.js?v=12';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';
@@ -58,7 +58,7 @@ export function startPhone() {
     const s = sx.toFixed(2) + ',' + sy.toFixed(2);
     if (s !== lastSent || Math.random() < 0.1) { lastSent = s; send({ t: 'in', x: +sx.toFixed(2), y: +sy.toFixed(2) }); }
   }, 33);
-  const rot = () => $('rotHint').classList.toggle('show', innerHeight > innerWidth);
+  const rot = () => $('rotHint').classList.remove('show');   // التحكم يشتغل بالطول
   addEventListener('resize', rot); rot();
 }
 

@@ -1,4 +1,4 @@
-import * as net from './net.js?h=4';
+import * as net from './net.js?h=5';
 import { COLORS, COL_AR } from './game.js?v=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { joinError } from '../../shared/joinerr.js';

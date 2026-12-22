@@ -1,12 +1,13 @@
-import { startTv } from './tv.js?h=4';
-import { startPhone } from './phone.js?h=4';
+import { startTv } from './tv.js?h=5';
+import { startPhone } from './phone.js?h=5';
 import { unlock } from './audio.js';
 
 const qs = new URLSearchParams(location.search);
 const home = document.getElementById('home');
 // «العب بجوالك بس»: الشاشة ويد التحكم على نفس الجوال
 const solo = qs.has('solo');
-if (solo) import('../../shared/playhere.js?v=3').then(m => m.soloLayout());
+if (solo) import('../../shared/playhere.js?v=4').then(m => m.soloLayout());
+if (qs.has('solotv')) import('../../shared/playhere.js?v=4').then(m => m.soloTv());
 if (solo) home.classList.add('hidden');
 else if (qs.has('room') || qs.has('play')) { home.classList.add('hidden'); startPhone(); }
 else if (qs.has('tv')) { home.classList.add('hidden'); startTv(); }

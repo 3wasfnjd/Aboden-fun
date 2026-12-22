@@ -1,5 +1,5 @@
 import { ING } from './game.js?v=2';
-import * as net from './net.js?h=4';
+import * as net from './net.js?h=5';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
 import { load as loadAudio, unlock, sfx } from './audio.js?v=2';

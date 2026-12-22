@@ -236,3 +236,11 @@ button{font-family:var(--font);border:0;cursor:pointer;color:inherit}
 @keyframes spk{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
 .nitro-btn{width:min(40vw,200px)!important;height:min(40vw,200px)!important}
 .nitro-btn.shout{animation:none;transform:scale(1.15)}
+/* بالطول: الضغط فوق والتيربو تحته بالنص */
+@media (orientation:portrait){
+  .tap-pad{padding:90px 60px 46vh 70px;flex-direction:column}
+  .tap-meter{top:16%;bottom:8%}
+  .nitro-btn{right:50%!important;transform:translateX(50%);bottom:max(26px,env(safe-area-inset-bottom))!important;width:min(46vw,220px)!important;height:min(46vw,220px)!important}
+  .nitro-btn.fire{transform:translateX(50%) scale(.9)}
+  .nitro-btn.shout{transform:translateX(50%) scale(1.15)}
+}

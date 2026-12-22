@@ -162,7 +162,7 @@ export async function createHost(code) {
     };
     host.send = (id, msg) => here.has(id) ? bc.postMessage({ to: id, from: 'host', data: msg }) : send0(id, msg);
   }
-  import('../../shared/playhere.js?v=3').then(m => m.playHere(code, { remoteCount: () => remote.size })).catch(() => {});
+  import('../../shared/playhere.js?v=4').then(m => m.playHere(code, { remoteCount: () => remote.size })).catch(() => {});
   return host;
 }
 
