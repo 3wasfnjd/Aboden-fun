@@ -1,5 +1,5 @@
 import { Race, COLORS, CFG } from './game.js?v=5';
-import * as net from './net.js?h=3';
+import * as net from './net.js?h=4';
 import * as R from './render.js?v=5';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';

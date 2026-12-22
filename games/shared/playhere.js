@@ -77,12 +77,17 @@ export function soloUrl() { return location.pathname + '?solo=1' + qsl(); }
 export function soloLayout() {
   const s = document.createElement('style');
   s.textContent = `
-html,body{margin:0;height:100%;overflow:hidden;background:#000}
-.solo{position:fixed;inset:0;display:grid;grid-template-rows:min(56.25vw,48vh) 1fr;background:#000}
-.solo iframe{width:100%;height:100%;border:0;display:block}
-.solo .s-tv{border-bottom:3px solid rgba(255,255,255,.18)}
-.solo .s-wait{display:grid;place-items:center;color:#fff;font:700 20px 'Alexandria',sans-serif}
-@media (orientation:landscape){.solo{grid-template-rows:1fr;grid-template-columns:1fr min(400px,38vw)}.solo .s-tv{border-bottom:0;border-left:3px solid rgba(255,255,255,.18)}}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1730}
+.solo{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--solo-bg,#0b1730);background-size:cover;padding-top:env(safe-area-inset-top)}
+.solo .s-tv{flex:none;width:calc(100% - 16px);margin:8px 8px 0;aspect-ratio:16/9;height:auto;max-height:48vh;border:0;border-radius:18px;display:block;background:#000;
+  box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 2px rgba(255,255,255,.14)}
+.solo .s-pad{flex:1;width:100%;border:0;display:block;background:transparent;min-height:0}
+.solo .s-wait{flex:1;display:grid;place-items:center;color:#fff;font:700 20px 'Alexandria',sans-serif}
+@media (orientation:landscape){
+  .solo{flex-direction:row;align-items:center;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  .solo .s-tv{flex:1;width:auto;height:calc(100% - 16px);max-height:none;aspect-ratio:auto;margin:8px 0 8px 8px}
+  .solo .s-pad,.solo .s-wait{flex:none;width:min(400px,40vw);height:100%}
+}
 `;
   document.head.appendChild(s);
   for (const id of ['home', 'tvView', 'phoneView']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
@@ -94,10 +99,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000}
   let pad = null;
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'ph-code' || pad) return;
-    pad = document.createElement('iframe'); pad.allow = 'autoplay; fullscreen'; pad.title = 'يد التحكم';
-    pad.src = location.pathname + '?room=' + e.data.code + '&here=1' + qsl();
+    pad = document.createElement('iframe'); pad.className = 's-pad'; pad.allow = 'autoplay; fullscreen'; pad.title = 'يد التحكم';
+    pad.src = location.pathname + '?room=' + e.data.code + '&here=1&solopad=1' + qsl();
+    pad.addEventListener('load', () => {
+      // صفحة وحدة: خلفية يد التحكم تصير خلفية الكل
+      try {
+        const d = pad.contentDocument, w = pad.contentWindow;
+        const cs = w.getComputedStyle(d.body), ch = w.getComputedStyle(d.documentElement);
+        const pick = c => (c.backgroundImage && c.backgroundImage !== 'none') || (c.backgroundColor && c.backgroundColor !== 'rgba(0, 0, 0, 0)');
+        const src = pick(cs) ? cs : ch;
+        wrap.style.backgroundColor = src.backgroundColor; wrap.style.backgroundImage = src.backgroundImage;
+        const st = d.createElement('style');
+        st.textContent = 'html,body{background:transparent!important}';
+        d.head.appendChild(st);
+      } catch (x) { /* */ }
+    });
     wait.replaceWith(pad);
-    // ندخل اللاعب تلقائياً باسم محفوظ أو «أنت»
     let tries = 0;
     const t = setInterval(() => {
       tries++;
