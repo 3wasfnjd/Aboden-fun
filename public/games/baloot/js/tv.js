@@ -1,5 +1,5 @@
 import { Baloot, TARGET, DBL_NAMES } from './game.js';
-import * as net from './net.js?h=2';
+import * as net from './net.js?h=3';
 import * as R from './rules.js';
 import { cardHTML, backHTML, suitSvg, RED } from './cards.js';
 import * as snd from './audio.js';

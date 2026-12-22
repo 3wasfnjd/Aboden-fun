@@ -1,4 +1,4 @@
-import * as net from './net.js?h=2';
+import * as net from './net.js?h=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { phoneHome } from '../../shared/homebtn.js';
 import { load as loadAudio, unlock, sfx } from './audio.js';

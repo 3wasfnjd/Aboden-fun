@@ -1,5 +1,5 @@
 import { Derby, RACES } from './race.js';
-import * as net from './net.js?h=2';
+import * as net from './net.js?h=3';
 import { keepAwake } from '../../shared/keepawake.js';
 import { tvHome } from '../../shared/homebtn.js';
 import { tvJoinBadge } from '../../shared/joinbadge.js';
