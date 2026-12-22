@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../shared/nogesture.js?v=1"></script>
+<meta name="theme-color" content="#0d0f2e">
+<meta name="robots" content="noindex">
+<title>حلبة التصادم — البروجكتر</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=10">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <img class="home-bg" src="art/keyart.webp" alt="">
+  <div class="home-card">
+    <h1>حلبة التصادم</h1><div style="font-weight:800;color:#ffd23a;font-size:22px;margin-top:-6px">📽️ نسخة البروجكتر على الأرض</div>
+    <p>صدم… ارمِ… وخلك آخر سيارة في الحلبة</p>
+    <button id="btnTv" class="big-btn hot">📺 هذا الجهاز هو التلفزيون</button>
+    <button id="btnPhone" class="big-btn">🎮 أنا لاعب (جوال)</button>
+  </div>
+</section>
+
+<section id="tv" class="screen tv hidden">
+  <div id="stage">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div class="wall-chip" id="wallChip">📽️ وضع الأرض</div>
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <div id="lobby" class="layer lobby hidden">
+      <img class="keyart" src="art/keyart.webp" alt="">
+      <div class="shade"></div>
+      <div class="l-title"><h1>حلبة التصادم</h1><div class="l-sub">صدّم من الجنب · التقط ❓ · آخر سيارة تفوز</div></div>
+      <div class="l-row">
+        <div class="card join">
+          <div id="qr" class="qr"></div>
+          <div class="j-info">
+            <div class="j-t">امسح الرمز بجوالك</div>
+            <div class="j-or">أو افتح</div>
+            <div id="joinUrl" class="j-url"></div>
+            <div class="j-or">واكتب الرمز</div>
+            <div id="roomCode" class="j-code">----</div>
+          </div>
+        </div>
+        <div class="card roster">
+          <div class="r-head">السائقين <span id="pCount">0</span>/8</div>
+          <div id="lobbyList" class="r-list"></div>
+          <div id="lobbyModes" class="r-modes"></div>
+          <div id="lobbyHint" class="r-hint">بانتظار أول سائق…</div>
+        </div>
+      </div>
+      <div class="l-weap">
+        <span>⚡ برق</span><span>🫧 فقاعة</span><span>🎆 ألعاب نارية</span><span>🔴 ليزر</span><span>🚀 صاروخ موجّه</span><span>🌩️ صاعقة</span>
+      </div>
+      <div id="soundState" class="sound-state">🔇 الصوت مقفل</div>
+      <div id="netStatus" class="net-status"></div>
+    </div>
+
+    <div id="hud" class="layer hud hidden">
+      <div class="players" id="players"></div>
+      <div class="join-badge" id="joinBadge"><div class="jb-qr" id="jbQr"></div><b class="jb-code" id="jbCode">----</b></div>
+      <div class="top">
+        <div class="round" id="hRound">الجولة ١</div>
+        <div class="clock" id="hClock"></div>
+        <div class="h-mode" id="hMode"></div>
+      </div>
+      <div class="h-info hidden" id="hInfo"></div>
+      <div class="mode-intro hidden" id="modeIntro"><div class="mi-n" id="miN"></div><div class="mi-i" id="miI"></div><div class="mi-t" id="miT"></div><div class="mi-d" id="miD"></div><div class="mi-c" id="miC"></div></div>
+      <div class="warn hidden" id="warn">⚠️ الحلبة تضيق!</div>
+      <div class="count" id="count"></div>
+      <div class="caption hidden" id="caption"></div>
+      <div class="banner hidden" id="banner"><div class="b-cup">🏆</div><div class="b-t" id="bT"></div><div class="b-s" id="bS"></div></div>
+    </div>
+
+    <div id="final" class="layer final hidden">
+      <img class="keyart" src="art/keyart.webp" alt=""><div class="shade"></div>
+      <div class="f-title">بطل الحلبة</div>
+      <div class="podium" id="podium"></div>
+      <div class="f-rest" id="fRest"></div>
+      <div class="f-next">اضغطوا «مباراة جديدة» من أي جوال</div>
+    </div>
+  </div>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<section id="phone" class="screen phone hidden">
+  <div id="pJoin" class="p-view p-join">
+    <img class="p-car-hero" src="art/car_red.webp" alt="">
+    <div class="p-title">حلبة التصادم</div>
+    <label>رمز الحلبة (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="10" autocomplete="off" placeholder="مثلاً: ناصر">
+    <button id="btnJoin" class="big-btn hot">ادخل الحلبة</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+
+  <div id="pWait" class="p-view p-wait hidden">
+    <div class="p-chip" id="pMe"></div>
+    <div class="p-big">أنت في الحلبة ✅</div>
+    <div class="p-preview"><img id="myCar" src="art/car_red.webp" alt=""></div>
+    <div class="p-sub">اختر لون سيارتك</div>
+    <div class="color-grid" id="colorGrid"></div>
+    <div class="p-lbl">أنماط الجولات (اضغط للتشغيل/الإيقاف)</div>
+    <div class="modes-pick" id="modesPick"></div>
+    <div class="bots"><button id="botMinus">−</button><span id="botN">🤖 بدون بوتات</span><button id="botPlus">+</button></div>
+    <div class="p-how">
+      <div>🕹️ اسحب بإصبعك يسار الشاشة، والسيارة تمشي باتجاهك</div>
+      <div>💥 الصدمة القوية من <b>الجنب أو الخلف</b> تنقص قلب — وجه لوجه ما تحسب</div>
+      <div>❓ مرّ على الصندوق عشان تاخذ سلاح، واضغط «ارمِ»</div>
+      <div>⚡ «دفعة» تعطيك سرعة للصدمة</div>
+    </div>
+    <button id="btnStart" class="big-btn hot">💥 ابدأ المعركة</button>
+  </div>
+
+  <div id="pPlay" class="p-play hidden">
+    <div class="pp-top">
+      <div class="p-chip" id="pMe2"></div>
+      <div class="pp-hearts" id="ppHearts"></div>
+      <div class="pp-weap" id="ppWeap">بدون سلاح — دوّر ❓</div>
+    </div>
+    <div class="pp-pad" id="pad"><div class="stick-base" id="stickBase"><div class="stick" id="stick"></div></div><div class="pad-hint" id="padHint">اسحب هنا لتوجيه السيارة</div></div>
+    <div class="pp-btns">
+      <button class="boost" id="btnBoost"><span class="ring" id="boostRing"></span><b>⚡</b><small>دفعة</small></button>
+      <button class="fire" id="btnFire"><b id="fireIcon">❓</b><small id="fireTxt">ارمِ</small></button>
+    </div>
+    <div class="pp-ov hidden" id="ppOv"></div>
+    <div class="rotate-hint" id="rotHint">📱↻ لف جوالك بالعرض أحسن</div>
+  </div>
+
+  <div id="pEnd" class="p-view p-end hidden">
+    <div class="pe-big" id="peBig"></div>
+    <div class="p-big" id="peTitle"></div>
+    <div class="pe-sub" id="peSub"></div>
+    <button id="btnNext" class="big-btn hot">مباراة جديدة 🔁</button>
+  </div>
+
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع 🔄</div>
+</section>
+
+<script type="module" src="js/main.js?h=6"></script>
+</body>
+</html>
