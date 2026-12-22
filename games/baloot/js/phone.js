@@ -1,4 +1,4 @@
-import * as net from './net.js?h=2';
+import * as net from './net.js?h=3';
 import { cardHTML, suitSvg, RED } from './cards.js';
 import * as snd from './audio.js';
 import { keepAwake } from '../../shared/keepawake.js';

@@ -21,6 +21,8 @@ function css() {
 }
 
 export function playHere(code, { remoteCount = () => 0, prefix = '' } = {}) {
+  // داخل وضع «جوال بس»: نبلّغ الصفحة الأم بالرمز وما نسوي زر
+  if (new URLSearchParams(location.search).has('solotv')) { try { parent.postMessage({ type: 'ph-code', code }, location.origin); } catch (e) { /* */ } return null; }
   if (ui) { ui.code = code; return ui; }
   css();
   const btn = document.createElement('button');
@@ -45,7 +47,8 @@ export function playHere(code, { remoteCount = () => 0, prefix = '' } = {}) {
     setTimeout(() => { try { ui.frame.focus(); } catch (e) { /* */ } }, 300);
     sync();
   };
-  btn.onclick = open;
+  // على جوال (شاشة بالطول أو صغيرة): نحول لوضع اللعب على الجوال بس
+  btn.onclick = () => { if (innerWidth < 900 || innerHeight > innerWidth) location.href = soloUrl(); else open(); };
   panel.querySelector('.ph-min').onclick = () => { panel.classList.remove('open'); sync(); };
   panel.querySelector('.ph-close').onclick = () => {
     // نطلع اللاعب المحلي من الغرفة
@@ -65,4 +68,47 @@ export function playHere(code, { remoteCount = () => 0, prefix = '' } = {}) {
   btn.classList.add('hide');
   setTimeout(() => { setInterval(sync, 1000); sync(); }, 4500);
   return ui;
+}
+
+const qsl = () => new URLSearchParams(location.search).has('local') ? '&local=1' : '';
+export function soloUrl() { return location.pathname + '?solo=1' + qsl(); }
+
+// ---------- «العب بجوالك بس»: الشاشة فوق ويد التحكم تحت، على نفس الجوال ----------
+export function soloLayout() {
+  const s = document.createElement('style');
+  s.textContent = `
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+.solo{position:fixed;inset:0;display:grid;grid-template-rows:min(56.25vw,48vh) 1fr;background:#000}
+.solo iframe{width:100%;height:100%;border:0;display:block}
+.solo .s-tv{border-bottom:3px solid rgba(255,255,255,.18)}
+.solo .s-wait{display:grid;place-items:center;color:#fff;font:700 20px 'Alexandria',sans-serif}
+@media (orientation:landscape){.solo{grid-template-rows:1fr;grid-template-columns:1fr min(400px,38vw)}.solo .s-tv{border-bottom:0;border-left:3px solid rgba(255,255,255,.18)}}
+`;
+  document.head.appendChild(s);
+  for (const id of ['home', 'tvView', 'phoneView']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+  const wrap = document.createElement('div'); wrap.className = 'solo';
+  const tv = document.createElement('iframe'); tv.className = 's-tv'; tv.allow = 'autoplay; fullscreen'; tv.title = 'الشاشة';
+  tv.src = location.pathname + '?tv=1&solotv=1' + qsl();
+  const wait = document.createElement('div'); wait.className = 's-wait'; wait.textContent = 'نجهّز يد التحكم…';
+  wrap.append(tv, wait); document.body.appendChild(wrap);
+  let pad = null;
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'ph-code' || pad) return;
+    pad = document.createElement('iframe'); pad.allow = 'autoplay; fullscreen'; pad.title = 'يد التحكم';
+    pad.src = location.pathname + '?room=' + e.data.code + '&here=1' + qsl();
+    wait.replaceWith(pad);
+    // ندخل اللاعب تلقائياً باسم محفوظ أو «أنت»
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      try {
+        const d = pad.contentDocument, inp = d && d.getElementById('inName'), go = d && d.getElementById('btnJoin');
+        if (inp && go && inp.offsetParent !== null) {
+          if (!inp.value) { let n = ''; try { n = localStorage.getItem('solo.name') || ''; } catch (x) { /* */ } inp.value = n || 'أنت'; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+          go.click(); clearInterval(t);
+        }
+      } catch (x) { /* */ }
+      if (tries > 60) clearInterval(t);
+    }, 250);
+  });
 }
