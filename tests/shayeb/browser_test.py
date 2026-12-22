@@ -36,7 +36,7 @@ try:
         print('sensor states:', [ph.inner_text('#sensorState') for ph in phones])
         tv.screenshot(path=f'{OUT}/02_lobby.png'); phones[0].screenshot(path=f'{OUT}/03_phone_wait.png'); phones[1].screenshot(path=f'{OUT}/03b_phone_nosensor.png')
         tv.evaluate("__game._force = [{id:'flip', trap:false}, {id:'shake', trap:true}]")
-        phones[0].click('#btnStart')
+        phones[0].click('#btnStart'); tv.bring_to_front()
         time.sleep(1.5); tv.screenshot(path=f'{OUT}/04_intro.png')
         time.sleep(3.0)
         assert tv.evaluate('__game.phase') == 'command' and tv.evaluate('__game.cmd.id') == 'flip'
