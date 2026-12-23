@@ -118,7 +118,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'high', maxPixels: 1280, motionBlur: 1, grain: 1, fov: 66, cameraShake: 1, gearbox: 'auto', steeringHelp: .5, units: 'km/h', ghost: true, hud: true, volume: .8, engineVolume: 1, effectsVolume: 1,
+  quality: 'high', maxPixels: 1920, motionBlur: .5, grain: 1, fov: 66, cameraShake: 1, gearbox: 'auto', steeringHelp: .5, units: 'km/h', ghost: true, hud: true, volume: .8, engineVolume: 1, effectsVolume: 1,
 };
 
 /** Times of a run, seconds. */

@@ -10,14 +10,14 @@ import { mat4 } from '../core/math';
 import { Game } from '../game/game';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
-import { boot, lite, setSimple } from '../mobile/settings';
+import { boot, lite, setSimple, smooth } from '../mobile/settings';
 import { Track } from '../world/track';
 import { Files } from './files';
 import { FilmMoment } from './film';
 import type { Moment } from './frame';
 import { Loading, nextFrame } from './loading';
 import { builtIn, onWindows } from './machine';
-import { Pace, PRESETS, shares } from './pace';
+import { aim, Pace, PRESETS, shares } from './pace';
 import type { Params } from './params';
 import { Robot } from './robot';
 import { Scene } from './scene';
@@ -81,6 +81,7 @@ export class App {
 
   /** What does the picture cost on this machine? Three sizes, a third of a second each. The car stands at the start line and the camera sits in it: what the player sees first. */
   private async calibrate(tell: () => void) {
+    aim(smooth());
     const P = this.pace, G = this.game!, S = this.scene, T = S.R.timer, st = this.settings, lo = .6; if (P.fixed !== null) return; G.restart(); G.camera = 'chase'; S.restart(G);
     // the quarter of the quickest pictures: other programs can only make them slower
     const time = async (size: number, scale: number) => {
@@ -93,13 +94,13 @@ export class App {
   }
   /** As long as nobody has chosen the graphics: the finest preset that reaches 60 pictures a second with something to spare, all pixels of a large display when that costs little. */
   private choose() {
-    if (!this.free) return; const P = this.pace, S = this.scene, side = Math.max(S.canvas.clientWidth, S.canvas.clientHeight) * devicePixelRatio, full = 1600, grow = Math.max(1, Math.min(side, full) / Math.min(side, 1280)), s = this.settings;
-    if (P.fits(PRESETS.ultra, .9, 1.6, grow)) { s.quality = 'ultra'; s.maxPixels = full; } else s.quality = P.fits(PRESETS.high, .55) ? 'high' : P.fits(PRESETS.medium, .5, .85) ? 'medium' : 'low'; this.ui?.setSettings(s);
+    if (!this.free) return; const P = this.pace, S = this.scene, side = Math.max(S.canvas.clientWidth, S.canvas.clientHeight) * devicePixelRatio, full = 2400, grow = Math.max(1, Math.min(side, full) / Math.min(side, 1920)), s = this.settings;
+    if (P.fits(PRESETS.ultra, .9, 1.6, grow)) { s.quality = 'ultra'; s.maxPixels = full; } else s.quality = P.fits(PRESETS.high, .8) ? 'high' : P.fits(PRESETS.medium, .7) ? 'medium' : 'low'; this.ui?.setSettings(s);
   }
   private get free() { return !(this.p.test || this.p.quality || this.pace.fixed !== null || chosen()); }
   /** During a drive: the machine was busy when it was measured and can do more now. Only ever a finer preset. */
   private finer() {
-    const P = this.pace, all = ['low', 'medium', 'high', 'ultra'] as const, fits = [() => true, () => P.fits(PRESETS.medium, .5, .85), () => P.fits(PRESETS.high, .55), () => P.fits(PRESETS.ultra, .9, 1.6)], now = all.indexOf(this.settings.quality); if (!this.free) return;
+    const P = this.pace, all = ['low', 'medium', 'high', 'ultra'] as const, fits = [() => true, () => P.fits(PRESETS.medium, .7), () => P.fits(PRESETS.high, .8), () => P.fits(PRESETS.ultra, .9, 1.6)], now = all.indexOf(this.settings.quality); if (!this.free) return;
     for (let k = 3; k > now; k--) if (fits[k]()) { this.settings.quality = all[k]; this.ui?.setSettings(this.settings); this.preset(true); return; }
   }
 
@@ -153,9 +154,9 @@ export class App {
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
   private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */
-  use(s: Settings) { this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.settle = SETTLE; }
+  use(s: Settings) { aim(smooth()); this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.settle = SETTLE; }
   /** سطر الأداء: يساعدنا نعرف وش يصير على كل جوال */
-  private info() { const S = this.scene, P = this.pace, t = S.R.timer.ms['(gpu)']; return `${P.mean ? (1000 / P.mean).toFixed(0) : '-'} fps  ${S.width}x${S.height} x${P.scale.toFixed(2)}  ${this.settings.quality}${lite ? ' lite' : ''}${t ? `  gpu ${t.toFixed(1)} ms` : ''}  tex ${(S.R.textures.bytes / 1e6).toFixed(0)} MB  ${this.gpu.astc ? 'astc' : this.gpu.bc ? 'bc' : 'raw'}  ${this.gpu.name}${S.missing.length ? '  -' + S.missing.join(',') : ''}`; }
+  private info() { const S = this.scene, P = this.pace, t = S.R.timer.ms['(gpu)']; return `${P.mean ? (1000 / P.mean).toFixed(0) : '-'}/${(1000 / P.period / P.every).toFixed(0)} fps  ${S.width}x${S.height} x${P.scale.toFixed(2)}  ${this.settings.quality}${lite ? ' lite' : ''}${t ? `  gpu ${t.toFixed(1)} ms` : ''}  tex ${(S.R.textures.bytes / 1e6).toFixed(0)} MB  ${this.gpu.astc ? 'astc' : this.gpu.bc ? 'bc' : 'raw'}  ${this.gpu.name}${S.missing.length ? '  -' + S.missing.join(',') : ''}`; }
   private toggleHud() { const s = { ...this.settings, hud: !this.settings.hud }; this.settings = s; this.ui?.setSettings(s); saveSettings(s); this.game?.setSettings(s); }
   private fullscreen() { const d = document, nav = navigator as any; if (d.fullscreenElement) { nav.keyboard?.unlock?.(); d.exitFullscreen().catch(() => {}); } else d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => nav.keyboard?.lock?.(['Escape'])).catch(() => {}); }
   /** The mouse pointer goes away while driving. */

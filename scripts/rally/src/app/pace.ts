@@ -10,6 +10,10 @@
  */
 import type { Quality } from '../types';
 
+/** أطول وقت مقبول للقطة: الوضوح أولًا = ٣٠ لقطة في الثانية بصورة أدق، السلاسة أولًا = ٦٠. لو الجوال يقدر على الاثنين يأخذ ٦٠. */
+export const goal = { ms: 1000 / 29 };
+export const aim = (smooth: boolean) => { goal.ms = smooth ? 1000 / 58 : 1000 / 29; };
+
 export interface Preset {
   /** smallest and largest size of the world picture / size of the output */
   scale: [number, number];
@@ -21,10 +25,10 @@ export interface Preset {
   mirror: number; mirrorLod: number; beams: number; shadowLod: number;
 }
 export const PRESETS: Record<Quality, Preset> = {
-  low: { scale: [.5, .75], size: .4, lod: 1.8, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1 },
-  medium: { scale: [.55, .85], size: .45, lod: 1.3, mirror: .42, mirrorLod: 1.8, beams: 9, shadowLod: 1 },
-  high: { scale: [.6, 1], size: .5, lod: 1, mirror: .5, mirrorLod: 1.5, beams: 12, shadowLod: 0 },
-  ultra: { scale: [.75, 1], size: .65, lod: .75, mirror: .7, mirrorLod: 1, beams: 18, shadowLod: 0 },
+  low: { scale: [.6, .85], size: .6, lod: 1.6, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1 },
+  medium: { scale: [.65, 1], size: .7, lod: 1.3, mirror: .42, mirrorLod: 1.8, beams: 9, shadowLod: 1 },
+  high: { scale: [.7, 1], size: .8, lod: 1, mirror: .5, mirrorLod: 1.5, beams: 12, shadowLod: 0 },
+  ultra: { scale: [.8, 1], size: .85, lod: .75, mirror: .7, mirrorLod: 1, beams: 18, shadowLod: 0 },
 };
 
 /** What a picture costs, milliseconds. */
@@ -82,7 +86,7 @@ export class Pace {
   }
   /** Would this preset reach 60 pictures a second here with at least this size? spare = how much more than measured it may cost, grow = longer side of the picture / that of the measurement. */
   fits(p: Preset, size: number, spare = 1, grow = 1): boolean {
-    const r = this.range, l = this.least, c = this.cost; if (!c) return true; this.range = p.scale; this.least = Math.max(p.size, size); this.cost = { fixed: c.fixed, output: c.output * grow * grow, world: c.world * grow * grow }; const T = this.live ? Math.max(this.period, Math.floor(1000 / 58 / this.period) * this.period) : 1000 / 60, ok = this.best(T * (1 - SPARE) * .94, spare); this.range = r; this.least = l; this.cost = c; return ok;
+    const r = this.range, l = this.least, c = this.cost; if (!c) return true; this.range = p.scale; this.least = Math.max(p.size, size); this.cost = { fixed: c.fixed, output: c.output * grow * grow, world: c.world * grow * grow }; const T = this.live ? Math.max(this.period, Math.floor(goal.ms / this.period) * this.period) : 1000 / 60, ok = this.best(T * (1 - SPARE) * .94, spare); this.range = r; this.least = l; this.cost = c; return ok;
   }
   /** After a pause, a change of the window, a jump: forget what was measured. */
   fresh() { this.since = 0; this.calm = 0; this.late = 0; this.over = this.under = this.roomy = this.light = 0; this.last = 0; this.debt = 0; this.expect = 0; }
@@ -105,7 +109,7 @@ export class Pace {
   private plan(load: number) { const ok = this.best(this.room * .94, load); this.size = this.planSize; this.scale = this.planScale; return ok; }
   /** Refreshes per picture: 60 pictures a second as fine as possible, more of them when that costs hardly any sharpness, fewer when nothing else helps. */
   private rate(load: number): number {
-    if (!this.live) return 1; const p = this.period, slow = Math.max(1, Math.floor(1000 / 58 / p)), can = (e: number, heavy: number) => this.best(p * e * (1 - SPARE) * .92, load, heavy); if (!can(slow, MOST)) { let e = slow + 1; while (p * e < 40 && !can(e, MOST)) e++; return e; }
+    if (!this.live) return 1; const p = this.period, slow = Math.max(1, Math.floor(goal.ms / p)), can = (e: number, heavy: number) => this.best(p * e * (1 - SPARE) * .92, load, heavy); if (!can(slow, MOST)) { let e = slow + 1; while (p * e < 40 && !can(e, MOST)) e++; return e; }
     const q = this.quality; for (let e = 1; e < slow; e++) if (can(e, HEAVY) && this.quality > q - .25) return e; return slow;
   }
 
@@ -120,7 +124,7 @@ export class Pace {
   /** The time between two refreshes is what the shorter ones of the gaps have in common: late pictures only make them longer. */
   private measure() {
     const n = this.gapN, a = this.sorted.subarray(0, n); a.set(this.gaps.subarray(0, n)); a.sort(); const p = a[Math.floor(n * .25)], old = this.period; if (Math.abs(p - old) < old * .02) return;
-    this.period = p; if (Math.abs(p - old) > old * .15) { this.every = p < NO_DISPLAY ? 1 : this.cost ? this.rate(this.load) : Math.max(1, Math.floor(1000 / 58 / p)); this.since = 0; this.calm = 0; this.late = 0; }
+    this.period = p; if (Math.abs(p - old) > old * .15) { this.every = p < NO_DISPLAY ? 1 : this.cost ? this.rate(this.load) : Math.max(1, Math.floor(goal.ms / p)); this.since = 0; this.calm = 0; this.late = 0; }
   }
 
   /** Real time since the last picture → time of the game: whole numbers of refreshes where the clock of the browser trembles. What is cut off is given back slowly, so both clocks stay together. */
@@ -157,7 +161,7 @@ export class Pace {
     }
     // ---- a finer one: the whole picture at once when it is much too coarse, the world soon, small gains of the whole picture only when nobody looks
     const slow = at === 'outside' ? Math.max(this.slowLoad, 1) : this.slowLoad, load = Math.max(this.load, slow);
-    if (!quiet && this.size < 1 - GAIN + 1e-3 && now - this.sizeAt > this.sizeWait && (!live || this.every <= Math.max(1, Math.floor(1000 / 58 / this.period)))) {
+    if (!quiet && this.size < 1 - GAIN + 1e-3 && now - this.sizeAt > this.sizeWait && (!live || this.every <= Math.max(1, Math.floor(goal.ms / this.period)))) {
       if (this.best(room * .9, load, HEAVY, slow) && this.planSize > this.size + GAIN - 1e-3) {
         this.roomy += ms; if (this.roomy > 1500) { const z = Math.min(this.planSize, this.size + GROW), zz = z * z, s = z === this.planSize ? this.planScale : clamp(down(Math.sqrt(Math.max(room * .9 / load - c.fixed - c.output * zz, 0) / (Math.max(c.world, .01) * zz))), lo, hi); this.sizeAt = this.grownAt = now; return this.change(z, s, `size ${z.toFixed(2)}, much room`); }
       } else this.roomy = 0;
@@ -174,7 +178,7 @@ export class Pace {
       if (this.scale > lo + 1e-3) return this.change(this.size, Math.max(lo, this.scale - .1), 'late'); if (this.size > this.least + 1e-3) return this.change(Math.max(this.least, this.size - .15), this.scale, 'late'); if (this.live && this.target < 40) { this.every++; return this.change(this.size, this.scale, `every ${this.every}`); } return false;
     }
     if (this.calm > 3000) { this.late = 0; this.tried = null; } if (this.calm < (this.rateWait > 20e3 ? this.rateWait * .4 : 4000)) return false; const now: [number, number, number] = [this.size, this.scale, this.every];
-    if (this.live && this.every > Math.max(1, Math.floor(1000 / 58 / this.period))) { this.tried = now; this.every--; return this.change(this.size, this.scale, `every ${this.every}`); }
+    if (this.live && this.every > Math.max(1, Math.floor(goal.ms / this.period))) { this.tried = now; this.every--; return this.change(this.size, this.scale, `every ${this.every}`); }
     if (this.scale < hi - 1e-3) { this.tried = now; return this.change(this.size, Math.min(hi, this.scale + 2 * STEP), 'calm'); }
     if (this.size < 1 - 1e-3) { this.tried = now; return this.change(Math.min(1, this.size + 2 * STEP), Math.max(lo, hi - 2 * STEP), 'calm'); } return false;
   }

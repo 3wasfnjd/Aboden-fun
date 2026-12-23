@@ -30,7 +30,7 @@ const FILM: FilmLook = {
 /** Cockpit: the main shot of the film. */
 export const HERO: Readonly<FilmLook> = { ...FILM, ev: 2.93, contrast: 1.9, sat: 1.18, temp: .07, tint: -.12, auto: .28, close: 2.8, key: -5.5, open: .06, window: 1, vignette: .24, bloom: .04, veil: .007, flare: 1, flareFrom: 34, clarity: .15 };
 /** Outside of the car: exposure of the shot from the air, which suits the open road as well as the wood; colours and contrast of the shots beside the road (hairpin, side). */
-export const OUTSIDE: Readonly<FilmLook> = { ...FILM, ev: 2.48, key: -5.5, contrast: 1.6, sat: 1.12, temp: .06, tint: 0 };
+export const OUTSIDE: Readonly<FilmLook> = { ...FILM, ev: 2.48, key: -5.5, contrast: 1.6, sat: 1.12, temp: .06, tint: 0, sharpen: .6, ca: .3 };
 /** The last shot: against the low sun, brighter and warmer. */
 export const FINAL: Readonly<FilmLook> = { ...FILM, ev: -.1, key: -1.5, contrast: 1.45, sat: 1.12, temp: .08, tint: .03, flare: 1, bloom: .045 };
 
