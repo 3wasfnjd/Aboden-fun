@@ -146,7 +146,7 @@ function renderGame() {
     if (v.projects.length) {
       acts.push(`<div class="act-row"><button class="proj-chip${v.declare ? '' : ' off'}" data-decl="1">📜 مشروعك: <b>${v.projects.map(p => PROJ_AR[p]).join(' + ')}</b> — ${v.declare ? 'بيُعلن مع ورقتك ✓' : 'ما راح تعلنه'}</button></div>`);
     }
-    if (v.canQayd) acts.push(`<button class="qayd-btn" data-qayd="1">⚖️ قيد! (خصمك غلط)</button>`);
+    if (false && v.canQayd) acts.push(`<button class="qayd-btn" data-qayd="1">⚖️ قيد! (خصمك غلط)</button>`);
   } else if (v.phase === 'handEnd' && v.result) {
     const r = v.result;
     const label = r.forced ? r.forced.reason : r.kaboot >= 0 ? 'كبوت' : r.made ? 'ماشية' : 'خسرانة';

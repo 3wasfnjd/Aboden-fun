@@ -61,8 +61,6 @@ export async function startTv() {
     if (document.querySelector('.hb-ov')) return;
     if (e.key === 'Enter' || e.key === ' ') {
       if (g.phase === 'lobby' || g.phase === 'matchEnd') g.startMatch();
-    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && g.phase === 'lobby') {
-      g.setQayd(g.qaydMode === 'manual' ? 'strict' : 'manual');
     }
   });
   const frame = now => {
@@ -80,7 +78,6 @@ function onMsg(pid, m) {
   const seat = g.seatOf(pid);
   switch (m.t) {
     case 'sit': g.sit(pid, m.seat); break;
-    case 'qaydMode': g.setQayd(m.mode); break;
     case 'start': g.startMatch(); break;
     case 'again': if (g.phase === 'matchEnd') g.startMatch(); break;
     case 'home': g.home(); break;
@@ -88,7 +85,6 @@ function onMsg(pid, m) {
     case 'dbl': if (seat >= 0) g.double(seat, !!m.yes); break;
     case 'play': if (seat >= 0) g.play(seat, m.card); break;
     case 'decl': if (seat >= 0) g.setDeclare(seat, m.on); break;
-    case 'qayd': if (seat >= 0) g.qayd(seat); break;
   }
 }
 

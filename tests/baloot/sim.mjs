@@ -60,7 +60,9 @@ function runMatch(seed, sloppy) {
       if (g.phase === 'play' && g.h.turn === 0) {
         const hand = g.h.hands[0];
         const card = r() < 0.3 ? hand[Math.floor(r() * hand.length)] : g.legalFor(0)[0];
-        g.play(0, card);
+        const legalNow = g.legalFor(0).includes(card);
+        if (g.play(0, card) && !legalNow) ok(false, 'illegal card was accepted');
+        if (g.h && g.h.viol && g.h.viol.length) ok(false, 'violation recorded');
       }
     }
     for (const e of g.events.splice(0)) {
@@ -103,7 +105,8 @@ for (let i = 1; i <= 300; i++) {
 }
 console.log('stats', JSON.stringify(tot));
 ok(tot.sun > 0 && tot.hokm > 0, 'both modes used');
-ok(tot.qaydOk > 0, 'bots catch illegal plays');
+ok(tot.qayd === 0, 'qayd disabled: nobody can call it');
+{ const g = new Baloot({ rng: rng(3), speed: 1000 }); g.setQayd('manual'); ok(g.qaydMode === 'strict' && !g.canQayd(0), 'qayd cannot be switched on'); }
 ok(tot.proj > 0 && tot.baloot > 0, 'projects and baloot happen');
 
 // انضمام متأخر: لاعب يأخذ مكان آلي ويستلم ورقه

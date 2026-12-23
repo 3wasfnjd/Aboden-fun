@@ -13,7 +13,7 @@ export class Baloot {
     this.speed = opt.speed || 1; // للاختبارات
     this.seats = [0, 1, 2, 3].map(() => null);
     this.phase = 'lobby';
-    this.qaydMode = 'manual'; // manual = التقييد اليدوي ، strict = يمنع الغلط
+    this.qaydMode = 'strict'; // القطع ملغى: الجوال يمنع الورقة الغلط ولا أحد يقيّد
     this.score = [0, 0];
     this.history = [];
     this.dealer = 3;
@@ -58,7 +58,7 @@ export class Baloot {
     [this.seats[i], this.seats[seat]] = [this.seats[seat], this.seats[i]];
   }
 
-  setQayd(mode) { if (this.phase === 'lobby') this.qaydMode = mode === 'strict' ? 'strict' : 'manual'; }
+  setQayd() { this.qaydMode = 'strict'; }
 
   startMatch() {
     if (this.phase !== 'lobby' && this.phase !== 'matchEnd') return false;
