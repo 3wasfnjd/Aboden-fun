@@ -267,3 +267,4 @@ button{font-family:var(--ui);border:0;cursor:pointer;color:inherit}
 .pe-title{font-family:var(--cal);font-size:54px;color:var(--gold-l);line-height:1.2}
 .pe-sub{font-size:20px;opacity:.85;margin:10px 0 20px}
 .p-lost{position:fixed;left:10px;right:10px;bottom:12px;background:#7d1a20;padding:10px;border-radius:12px;text-align:center;font-weight:700;z-index:9}
+#optQayd[hidden],#btnQayd[hidden]{display:none!important}
