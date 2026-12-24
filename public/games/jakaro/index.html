@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../shared/nogesture.js?v=1"></script>
+<meta name="theme-color" content="#120d0a">
+<meta name="robots" content="noindex">
+<title>جاكارو — عبودين قيمز</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<section id="home" class="screen home">
+  <div class="home-glow"></div>
+  <div class="home-card">
+    <div class="h-marbles"><i style="--c:#e23b3b"></i><i style="--c:#2f7bf0"></i><i style="--c:#f2b624"></i><i style="--c:#21b26b"></i></div>
+    <h1>جاكارو</h1>
+    <p>كرات، ورق، وخويّك قبالك</p>
+    <button id="btnTv" class="lux-btn gold">📺 هذا الجهاز هو الطاولة (التلفزيون)</button>
+    <button id="btnPhone" class="lux-btn">📱 أنا لاعب (جوال)</button>
+  </div>
+</section>
+
+<section id="tv" class="screen tv hidden">
+  <canvas id="gl"></canvas>
+  <div id="plates" class="plates"></div>
+  <div id="stage">
+    <div id="splash" class="splash"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+
+    <div id="lobby" class="layer lobby">
+      <div class="lobby-panel">
+        <div class="lp-title"><h1>جاكارو</h1><div class="lp-rule"><i></i><span>◆</span><i></i></div></div>
+        <div class="lp-join">
+          <div id="qr" class="qr"></div>
+          <div class="join-info">
+            <div class="j-title">امسح الرمز واجلس على الطاولة</div>
+            <div class="j-or">أو افتح</div>
+            <div id="joinUrl" class="j-url"></div>
+            <div class="j-or">واكتب الرمز</div>
+            <div id="roomCode" class="j-code">----</div>
+          </div>
+        </div>
+        <div class="lp-seats" id="lSeats"></div>
+        <div class="lp-note">اللي يقابلك على الطاولة هو خويّك</div>
+        <div class="lp-opts">
+          <div class="lo"><span>القوانين</span><div class="row" id="optMode"></div></div>
+          <div class="lo"><span>الطاولة</span><div class="row" id="optTable"></div></div>
+          <div class="lo"><span>ظهر الورق</span><div class="row backs" id="optBack"></div></div>
+          <div class="lo"><span>الكرات</span><div class="row" id="optStyle"></div></div>
+        </div>
+        <div id="lobbyHint" class="lp-hint">بانتظار أول لاعب…</div>
+        <div id="netStatus" class="net-status"></div>
+      </div>
+    </div>
+
+    <div id="game" class="layer hidden">
+      <div id="caption" class="caption"></div>
+      <div id="burst" class="burst"></div>
+    </div>
+
+    <div id="win" class="layer win hidden">
+      <div class="win-card">
+        <div class="w-crown">🏆</div>
+        <div class="w-title">فازوا بالجاكارو</div>
+        <div class="w-names" id="winNames"></div>
+        <div class="w-next">«جولة جديدة» من أي جوال أو OK بالريموت</div>
+      </div>
+    </div>
+  </div>
+  <div id="tvTapAudio" class="tap-audio hidden">🔇 الصوت مقفل — اضغط OK بالريموت أو المس الشاشة</div>
+</section>
+
+<section id="phone" class="screen phone hidden">
+  <div id="pJoin" class="p-view p-join">
+    <div class="h-marbles small"><i style="--c:#e23b3b"></i><i style="--c:#2f7bf0"></i><i style="--c:#f2b624"></i><i style="--c:#21b26b"></i></div>
+    <div class="p-title">جاكارو</div>
+    <label>رمز الطاولة (من التلفزيون)</label>
+    <input id="inCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <label>اسمك</label>
+    <input id="inName" maxlength="12" autocomplete="off" placeholder="مثلاً: بو ناصر">
+    <button id="btnJoin" class="lux-btn gold">اجلس على الطاولة</button>
+    <div id="joinErr" class="p-err"></div>
+  </div>
+
+  <div id="pLobby" class="p-view p-lobby hidden">
+    <div class="p-me" id="pMe"></div>
+    <div class="p-h">مكانك على الطاولة</div>
+    <div class="p-cross" id="pCross"></div>
+    <div class="p-h">لون كراتك</div>
+    <div class="p-colors" id="pColors"></div>
+    <div class="p-h">القوانين</div><div class="p-row" id="pMode"></div>
+    <div class="p-h">الطاولة</div><div class="p-row" id="pTable"></div>
+    <div class="p-h">ظهر الورق</div><div class="p-row backs" id="pBack"></div>
+    <div class="p-h">الكرات</div><div class="p-row" id="pStyle"></div>
+    <button id="btnStart" class="lux-btn gold">ابدأ اللعب</button>
+  </div>
+
+  <div id="pGame" class="p-game hidden">
+    <div class="pg-status" id="pStatus"></div>
+    <div class="pg-help" id="pHelp"></div>
+    <div class="pg-board"><canvas id="mini"></canvas></div>
+    <div class="pg-chips"><div id="pChips"></div><button id="btnCancel" class="chip cancel hidden">إلغاء</button></div>
+    <div class="pg-hand" id="pHand"></div>
+  </div>
+
+  <div id="pEnd" class="p-view p-end hidden">
+    <div class="pe-big">🏆</div>
+    <div class="pe-title" id="endTitle"></div>
+    <div class="pe-sub" id="endSub"></div>
+    <button id="btnAgain" class="lux-btn gold">جولة جديدة</button>
+  </div>
+
+  <div id="pLost" class="p-lost hidden">انقطع الاتصال… نحاول نرجع</div>
+</section>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>
