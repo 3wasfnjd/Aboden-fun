@@ -1,4 +1,5 @@
 /** Things beside the road: marker posts, snow poles, tape, arrow boards, signs, fences, culverts, timber. Data: pipeline/stage (docs/stage.md), shader: wgsl/props.wgsl. */
+import { VEHICLE } from '../vehicle';
 import type { Loader } from '../core/loader';
 import { bufferOf, shader } from '../core/gpu';
 import { depthState, entry, layoutOf } from './layouts';
@@ -28,7 +29,7 @@ const BODY: Record<string, Body> = {
   sign: { mid: .68, corners: [[0, -.06], [-1, .735], [1, .735], [-.5, 1.02], [.5, 1.02]], thick: .03, air: .022 }, pole: { mid: .5, corners: [[0, -.06], [0, 1]], air: .05 }, fence: { mid: .5, corners: [[0, -.09], [0, 1]], air: .018 }, tape: { mid: .5, corners: [[0, -.08], [0, 1]], air: .05 },
 };
 /** Car seen from the side: place along it and height of its upper edge, from the nose to the tail. */
-const HULL = [[2.02, .60], [1.86, .72], [.85, .97], [.15, 1.40], [-1.1, 1.42], [-1.6, 1.06], [-1.95, .95]], WIDE = .86;
+const HULL = VEHICLE.hull, WIDE = VEHICLE.side + .037;
 type V3 = readonly [number, number, number];
 export interface Hit { solid: number; /** time of the hit and velocity of the car just before it */ t: number; v: V3 }
 /** Place of the car `age` seconds after the hit; between two pictures it goes straight on. */

@@ -1,4 +1,4 @@
-import{C as e,S as t,a as n,b as r,c as i,i as a,s as o,t as s,v as c,y as l}from"./index-DnjEkbt2.js";import{t as u}from"./road_common-DcaTSwS8.js";var d=`// The world mirrored at the plane of the road: finish the picture (fog, distance) and blur it for water films of different roughness. Used by probes.ts, read by around.wgsl. Needs the shared text in front of it.
+import{C as e,S as t,a as n,b as r,c as i,i as a,s as o,t as s,v as c,y as l}from"./index-CxoljhWC.js";import{t as u}from"./road_common-DcaTSwS8.js";var d=`// The world mirrored at the plane of the road: finish the picture (fog, distance) and blur it for water films of different roughness. Used by probes.ts, read by around.wgsl. Needs the shared text in front of it.
 /** Broken numbers (not a number, infinite) become 0: the pictures here remember the last frame, one bad texel would stay for ever. */
 fn clean(v: vec4f) -> vec4f { let e = (bitcast<vec4u>(v) >> vec4u(23u)) & vec4u(255u); return clamp(select(v, vec4f(0), e == vec4u(255u)), vec4f(-6e4), vec4f(6e4)); }
 struct FullOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f }

@@ -18,7 +18,7 @@ struct FxFrame {
 }
 @group(1) @binding(0) var<uniform> X: FxFrame;
 
-const G9 = 9.81; const DROPS = 65536u; const PUFFS = 16384u; const STREAKS = 163840u; const TREAD = .205; const RADIUS = .325; const ROUND = .350;   // of a tyre: how high its middle is above the road; where water leaves it (outside of the blocks)
+const G9 = 9.81; const DROPS = 65536u; const PUFFS = 16384u; const STREAKS = 163840u; const TREAD = CAR_WIDE; const RADIUS = CAR_TYRE; const ROUND = CAR_TYRE + .025;   // of a tyre: how high its middle is above the road; where water leaves it (outside of the blocks)
 struct Job { p0: vec3f, t0: f32, p1: vec3f, t1: f32, f: vec2f, v: f32, side: f32, slope: vec2f, water: f32, area: f32, head: vec2f, spin: f32, rear: f32, seed: u32, first: u32, count: u32, kind: u32 }
 /** p, t0 = birth; d, s0 = direction and speed; air = the air that the car drags along; k = drag per metre; life = until it meets road or car; w = area that it covers, m2; r = radius to be seen, m */
 struct Drop { p: vec3f, t0: f32, d: vec3f, s0: f32, air: vec2f, k: f32, life: f32, w: f32, r: f32, glint: f32, kind: u32 }
@@ -65,8 +65,8 @@ fn throw_bow(o: Slot, be: f32, layer: f32, fine: f32) -> Throw {
 }
 /** Is this place (car space) inside of the body? Box with bonnet, windscreen and open wheel arches. */
 fn in_body(q: vec3f) -> bool {
-  let ax = abs(q.x); if (ax > .86 || q.y < -1.84 || q.y > 2.02 || q.z < .235) { return false; }
-  var top = 1.42; if (q.y > .75) { top = .93 - (q.y - .75) * .10; } else if (q.y > .0) { top = .95 + (.75 - q.y) * .62; } else if (q.y < -1.1) { top = 1.42 + (q.y + 1.1) * .62; }
+  let ax = abs(q.x); if (ax > CAR_SIDE + .037 || q.y < CAR_TAIL - .077 || q.y > CAR_NOSE + .043 || q.z < CAR_FLOOR + .016) { return false; }
+  var top = CAR_ROOF; if (q.y > CAR_CAB_FRONT) { top = CAR_SHOULDER + .23 - (q.y - CAR_CAB_FRONT) * .10; } else if (q.y > CAR_CAB_FRONT - .75) { top = min(CAR_ROOF, CAR_SHOULDER + .25 + (CAR_CAB_FRONT - q.y) * .62); } else if (q.y < CAR_CAB_BACK) { top = max(CAR_ROOF + (q.y - CAR_CAB_BACK) * select(.62, 6.0, CAR_ROOF > 1.6), select(0.0, CAR_SHOULDER, CAR_ROOF > 1.6)); }
   if (q.z > top) { return false; }
-  let w = vec2f(min(abs(q.y - 1.23), abs(q.y + 1.23)), q.z - RADIUS); return !(ax > .60 && dot(w, w) < .385 * .385);
+  let w = vec2f(min(abs(q.y - CAR_AXLE), abs(q.y + CAR_AXLE)), q.z - RADIUS); return !(ax > .60 && dot(w, w) < (CAR_TYRE + .06) * (CAR_TYRE + .06));
 }

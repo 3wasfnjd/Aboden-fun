@@ -3,6 +3,7 @@ import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
 import { clock, delta } from '../ui/format';
 import { boot, choose, crashed, lite, loadSettings, quality, saveSettings, setInfo, setSimple, setSmooth, smooth, showInfo, simpleLight, type Pick } from './settings';
+import { VEHICLE, VEHICLES, setVehicle } from '../vehicle';
 import { release, zone } from './touch';
 
 export { chosen, loadSettings, saveSettings } from './settings';
@@ -23,6 +24,7 @@ const STEPS: Record<string, string> = { Stage: 'المسار', Light: 'الإض�
 const BEND = ['مطب قفز', 'منعطف حاد جدًا', 'منعطف حاد', 'منعطف قوي', 'منعطف متوسط', 'منعطف خفيف', 'انحناء بسيط'];
 /** سهم المنعطف بحسب شدته ١ … ٦، لليمين؛ اليسار صورته المعكوسة */
 const ARROW = ['<path d="M10 40c10 0 8-20 14-20s4 20 14 20M24 6v8"/>', '<path d="M12 42V20a10 10 0 0 1 20 0v16M25 29l7 8 7-8"/>', '<path d="M14 42V18h22M28 9l9 9-9 9"/>', '<path d="M14 42V26c0-6 4-10 10-10h12M28 7l9 9-9 9"/>', '<path d="M15 42V30c0-5 2-8 6-11l12-9M22 8l12 1-1 12"/>', '<path d="M18 42V28c0-5 2-8 5-11l8-9M20 9l12-2v12"/>', '<path d="M21 42V26c0-5 1-7 3-10l4-9M18 13l10-7 4 12"/>'];
+const SHAS_CREDIT = 'https://sketchfab.com/3d-models/194b33a136f947b8aec574936aa8681e';
 const CREDIT = 'https://github.com/matthewthedude/rallybench';
 
 export class UI {
@@ -72,9 +74,11 @@ export class UI {
   }
   private go() { const d = document.documentElement as any; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement) d.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as any)?.lock?.('landscape')).catch(() => {}); this.on.start(); }
   private menu(s: HudState) {
-    const credit = h('a', '', 'Trollvei 84') as HTMLAnchorElement, cc = h('a', '', 'CC BY 4.0') as HTMLAnchorElement; credit.href = CREDIT; cc.href = 'https://creativecommons.org/licenses/by/4.0/'; for (const a of [credit, cc]) { a.target = '_blank'; a.rel = 'noopener'; }
-    this.open('menu', h('div', 'side', h('h1', '', 'رالي الغابة'), h('p', 'sub', s.best ? `أفضل وقت لك ${clock(s.best, 2, true)}` : '1.5 كم من الطريق المبلل'), big('انطلق', () => this.go(), 'go'), big('الإعدادات', () => this.settings(() => this.menu(s))), h('p', 'credit', 'نسخة جوال معدّلة من ', credit, ' من ', h('bdi', '', '@matthewabides'), '، برخصة ', cc)));
+    const credit = h('a', '', 'Trollvei 84') as HTMLAnchorElement, cc = h('a', '', 'CC BY 4.0') as HTMLAnchorElement, shas = h('a', '', 'DR1KING100K') as HTMLAnchorElement; credit.href = CREDIT; shas.href = SHAS_CREDIT; cc.href = 'https://creativecommons.org/licenses/by/4.0/'; for (const a of [credit, cc, shas]) { a.target = '_blank'; a.rel = 'noopener'; }
+    this.open('menu', h('div', 'side', h('h1', '', 'رالي الغابة'), h('p', 'sub', s.best ? `أفضل وقت لك ${clock(s.best, 2, true)}` : '1.5 كم من الطريق المبلل'), big('انطلق', () => this.go(), 'go'), this.cars(), big('الإعدادات', () => this.settings(() => this.menu(s))), h('p', 'credit', 'نسخة جوال معدّلة من ', credit, ' من ', h('bdi', '', '@matthewabides'), '، برخصة ', cc, ...(VEHICLE.id === 'shas' ? [h('br'), 'موديل الشاص معدّل من ', shas, '، بنفس الرخصة'] : []))));
   }
+  /** اختيار السيارة: تتغير بإعادة فتح الصفحة */
+  private cars() { return h('div', 'cars', ...Object.values(VEHICLES).map(v => { const b = h('button', v.id === VEHICLE.id ? 'on' : '', v.title) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(v.id === VEHICLE.id)); b.addEventListener('click', () => { if (v.id !== VEHICLE.id) setVehicle(v.id); }); return b; })); }
   private pause(s: HudState) { this.open('pause', h('div', 'side', h('h1', '', 'توقف'), h('p', 'sub', `${clock(s.time, 1, true)}، باقي ${(s.toGo / 1000).toFixed(2)} كم`), big('كمّل', () => this.on.resume(), 'go'), big('أعد من البداية', () => this.on.restart()), big('الإعدادات', () => this.settings(() => this.pause(s))), big('القائمة', () => this.on.menu()))); }
   private done: HudState['result'] = null;
   private finish(s: HudState) {

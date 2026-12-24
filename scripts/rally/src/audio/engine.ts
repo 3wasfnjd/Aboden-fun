@@ -1,6 +1,7 @@
 /** The power unit, live: five cylinders in line, exhaust, intake, turbo, straight-cut gears. The same model as sound_engine.py of the film, rewritten for a stream of blocks.
  *  Firing order 1-2-4-5-3, every 144 degrees: the firing note is order 2.5 (321 Hz at 7700 rpm). Runners of unequal length and small differences between the cylinders leave the half orders
  *  0.5, 1, 1.5 … audible: that is the growl of such an engine. */
+import { VEHICLE } from '../vehicle';
 import { Biquad, BLOCK, clamp, clip01, design, FRAME, Matrix, Partials, Rand, type Sampler, SIN, sin1, Slow, type SoundSet, SR, sst, Table, type Tape, tanh } from './dsp.ts';
 import type { Kit } from './kit.ts';
 
@@ -9,7 +10,7 @@ const TAU = 2 * Math.PI;
 const ORDER = [0, 1, 3, 4, 2], TRIM = [1.00, .94, 1.06, .96, 1.04];
 /** Slowest revs of the film. Below them the model needs more than the film knew: the gas leaves a cylinder in nearly the same time at any speed, not over the same angle, and the valve gear does not fall silent. */
 const SLOW = 5300;
-const TEETH = [37, 34, 31, 29, 27, 25], TYRE_R = .325;
+const TEETH = [37, 34, 31, 29, 27, 25], TYRE_R = VEHICLE.tyre;
 
 /** What happens to the engine, one block at a time; values at the end of the block, straight lines in between. */
 export interface Drive {

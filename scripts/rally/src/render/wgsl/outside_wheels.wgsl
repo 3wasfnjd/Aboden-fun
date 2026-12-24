@@ -5,7 +5,7 @@ struct Wheel { hub: vec3f, turn: f32, axle: vec3f, pad: f32 }                 //
 @group(1) @binding(0) var depth: texture_depth_2d;
 @group(1) @binding(1) var picture: texture_2d<f32>;
 @group(1) @binding(2) var<uniform> W: array<Wheel, 4>;
-const TYRE = .336; const RIM = .205; const HALF = .118; const STEPS = 28;
+const TYRE = CAR_TYRE + .011; const RIM = CAR_RIM; const HALF = CAR_WIDE * .5 + .016; const STEPS = 28;
 
 fn wheel_in(rel: vec3f) -> vec3f { let q = rel + V.cam - F.carPos; return vec3f(dot(q, F.carX), dot(q, F.carY), dot(q, F.carZ)); }
 fn wheel_out(p: vec3f) -> vec3f { return F.carPos - V.cam + F.carX * p.x + F.carY * p.y + F.carZ * p.z; }

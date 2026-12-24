@@ -1,6 +1,6 @@
 // Part 7: unburnt fuel that goes off behind the exhaust: a small glowing cloud, summed up along the ray.
 struct FlameOut { @builtin(position) pos: vec4f, @location(0) at: vec2f }
-fn flame_mouth() -> vec3f { return F.carPos - V.cam + F.carX * .4125 - F.carY * 1.985 + F.carZ * .318; }
+fn flame_mouth() -> vec3f { return F.carPos - V.cam + F.carX * CAR_EXHAUST.x + F.carY * CAR_EXHAUST.y + F.carZ * CAR_EXHAUST.z; }
 @vertex fn flame_vertex(@builtin(vertex_index) i: u32) -> FlameOut {
   var o: FlameOut; o.pos = vec4f(0, 0, -1, 1); let a = V.viewProjStill * vec4f(flame_mouth(), 1); let b = V.viewProjStill * vec4f(flame_mouth() - F.carY * X.flame.x, 1); if (a.w < .1 || b.w < .1) { return o; }
   let r = .20 / min(a.w, b.w) * vec2f(1 / V.tanX, 1 / V.tanY); let p = a.xy / a.w; let q = b.xy / b.w; let c = vec2f(f32(i & 1u), f32(i >> 1u)); o.at = mix(min(p, q) - r, max(p, q) + r, c); o.pos = vec4f(o.at, .5, 1); return o;

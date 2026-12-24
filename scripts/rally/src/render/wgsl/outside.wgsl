@@ -12,8 +12,8 @@ struct OutsideU {
 
 /** Is p (car space) a place on the car itself? Its own shade is baked. */
 fn on_car(p: vec3f) -> bool {
-  let a = abs(p.xy - vec2f(0, .085)); if (a.x > .98 || a.y > 1.97) { return false; } if (p.z > .165) { return true; }
-  let heave = O.heave[select(0u, 1u, p.x > 0) + select(2u, 0u, p.y > 0)]; return p.z > heave + .035 && abs(abs(p.x) - .78) < .115 && abs(abs(p.y) - 1.23) < .34;
+  let a = abs(p.xy - vec2f(0, (CAR_NOSE + CAR_TAIL) * .5)); if (a.x > CAR_SIDE + .157 || a.y > (CAR_NOSE - CAR_TAIL) * .5 + .10) { return false; } if (p.z > CAR_FLOOR - .054) { return true; }
+  let heave = O.heave[select(0u, 1u, p.x > 0) + select(2u, 0u, p.y > 0)]; return p.z > heave + .035 && abs(abs(p.x) - CAR_HALF) < CAR_WIDE * .5 + .012 && abs(abs(p.y) - CAR_AXLE) < CAR_TYRE + .015;
 }
 
 /** Multiplies the picture. The car itself is left out by its place. */
@@ -44,8 +44,8 @@ fn halo(at: vec3f, axis: vec3f, ray: vec3f, len: f32, size: f32, thin: f32) -> f
   let z = textureLoad(depth, vec2i(i.pos.xy), 0); let ray = ray_dir(i.uv - V.jitter.xy); var len = 70.0; var through = 1.0; if (z > 0) { let rel = rel_from_depth(i.uv, z); len = length(rel); through = 1 - fog_between(V.cam, V.cam + rel).amount; }
   let car = F.carPos - V.cam; var c = vec3f(0); let k = O.air;
   for (var s = -1.0; s < 2; s += 2) {
-    if (k.x > 0) { let a = normalize(F.carY + F.carX * (.022 * s) - F.carZ * .02); let at = car + F.carX * (.36 * s) + F.carY * 2.03 + F.carZ * .63; c += vec3f(1, .895, .745) * ((mist(at, a, ray, min(len, 70), .075, .003) + halo(at, a, ray, min(len, 70), .10, .003) * .0019) * k.x); }
-    if (k.y > 0) { c += vec3f(1, .035, .012) * (halo(car + F.carX * (.62 * s) - F.carY * 1.97 + F.carZ * .67, normalize(-F.carY - F.carZ * .05), ray, min(len, 30), .20, O.thin.x) * .35 * k.y); }
+    if (k.x > 0) { let a = normalize(F.carY + F.carX * (.022 * s) - F.carZ * .02); let at = car + F.carX * (CAR_LAMP.x * .8 * s) + F.carY * CAR_LAMP.y + F.carZ * CAR_LAMP.z; c += vec3f(1, .895, .745) * ((mist(at, a, ray, min(len, 70), .075, .003) + halo(at, a, ray, min(len, 70), .10, .003) * .0019) * k.x); }
+    if (k.y > 0) { c += vec3f(1, .035, .012) * (halo(car + F.carX * (CAR_REAR.x * s) + F.carY * (CAR_REAR.y - .07) + F.carZ * CAR_REAR.z, normalize(-F.carY - F.carZ * .05), ray, min(len, 30), .20, O.thin.x) * .35 * k.y); }
   }
   if (k.z > 0) { c += vec3f(1, .40, .10) * (halo(car + F.carX * O.flame.x + F.carY * O.flame.y + F.carZ * O.flame.z, -F.carY, ray, min(len, 30), .12, O.thin.x) * .5 * k.z); }
   return vec4f(c / max(through, .02), 0);

@@ -1,3 +1,4 @@
+import { VEHICLE } from '../vehicle.ts';
 /** Numbers of the car "VARG R4". Mass, springs, dampers, bars, tyre and gear speeds come from the simulation of the film (drive.py, hardpoints.py); what the film did not need (tyre curves, engine, differentials) is chosen to fit them. */
 
 export const G = 9.81;
@@ -88,6 +89,13 @@ export const CAR = {
   /** body for collisions: half width, nose, tail (car space) */
   halfW: .89, nose: 2.0, tail: -1.83,
 };
+/** الشاص: أثقل وأعلى وأطول. كل القوى تكبر مع الوزن، فيبقى التوازن قريبًا من سيارة الرالي؛ المحرك أهدأ والهيكل يميل أكثر. */
+if (VEHICLE.id === 'shas') {
+  const c = CAR as any, k = 1.55, r = VEHICLE.tyre / CAR.tyreR, all = (names: string[], f: number) => { for (const n of names) c[n] = Array.isArray(c[n]) ? c[n].map((x: number) => x * f) : c[n] * f; };
+  all(['bodyMass', 'cornerMass', 'damperBump', 'damperRebound', 'bar', 'bumpRate', 'bumpDamp', 'droopRate', 'tyreRate', 'tyreDamp', 'rimRate', 'loadMax', 'loadRef', 'brush'], k); all(['spring'], k * .92); all(['torque', 'frictionA', 'frictionB', 'clutchTorque', 'engineInertia'], k * .86); all(['brakeFront', 'brakeRear', 'handbrakeRear'], k * r * .95); all(['wheelInertia'], k * r * r);
+  for (const d of [CAR.centre, CAR.front, CAR.rear]) { d.preload *= k * r; d.viscous *= k * r * r; }
+  Object.assign(CAR, { Ipitch: 3600, Iroll: 960, Iyaw: 3900, cgY: .08, cgZ: .60, wheelbase: VEHICLE.axle * 2, trackHalf: VEHICLE.half, yFront: VEHICLE.axle, yRear: -VEHICLE.axle, tyreR: VEHICLE.tyre, tyreW: VEHICLE.width, drag: .95, halfW: .93, nose: 2.42, tail: -2.72 });
+}
 export type CarParams = typeof CAR;
 
 /** Hands and feet of the driver, see driver.ts. "help" below is the steering help of the settings, 0 … 1. */

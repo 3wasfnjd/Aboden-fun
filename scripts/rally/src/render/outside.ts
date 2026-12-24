@@ -1,4 +1,5 @@
 /** The car seen from outside: what it does to its surroundings. See docs/outside.md. */
+import { VEHICLE } from '../vehicle';
 import { burning } from '../damage/parts';
 import { shader } from '../core/gpu';
 import type { Loader } from '../core/loader';
@@ -15,7 +16,7 @@ import { GROUND_CODE } from './ground';
 /** So far a wheel can rise into its arch before it would come through the metal, m. The physics goes a little further in a ditch, the picture does not. */
 export const ARCH = .1;
 /** Mouth of the exhaust in car space. */
-const TIP = [.4125, -1.99, .33];
+const TIP = VEHICLE.exhaust;
 
 export class Outside implements WorldPart {
   readonly name = 'outside'; private layout: GPUBindGroupLayout; private shade!: GPURenderPipeline; private air!: GPURenderPipeline; private group!: GPUBindGroup; private bound: GPUTexture | null = null; private box = [0, 0, 0, 0]; private uniform: GPUBuffer; private data = new Float32Array(16); private pops: { t: number; size: number }[] = []; private wheelLayout: GPUBindGroupLayout; private wheelPipe!: GPURenderPipeline; private wheelGroup!: GPUBindGroup; private wheelBound: GPUTexture | null = null; private wheelData = new Float32Array(32); private wheelBuf: GPUBuffer;
@@ -66,10 +67,10 @@ export class Outside implements WorldPart {
   /** Rims and tyres are spread along their way around the axle, like the shutter of a camera does it. Before the spray is drawn over them. */
   private spin(enc: GPUCommandEncoder, i: FrameInput, picture: GPUTexture) {
     const R = this.R, t = R.t, s = i.state, w = this.wheelData; if (i.cockpit || !s || !this.options.wheels || i.shutter <= 0) return; let any = false;
-    for (let k = 0; k < 4; k++) { const q = s.wheels[k], a = k < 2 ? q.steer : 0, turn = q.spinVel * i.shutter; w.set([k & 1 ? .78 : -.78, k < 2 ? 1.23 : -1.23, .325 + Math.min(q.heave, ARCH), turn, Math.cos(a), -Math.sin(a), 0, 0], k * 8); if (Math.abs(turn) > .015) any = true; } if (!any) return;
+    for (let k = 0; k < 4; k++) { const q = s.wheels[k], a = k < 2 ? q.steer : 0, turn = q.spinVel * i.shutter; w.set([k & 1 ? VEHICLE.half : -VEHICLE.half, k < 2 ? VEHICLE.axle : -VEHICLE.axle, VEHICLE.tyre + Math.min(q.heave, ARCH), turn, Math.cos(a), -Math.sin(a), 0, 0], k * 8); if (Math.abs(turn) > .015) any = true; } if (!any) return;
     if (this.wheelBound !== t.depth) { this.wheelGroup = R.gpu.device.createBindGroup({ layout: this.wheelLayout, entries: [{ binding: 0, resource: t.depth.createView() }, { binding: 1, resource: t.blurA.createView() }, { binding: 2, resource: { buffer: this.wheelBuf } }] }); this.wheelBound = t.depth; } R.gpu.queue.writeBuffer(this.wheelBuf, 0, w);
     const p = enc.beginRenderPass({ label: 'wheels in motion', colorAttachments: [{ view: picture.createView({ baseMipLevel: 0, mipLevelCount: 1 }), loadOp: 'load', storeOp: 'store' }], timestampWrites: R.timer.pass('wheels in motion') }); p.setPipeline(this.wheelPipe); p.setBindGroup(0, R.group, [R.main.slot * VIEW_BYTES]); p.setBindGroup(1, this.wheelGroup);
-    for (let k = 0; k < 4; k++) { const x = w[k * 8], y = w[k * 8 + 1], z = w[k * 8 + 2], r = .34, b = .13 + .34 * Math.abs(w[k * 8 + 5]); if (Math.abs(w[k * 8 + 3]) < .015 || !this.covers(i, [x - b, y - r, z - r], [x + b, y + r, z + r], picture.width, picture.height)) continue; const [a, c, f, g] = this.box; p.setScissorRect(a, c, f, g); p.draw(3, 1, 0, k); }
+    for (let k = 0; k < 4; k++) { const x = w[k * 8], y = w[k * 8 + 1], z = w[k * 8 + 2], r = VEHICLE.tyre + .015, b = VEHICLE.width * .5 + .03 + VEHICLE.tyre * Math.abs(w[k * 8 + 5]); if (Math.abs(w[k * 8 + 3]) < .015 || !this.covers(i, [x - b, y - r, z - r], [x + b, y + r, z + r], picture.width, picture.height)) continue; const [a, c, f, g] = this.box; p.setScissorRect(a, c, f, g); p.draw(3, 1, 0, k); }
     p.end();
   }
 }

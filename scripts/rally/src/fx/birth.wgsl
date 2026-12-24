@@ -42,7 +42,7 @@ fn slot_at(J: Job, t: f32, c: vec3f) -> Slot { return Slot(c, t, J.f, J.v, J.wat
   }
   d.s0 = max(length(vel), .05); d.d = vel / d.s0; d.k = clamp(2.5e-4 / r, .06, 2.2); if (J.kind != 4u) { d.air = J.f * (v * (.10 + .14 * roll())); } if (J.kind == 4u) { d.k = .085 * exp(.6 * gauss()); } if (J.kind == 8u) { d.k = 3.2; } d.w = select(J.area * exp(.35 * gauss()), 3.1416 * r * r, J.kind >= 6u); d.r = r; d.kind = J.kind; d.life = 1.5 * (.55 + .45 * roll());
   // where does it come down: on the ground, on the car, on the flap behind the wheel
-  let wheelY = select(1.23, -1.23, J.rear > .5); var last = 0.0; var a = .010; var before = vec3f(0); let car0 = F.carPos + X.carVel * (t - X.now);
+  let wheelY = select(CAR_AXLE, -CAR_AXLE, J.rear > .5); var last = 0.0; var a = .010; var before = vec3f(0); let car0 = F.carPos + X.carVel * (t - X.now);
   for (var i = 0; i < 20; i++) {
     let q = fly(d.p, d.d, d.s0, d.air, d.k, a).p; let h = q.z - (c.z + dot(q.xy - c.xy, J.slope)); let l = q - car0 - X.carVel * a; let o = vec3f(dot(l, F.carX), dot(l, F.carY), dot(l, F.carZ));
     if (h < 0) { var lo = last; var hi = a; for (var k = 0; k < 7; k++) { let m = (lo + hi) * .5; let p = fly(d.p, d.d, d.s0, d.air, d.k, m).p; if (p.z < c.z + dot(p.xy - c.xy, J.slope)) { hi = m; } else { lo = m; } } d.life = min(d.life, lo); break; }
