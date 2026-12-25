@@ -14,7 +14,7 @@ interface List { /** size of a piece */ part: number; files: Item[] }
 const STORE = 'aboden-rally', LANES = 6;
 /** The film look, the rain and the pages of the interface fetch their few files by themselves. */
 const OWN = /^(grade|rain|ui)\//;
-const ORDER = [/^stage\/(track|run)\./, /^sky\//, /^stage\/(light|ground_light)/, /^(car|man|j79|lexus|landcruiser|gmc|haval|desert)\//, /^veg\/|^stage\/(scatter|litter)/, /^stage\//, /./], rank = (p: string) => ORDER.findIndex(r => r.test(p));
+const ORDER = [/^stage\/(track|run)\./, /^sky\//, /^stage\/(light|ground_light)/, /^(car|man|j79|lexus|landcruiser|gmc|hilux83|hilux09|desert)\//, /^veg\/|^stage\/(scatter|litter)/, /^stage\//, /./], rank = (p: string) => ORDER.findIndex(r => r.test(p));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export class Files extends Loader {

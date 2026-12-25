@@ -4,7 +4,7 @@ import { shader } from './gpu';
 import { lite } from '../mobile/settings';
 
 /** الوضع الخفيف: نصف العرض والارتفاع، ربع الذاكرة */
-async function half(b: ImageBitmap, layers = 1): Promise<ImageBitmap> { if (!lite || b.width < 512 || b.width % 8 || b.height / layers % 8) return b; const s = await createImageBitmap(b, { resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); return s; }
+async function half(b: ImageBitmap, layers = 1, full = false): Promise<ImageBitmap> { if (!lite || full || b.width < 512 || b.width % 8 || b.height / layers % 8) return b; const s = await createImageBitmap(b, { resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); return s; }
 
 /** What the picture means:  'color' sRGB, 'data' linear RGBA, 'normal' xy in RG (z is rebuilt), 'gray' one channel (red). */
 export type Kind = 'color' | 'data' | 'normal' | 'gray';
@@ -120,7 +120,7 @@ const PACK = /* wgsl */`
   out[id.y * P.x + id.x] = v;
 }`;
 
-export interface TextureOptions { kind: Kind; /** false = one level only */ mips?: boolean; /** false = keep 8 bit RGBA */ compress?: boolean; label?: string; /** several pictures stacked vertically become the layers of an array */ layers?: number }
+export interface TextureOptions { /** بحجمها الكامل حتى مع الرسوم الخفيفة */ full?: boolean; kind: Kind; /** false = one level only */ mips?: boolean; /** false = keep 8 bit RGBA */ compress?: boolean; label?: string; /** several pictures stacked vertically become the layers of an array */ layers?: number }
 
 export class Textures {
   private mipPipe: GPUComputePipeline; private bcPipe: GPUComputePipeline; private modes: Record<string, GPUBuffer> = {}; bytes = 0;
@@ -131,7 +131,7 @@ export class Textures {
 
   /** File bytes (AVIF, WebP, PNG, JPEG) to a texture. */
   async image(bytes: Uint8Array, o: TextureOptions): Promise<GPUTexture> {
-    const bmp = await half(await createImageBitmap(new Blob([bytes as BlobPart]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }), o.layers); const t = this.source(bmp, o); bmp.close(); return t;
+    const bmp = await half(await createImageBitmap(new Blob([bytes as BlobPart]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }), o.layers, o.full); const t = this.source(bmp, o); bmp.close(); return t;
   }
 
   /** Several files of the same size become the layers of one array texture. */

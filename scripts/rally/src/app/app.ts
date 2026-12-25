@@ -13,7 +13,7 @@ import { initGpu, Unsupported, type Gpu } from '../core/gpu';
 import { mat4 } from '../core/math';
 import { Game } from '../game/game';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
-import { driver, setDriver } from '../driver_look';
+import { driver, setDriver, windows } from '../driver_look';
 import { setPaint } from '../paint';
 import { useVehicle, VEHICLE, VEHICLES } from '../vehicle';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
@@ -46,7 +46,7 @@ export class App {
   constructor(readonly canvas: HTMLCanvasElement, readonly p: Params) {
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
-    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), dress: id => this.dress(id), show: (a, near = false) => { if (a === null) this.room = null; else if (this.room) { this.room.want = a; this.room.near = near; } else this.room = { a, want: a, idle: 0, near, n: near ? 1 : 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
+    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), dress: id => this.dress(id), show: (a, near = false) => { windows.down = near && a !== null; if (a === null) this.room = null; else if (this.room) { this.room.want = a; this.room.near = near; } else this.room = { a, want: a, idle: 0, near, n: near ? 1 : 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
       reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
       place: p => { const g = this.game!; g.resume(); if (g.phase !== 'drive') g.start(); g.quests?.stop(); g.spawn(p); }, spot: () => { const g = this.game!, q = g.quests?.target; return { x: g.car.x, y: g.car.y, yaw: Math.atan2(-g.view.matrix[8], -g.view.matrix[9]), car: g.car.yaw, goal: q ? { x: q.x, y: q.y } : null, cops: g.police?.cars.filter(c => c.on && c.wear < 1) ?? [] }; }, world: () => this.track as unknown as World, vehicle: (id, tell) => this.change(id, tell), quest: (c, here) => { const g = this.game!; if (c && here) g.quests?.start(c, g.traffic, g.car); else if (c) this.go(() => g.challenge(c)); else g.quests?.stop(); }, done: () => this.game?.quests?.done ?? new Set() });
   }

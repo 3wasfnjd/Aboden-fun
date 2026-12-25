@@ -63,11 +63,14 @@ GMC and Haval models, trees, water tank, pump and fence: Aboden Games.
 --- Shemaghs ---
 Six models supplied by Aboden Games, fitted to the driver.
 
---- Driver's face, CC BY 4.0 ---
-"Arab man wearing arab clothes" by ASYKIN
-https://sketchfab.com/3d-models/188561c25f1d4a9b9b90124c0b3c75d7
+--- Driver ---
+Head, thobe and hands: Aboden Games. The face is a made-up person, not a real one.
+
+--- Hilux 1983 and Hilux 2009, CC BY 4.0 ---
+"Toyota Hilux 1983" by elkarimeldino, https://sketchfab.com/3d-models/toyota-hilux-1983-d874f5e016fe41bd8461adb0c6d41ede
+"toyota-hilux-2009-single-cab" by Shawn 684 M, https://sketchfab.com/3d-models/toyota-hilux-2009-single-cab-6affe0a25d104920ba33fe4f0d8157be
 Licence: https://creativecommons.org/licenses/by/4.0/
-Changes: only the face is used, completed with a neck, ears and hair, fitted to the driver.
+Changes: triangles reduced, new materials and light, fitted to the game.
 
 --- Cars on the highway and at the camp, CC BY 4.0 ---
 Land Cruiser J200 by David_Holiday, https://sketchfab.com/3d-models/374e85a6e18743429f6d9c0e7bbffb3c

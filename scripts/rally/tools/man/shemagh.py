@@ -1,4 +1,4 @@
-"""رأس السائق من موديل شماغ: python3 shemagh.py <shemagh.glb> <man_bisht.glb> <assets/man/رقم> <ارتفاع الرأس داخل القماش> [معاينة.glb]
+"""رأس السائق من موديل شماغ: python3 shemagh.py <shemagh.glb> <ref/face.jpg> <assets/man/رقم> <ارتفاع الرأس داخل القماش> [معاينة.glb]
 الموديلات بارتفاع 0.167 ارتفاعها 1.582، والأولى بارتفاع 0.22 ارتفاعها 1.500"""
 import io, json, gzip, struct, sys, os
 import numpy as np
@@ -15,7 +15,7 @@ def load(f):
     M = [[acc(p['attributes'][k]).astype(np.float64) for k in ('POSITION', 'NORMAL', 'TEXCOORD_0')] + [acc(p['indices']).reshape(-1, 3).astype(np.int64), m.get('name') or '', j['materials'][p['material']]] for m in j['meshes'] for p in m['primitives']]
     def img(i): v = j['bufferViews'][j['images'][i]['bufferView']]; o = v.get('byteOffset', 0); return Image.open(io.BytesIO(b[o:o + v['byteLength']]))
     return M, lambda t: img(j['textures'][t['index']]['source'])
-W_, H_ = 1024, 1024                                   # الصورة: القماش فوق، وتحته البطانة والعقال أو الطرف يسار، والرأس يمين
+W_, H_ = 2048, 2048                                   # الصورة: القماش فوق، وتحته البطانة والعقال أو الطرف يسار، والرأس يمين
 base = np.zeros((H_, W_, 3), np.uint8); nrm = np.full((H_, W_, 3), (128, 128, 230), np.uint8); rough = np.full((H_, W_), 235, np.uint8)
 def bleed(rgb, on): q = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); return rgb[q[0], q[1]]
 def clip(P, N, U, I, sdf, dim=None):
@@ -37,38 +37,35 @@ parts = []; M, pic = load(SRC); extra = 0
 lum_ = lambda a: a.astype(np.float32) @ [.3, .59, .11]
 for P, N, U, I, name, mat in M:
     pb = mat['pbrMetallicRoughness']; im = pic(pb['baseColorTexture']).convert('RGBA'); a = np.asarray(im); U = U / np.maximum(np.ceil(U.max(0) - .01), 1); fac = np.array(pb.get('baseColorFactor', [1, 1, 1, 1])[:3]); fac = np.where(fac < 1, fac ** .5 * .9, 1); inner = 'lining' in name
-    if 'normalTexture' in mat: x0, y0, w, h = 0, 0, 1024, 512
-    elif inner: x0, y0, w, h = 0, 512, 512, 256
-    else: x0, y0, w, h = 256 * extra, 768, 256, 256; extra += 1
+    if 'normalTexture' in mat: x0, y0, w, h = 0, 0, 2048, 1024
+    elif inner: x0, y0, w, h = 0, 1024, 1024, 512
+    else: x0, y0, w, h = 512 * extra, 1536, 512, 512; extra += 1
     if mat.get('alphaMode') == 'MASK': on = a[..., 3] > 127; sdf = nd.gaussian_filter(np.clip(nd.distance_transform_edt(on) - nd.distance_transform_edt(~on), -40, 40), 1.4) - .8; rgb = bleed(a[..., :3], a[..., 3] > 200); P, N, U, I = clip(P, N, U, I, sdf)
     else: rgb = a[..., :3]
-    r = np.clip(np.asarray(Image.fromarray(rgb).resize((w, h), Image.LANCZOS)).astype(np.float32) * fac, 0, 255); base[y0:y0 + h, x0:x0 + w] = r; rough[y0:y0 + h, x0:x0 + w] = round(255 * pb.get('roughnessFactor', .9)); L = lum_(r); far = nd.gaussian_filter(L, 22); cav = np.clip(225 * np.clip(nd.gaussian_filter(L, 5) / (far + 1), .72, 1.05), 0, 235)
+    r = np.clip(np.asarray(Image.fromarray(rgb).resize((w, h), Image.LANCZOS)).astype(np.float32) * fac, 0, 255); r = r if inner else np.clip(r + .75 * (r - nd.gaussian_filter(r, (1.6, 1.6, 0))), 0, 255); base[y0:y0 + h, x0:x0 + w] = r; rough[y0:y0 + h, x0:x0 + w] = round(255 * pb.get('roughnessFactor', .9)); L = lum_(r); far = nd.gaussian_filter(L, 44); cav = np.clip(225 * np.clip(nd.gaussian_filter(L, 10) / (far + 1), .72, 1.05), 0, 235)
     if 'normalTexture' in mat:
         nrm[y0:y0 + h, x0:x0 + w, :2] = np.asarray(pic(mat['normalTexture']).convert('RGB').resize((w, h), Image.BICUBIC))[..., :2]; nrm[y0:y0 + h, x0:x0 + w, 2] = cav; gold = step(38, 70, r[..., 0] - r[..., 2]) * (r[..., 1] > r[..., 0] * .62); rough[y0:y0 + h, x0:x0 + w] = np.round(235 - 105 * gold)
     else: nrm[y0:y0 + h, x0:x0 + w, 2] = 120 if inner else 215
     parts.append((name, P, N, np.stack([(np.clip(U[:, 0] * w, 3, w - 3) + x0) / W_, (np.clip(U[:, 1] * h, 3, h - 3) + y0) / H_], 1), I))
-# ---- الرأس: وجه من الموديل، والباقي (جنب، قفا، أذن، شعر، رقبة) سطح يكمله. شبكة منتظمة على زاوية وارتفاع
-Mm, pm = load(MAN); P, N, U, I = Mm[0][:4]; U = U % 1.0; T = pm(Mm[0][5]['pbrMetallicRoughness']['baseColorTexture']).convert('RGB'); TT = np.asarray(T.filter(ImageFilter.GaussianBlur(.6))).astype(np.float64); c = P[I].mean(1); I = I[(c[:, 1] > 1.44) & (c[:, 1] < 1.68) & (c[:, 2] > -.01) & (np.abs(c[:, 0]) < .105)]
-S = 512; AX = -.02; TOP, BOT = 1.722, 1.345; U2A = lambda u: np.sign(u) * np.where(np.abs(u) < .84, np.abs(u) / .84 * 1.75, 1.75 + (np.abs(u) - .84) / .16 * (np.pi - 1.75)); A2U = lambda a: np.sign(a) * np.where(np.abs(a) < 1.75, np.abs(a) / 1.75 * .84, .84 + (np.abs(a) - 1.75) / (np.pi - 1.75) * .16)
-FU = np.stack([(A2U(np.arctan2(P[:, 0], P[:, 2] - AX)) + 1) / 2, (TOP - P[:, 1]) / (TOP - BOT)], 1); G = np.full((S, S), -1.0); face = np.zeros((S, S, 3))
-for t in I:
-    q = FU[t] * S - .5; lo = np.maximum(np.floor(q.min(0)).astype(int), 0); hi = np.minimum(np.ceil(q.max(0)).astype(int) + 1, S)
-    if (hi <= lo).any(): continue
-    xx, yy = np.meshgrid(np.arange(lo[0], hi[0]), np.arange(lo[1], hi[1])); d = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
-    if abs(d) < 1e-9: continue
-    a = ((xx - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (yy - q[0, 1])) / d; b = ((q[1, 0] - q[0, 0]) * (yy - q[0, 1]) - (xx - q[0, 0]) * (q[1, 1] - q[0, 1])) / d; w = np.stack([1 - a - b, a, b], -1); ok = (w > -.02).all(-1); p = w @ P[t]; r = np.hypot(p[..., 0], p[..., 2] - AX); g = G[lo[1]:hi[1], lo[0]:hi[0]]; ok &= r > g
-    uv = w @ U[t]; col = np.stack([nd.map_coordinates(TT[..., k], [uv[..., 1] * TT.shape[0] - .5, uv[..., 0] * TT.shape[1] - .5], order=1, mode='nearest') for k in range(3)], -1); g[ok] = r[ok]; face[lo[1]:hi[1], lo[0]:hi[0]][ok] = col[ok]
-on = G > 0; q = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); G = G[q[0], q[1]]; face = face[q[0], q[1]]
-uu, vv = np.meshgrid((np.arange(S) + .5) / S * 2 - 1, (np.arange(S) + .5) / S); th = U2A(uu); Y = TOP - vv * (TOP - BOT); ab = np.abs(th)
-def shell(th, Y):                                     # الجمجمة والرقبة
-    up = np.sqrt(np.clip(1 - (np.maximum(Y - 1.600, 0) / .1215) ** 2, 0, 1)); jaw = 1 - .20 * step(1.590, 1.500, Y); cx = np.cos(th); sx = np.sin(th); az = np.where(cx > 0, .104, .080); ax = .0765; head = 1 / np.sqrt((cx / az) ** 2 + (sx / ax) ** 2) * up * jaw; neck = .054 + .006 * step(1.44, 1.36, Y) + .012 * np.clip(-cx, 0, 1) * step(1.40, 1.50, Y); k = step(1.505 - .0 * cx, 1.462, Y) * step(-.4, .3, cx) + step(1.545, 1.480, Y) * (1 - step(-.4, .3, cx)); return np.maximum(head * (1 - k) + neck * k, 1e-4)
-R = shell(th, Y); fx = np.sin(th) * G; r2 = (fx / .063) ** 2 + ((Y - 1.570) / .098) ** 2 + (fx / .05) ** 2 * step(1.612, 1.630, Y) * .5 + 6 * np.maximum(Y - 1.630, 0) / .05; r2 = np.where(ab < 1.35, r2, 9); keep = 1 - step(.95, 1.75, r2); R = nd.gaussian_filter(R * (1 - keep) + np.where(ab < 1.35, G, R) * keep, 1.5, mode=['nearest', 'wrap'])
-ea = (ab - 1.66) / .20; ey = (Y - (1.588 - .012 * ea)) / .031; er = np.hypot(ea, ey); R = R + .0165 * step(1.08, .70, er) * (.75 + .25 * np.clip(ea, -1, 1)) - .006 * np.exp(-((ea + .12) ** 2 + (ey + .1) ** 2) / .10)
-m = (1 - step(.86, 1.06, r2))[..., None]; q = nd.distance_transform_edt(r2 > .88, return_distances=False, return_indices=True); far = nd.gaussian_filter(face[q[0], q[1]], (9, 9, 0)); SK = np.array([150., 106, 80]); beard = step(1.565, 1.545, Y + .010 * np.cos(ab * 2)) * step(1.462, 1.480, Y) * step(1.55, 1.25, ab); w = step(1.0, 2.4, r2)[..., None]; side = SK * (1 - .55 * beard[..., None]) * [1, 1, 1]; col = far * (1 - w) + side * w
-rng = np.random.default_rng(5); grain = nd.gaussian_filter(rng.normal(size=(S, S)), (3.0, .7), mode='wrap'); grain /= grain.std(); hair = np.clip(step(1.615, 1.635, Y + .004 * grain) * step(.75, 1.0, ab) + step(1.40, 1.50, ab) * step(1.58, 1.60, Y) * step(1.62, 1.50, ab) + step(1.86, 2.02, ab) * step(1.500, 1.522, Y + .004 * grain) + step(1.650, 1.662, Y), 0, 1)[..., None]; col = col * (1 - hair) + (np.array([26., 22, 20]) * (1 + .22 * grain[..., None])) * hair; ear = step(1.15, .9, er)[..., None]; col = col * (1 - ear) + SK * (1.02 - .38 * np.exp(-((ea + .12) ** 2 + (ey + .1) ** 2) / .16) - .25 * step(.72, .55, er) * step(.30, .5, er))[..., None] * ear
-col = face * m * [1.02, .99, .96] + col * (1 - m); base[512:, 512:] = np.clip(col, 0, 255); rough[512:, 512:] = np.round(132 + 80 * hair[..., 0])
-NU, NV_ = 73, 45; ui = np.linspace(-1, 1, NU); vi = np.linspace(0, 1, NV_); gu, gv = np.meshgrid(ui, vi); tg, yg = U2A(gu), TOP - gv * (TOP - BOT); r = nd.map_coordinates(R, [gv * S - .5, (gu + 1) / 2 * S - .5], order=1, mode='nearest'); r[0] = 1e-4; r[:, -1] = r[:, 0]
-HP = np.stack([np.sin(tg) * r, yg - DY, np.cos(tg) * r + AX + .012], -1)
+# ---- الرأس: منحوت بالمعادلات (جمجمة، أنف، عيون، شفايف، ذقن، أذن، رقبة) وعليه صورة وجه من الأمام. شبكة منتظمة
+S = 1024; TOP, BOT = 1.722, 1.345; FACE = np.asarray(Image.open(MAN).convert('RGB')).astype(np.float64); MM = .0002944; px = lambda x: x / MM + 372; py = lambda y: (1.602 - y) / MM + 392
+Yk = np.array([1.345, 1.40, 1.44, 1.462, 1.476, 1.488, 1.505, 1.526, 1.556, 1.60, 1.63, 1.655, 1.68, 1.70, 1.712, 1.7215]); Wk = np.array([.060, .056, .0545, .054, .053, .0535, .0565, .0630, .0705, .0745, .0760, .0745, .0650, .0480, .030, .002])
+Fk = np.array([.040, .040, .041, .045, .058, .083, .0925, .0905, .0935, .0905, .0935, .0880, .0730, .0520, .032, .002]); Bk = np.array([.066, .062, .062, .063, .066, .070, .078, .086, .093, .100, .100, .095, .080, .056, .034, .002])
+def surface(t, Y):                                    # t: صفر = قدام، ±π = ورا
+    it = lambda q: np.interp(Y, Yk, nd.gaussian_filter1d(q, .55, mode='nearest')); w, fr, bk = it(Wk), it(Fk), it(Bk); s, c = np.sin(t), np.cos(t); jaw = step(1.52, 1.49, Y) * step(1.455, 1.475, Y); ex = .86 + .10 * jaw; x = w * np.sign(s) * np.abs(s) ** ex; z = np.where(c > 0, fr * np.abs(c) ** .88, -bk * np.abs(c) ** .92); f = step(.10, .45, c); g = lambda a, b, sx, sy: np.exp(-((x - a) / sx) ** 2 - ((Y - b) / sy) ** 2); ax = np.abs(x); h = lambda a, b, sx, sy: np.exp(-((ax - a) / sx) ** 2 - ((Y - b) / sy) ** 2)
+    ridge = np.interp(Y, [1.548, 1.5535, 1.560, 1.568, 1.585, 1.600, 1.612, 1.63], [0, .008, .0185, .0215, .0150, .0085, .0035, 0]); sig = np.interp(Y, [1.55, 1.565, 1.585, 1.61], [.0105, .0100, .0075, .0085]); d = ridge * np.exp(-(x / sig) ** 2) + .0065 * h(.0125, 1.5585, .0058, .0058)
+    d = d - .0095 * h(.0310, 1.6015, .0150, .0105) + .0042 * h(.0312, 1.6015, .0095, .0062) + .0035 * h(.030, 1.6200, .020, .0065) + .0030 * h(.046, 1.578, .014, .012) + .0042 * g(0, 1.5385, .017, .0040) + .0048 * g(0, 1.5290, .0150, .0046) - .0028 * g(0, 1.5338, .021, .0014) - .0030 * g(0, 1.5195, .017, .0050) + .0045 * g(0, 1.500, .017, .011) + .0020 * g(0, 1.545, .016, .006); z = z + d * f
+    a = np.abs(t); ea = (a - 1.72) / .235; ey = (Y - (1.578 - .010 * ea)) / .031; er = np.hypot(ea, ey); out = .0125 * step(1.06, .74, er) * (.62 + .38 * np.clip(ea, -1, 1)) - .0070 * np.exp(-((ea + .15) ** 2 + (ey + .08) ** 2) / .14); return np.sign(s) * (np.abs(x) + out), z - .3 * out, er, f
+uu, vv = np.meshgrid((np.arange(S) + .5) / S * 2 - 1, (np.arange(S) + .5) / S); U2A = lambda u: np.sign(u) * np.where(np.abs(u) < .80, np.abs(u) / .80 * 1.70, 1.70 + (np.abs(u) - .80) / .20 * (np.pi - 1.70)); T_ = U2A(uu); Y = TOP - vv * (TOP - BOT); X, Zz, er, _ = surface(T_, Y); ab = np.abs(T_)
+rng = np.random.default_rng(5); grab = lambda x, y, A=FACE: np.stack([nd.map_coordinates(A[..., k], [np.clip(py(y), 0, 991), np.clip(px(x), 0, 743)], order=1) for k in range(3)], -1); photo = grab(X, Y)
+SK = np.median(FACE[430:520, 300:345].reshape(-1, 3), 0) * [.84, .85, .84]; jawx = np.interp(Y, [1.485, 1.492, 1.505, 1.526, 1.556, 1.60, 1.64, 1.67], [.018, .030, .044, .0555, .0635, .0660, .0640, .0560]); m = step(1.0, .86, np.abs(X) / jawx) * step(1.483, 1.490, Y + .06 * np.abs(X) * 0) * (np.cos(T_) > .05)
+edge = grab(np.sign(X) * np.minimum(np.abs(X), jawx * .84), np.maximum(Y, 1.492), nd.gaussian_filter(FACE, (5, 5, 0))); grain = nd.gaussian_filter(rng.normal(size=(S, S)), (5.0, .9), mode='wrap'); grain /= grain.std(); pore = nd.gaussian_filter(rng.normal(size=(S, S)), 1.2); pore /= pore.std()
+beard = step(1.560, 1.535, Y + .012 * np.cos(ab * 1.6)) * step(1.478, 1.490, Y) * step(1.62, 1.35, ab); skin = SK * (1 + .02 * pore[..., None]); side = skin * (1 - .62 * (beard * np.clip(.75 + .25 * grain, 0, 1))[..., None]); fade = step(1.0, 1.35, np.abs(X) / jawx + np.maximum(1.0 - np.cos(T_) * 3, 0))[..., None]; col = edge * (1 - fade) + side * fade
+hair = np.clip(step(1.664, 1.672, Y + .002 * grain) + step(1.612, 1.625, Y + .003 * grain) * step(1.18, 1.32, ab) + step(1.40, 1.48, ab) * step(1.555, 1.570, Y) * step(1.60, 1.50, ab) + step(1.95, 2.08, ab) * step(1.500, 1.520, Y + .004 * grain), 0, 1)[..., None]; col = col * (1 - hair) + np.array([24., 20, 18]) * (1 + .28 * grain[..., None]) * hair
+col = photo * m[..., None] + col * (1 - m[..., None]); neck = step(1.487, 1.480, Y)[..., None]; col = col * (1 - neck) + skin * .92 * neck; ear = step(1.10, .92, er)[..., None]; col = col * (1 - ear) + skin * (1.04 - .42 * np.exp(-(((ab - 1.72) / .235 + .15) ** 2 + ((Y - 1.578) / .031 + .08) ** 2) / .18) - .22 * step(.74, .58, er) * step(.32, .5, er))[..., None] * ear
+base[S:, S:] = np.clip(col, 0, 255); rough[S:, S:] = np.round(138 + 75 * np.maximum(hair[..., 0], .5 * beard) - 0 * ear[..., 0])
+NU, NV_ = 97, 89; ui = np.linspace(-1, 1, NU); vi = np.linspace(0, 1, NV_); gu, gv = np.meshgrid(ui, vi); tg, yg = U2A(gu), TOP - gv * (TOP - BOT); hx, hz, _, _ = surface(tg, yg); hx[:, -1] = hx[:, 0]
+HP = np.stack([hx, yg - DY, hz + .0075], -1)
 # القماش يحد الرأس: ما يطلع منه شيء
 Q = np.concatenate([p[1][p[4]].mean(1) for p in parts if 'tail' not in p[0] and 'iqal' not in p[0]]); Qa, Qr = np.arctan2(Q[:, 0], Q[:, 2] + .0), np.hypot(Q[:, 0], Q[:, 2]); tree = cKDTree(np.stack([Qa * .12, Q[:, 1]], 1)); H = HP.reshape(-1, 3); ha, hr = np.arctan2(H[:, 0], H[:, 2]), np.hypot(H[:, 0], H[:, 2]); d, k = tree.query(np.stack([ha * .12, H[:, 1]], 1), 16); lim = np.where(d < .011, Qr[k], 9).min(1) - .005; new = np.maximum(np.minimum(hr, lim), 1e-4); H = np.stack([np.sin(ha) * new, H[:, 1], np.cos(ha) * new], 1)
 topc = Q[:, 1].max() - .010; H[:, 1] = np.minimum(H[:, 1], topc); k = np.arange(NU * NV_).reshape(NV_, NU); a, b, c_, d_ = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, :-1].ravel(), k[1:, 1:].ravel(); HI = np.concatenate([np.stack([a, c_, b], 1), np.stack([b, c_, d_], 1)]); fn = np.cross(H[HI[:, 1]] - H[HI[:, 0]], H[HI[:, 2]] - H[HI[:, 0]]); HN = np.zeros_like(H)
@@ -82,8 +79,8 @@ for dd in D:
     for s0 in range(0, len(idx), 400):
         o_ = op[s0:s0 + 400]; near = ((o_[:, None] >= lo2) & (o_[:, None] <= hi2)).all(2); r_, t_ = np.where(near); tv = O[s0 + r_] - B[t_, 0]; u_ = (tv * pv[t_]).sum(1) * inv[t_]; qv = np.cross(tv, e1[t_]); v_ = qv @ dd * inv[t_]; tt = (qv * e2[t_]).sum(1) * inv[t_]; hit[s0 + r_[(u_ >= 0) & (v_ >= 0) & (u_ + v_ <= 1) & (tt > 0)]] = True
     ao[idx] += ~hit * (HN[idx] @ dd); cnt[idx] += HN[idx] @ dd
-ao = (ao / np.maximum(cnt, 1e-6)).reshape(NV_, NU); ao = nd.map_coordinates(nd.gaussian_filter(ao, .7), [vv * (NV_ - 1), (uu + 1) / 2 * (NU - 1)], order=1); nrm[512:, 512:, 2] = np.clip(225 * (.22 + .78 * ao ** .7), 0, 235); base[512:, 512:] = np.clip(base[512:, 512:] * (.55 + .45 * np.clip(ao * 1.25, 0, 1))[..., None], 0, 255)
-parts.append(('head', H, HN, np.stack([(np.clip(HUV[:, 0] * S, 3, S - 3) + 512) / W_, (np.clip(HUV[:, 1] * S, 3, S - 3) + 512) / H_], 1), HI))
+ao = (ao / np.maximum(cnt, 1e-6)).reshape(NV_, NU); ao = nd.map_coordinates(nd.gaussian_filter(ao, .7), [vv * (NV_ - 1), (uu + 1) / 2 * (NU - 1)], order=1); nrm[S:, S:, 2] = np.clip(225 * (.22 + .78 * ao ** .7), 0, 235); base[S:, S:] = np.clip(base[S:, S:] * (.55 + .45 * np.clip(ao * 1.25, 0, 1))[..., None], 0, 255)
+parts.append(('head', H, HN, np.stack([(np.clip(HUV[:, 0] * S, 3, S - 3) + S) / W_, (np.clip(HUV[:, 1] * S, 3, S - 3) + S) / H_], 1), HI))
 # ---- إلى فضاء السيارة
 Zo, Yo = DY - .394, -.398; VB, IB, draws, first, o = [], [], [], 0, 0
 allV = np.concatenate([np.stack([-p[1][:, 0] - .365, p[1][:, 2] + Yo, p[1][:, 1] + Zo], 1) for p in parts]); lo, hi = allV.min(0), allV.max(0)
@@ -100,7 +97,7 @@ vb = np.concatenate(VB); ib = np.concatenate(IB).astype(np.uint32); r = lambda x
 for k, x, ty in (('vb', vb, 'u8'), ('ib', ib, 'u32')): z = gzip.compress(x.tobytes(), 9); H[k] = dict(dtype=ty, shape=list(x.shape), codec='gz', offset=off, bytes=len(z), rawBytes=x.nbytes); z += b'\0' * (-len(z) % 8); blobs.append(z); off += len(z)
 h = json.dumps(dict(meta=meta, arrays=H)).encode(); h += b' ' * (-(8 + len(h)) % 8); open(f'{OUT}/shemagh.pack', 'wb').write(b'VPK1' + struct.pack('<I', len(h)) + h + b''.join(blobs))
 orm = np.zeros((H_, W_, 3), np.uint8); orm[..., 1] = rough; sv = lambda a, s, q, n: Image.fromarray(a).resize(s, Image.LANCZOS).save(f'{OUT}/shemagh_{n}.avif', quality=q, subsampling='4:4:4', speed=4)
-Image.fromarray(base).save(f'{OUT}/shemagh_base.avif', quality=72, subsampling='4:4:4', speed=4); sv(nrm, (512, 512), 74, 'nrm'); sv(orm, (256, 256), 60, 'orm'); print(lo, hi, {f: os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)})
+Image.fromarray(base).save(f'{OUT}/shemagh_base.avif', quality=84, subsampling='4:4:4', speed=4); sv(nrm, (1024, 1024), 80, 'nrm'); sv(orm, (256, 256), 60, 'orm'); print(lo, hi, {f: os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)})
 if PRE:
     import trimesh; from trimesh.visual.material import PBRMaterial
     sc = trimesh.Scene()

@@ -29,6 +29,10 @@ def load():
             if k not in par: break
             k = par[k]
         for p in j['meshes'][x['mesh']]['primitives']: L.append((x.get('name', ''), j['materials'][p['material']].get('name') if 'material' in p else '', acc(p['attributes']['POSITION']) @ M[:3, :3].T + M[:3, 3], acc(p['attributes']['NORMAL']) @ np.linalg.inv(M[:3, :3]) if 'NORMAL' in p['attributes'] else None, acc(p['attributes']['TEXCOORD_0']) if 'TEXCOORD_0' in p['attributes'] else None, acc(p['indices'])[:, 0].reshape(-1, 3).astype(np.int64)))
+    if CAR.get('turn'): R_ = np.array(CAR['turn'], float); L = [(q[0], q[1], q[2] @ R_.T, None if q[3] is None else q[3] @ R_.T, q[4], q[5]) for q in L]
+    raw_all = np.concatenate([q[2] for q in L]) * SCALE
+    if CAR.get('split_by'): L = CAR['split_by'](L, W)               # موديل بمادة وحدة: نقسمه من صورته ومكانه
+    if CAR.get('named'): L = [(q[0], CAR['named'](q[0], q[1], q[2]), *q[2:]) for q in L]
     A = np.concatenate([q[2] for q in L]); lo, hi = A.min(0), A.max(0); mid = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]); V, N, G, U = [], [], [], []; turn = lambda a: np.stack([-a[:, 0], a[:, 2], a[:, 1]], 1).astype(np.float64)
     for name, mat, q, nn, uv, t in L:
         if any(name.startswith(k) for k in CAR.get('skip', ())) or mat in CAR.get('drop', ()): continue

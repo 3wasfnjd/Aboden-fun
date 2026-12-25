@@ -11,14 +11,45 @@ def scan(hue):
     return f
 def gmc(raw, lum, sat, p, n, wheel):
     beige = step(.10, .16, raw[:, 0] - raw[:, 2]) * step(.32, .42, lum) * step(.62, .50, sat) * (~wheel); up = p[:, 2] > 1.28; glass = step(.02, .06, raw[:, 2] - raw[:, 0]) * up * (p[:, 1] < 1.35) * (p[:, 1] > -.75) * (np.abs(n[:, 2]) < .93); return beige * (1 - glass), glass * 1.0
-def haval(raw, lum, sat, p, n, wheel):
-    up = (p[:, 2] > 1.18) & (n[:, 2] < .80); side = (np.abs(n[:, 0]) > .6) & (p[:, 2] > 1.24) & (p[:, 2] < 1.80) & (p[:, 1] < .85) & (p[:, 1] > -2.15); glass = np.maximum(step(.235, .185, lum) * up, step(.36, .30, lum) * side); grey = step(.23, .30, lum) * step(.62, .52, lum) * step(.30, .22, sat) * (~wheel) * step(.02, .05, raw[:, 2] - raw[:, 0]); return grey * (1 - glass) * (p[:, 2] > .45), glass * 1.0
+# ---- هايلكس غمارة: الموديل بدون صور، وكل قطعة لها اسم
+def hilux09(name, mat, p):
+    n = name.replace('DesireFX.COM_', ''); n = n.split('__0')[0]; x = p[:, 2]; hi = x.max()
+    if mat == 'Material_3': return 'paint'
+    if n.startswith('plate'): return 'drop'
+    if mat == 'silver' or n.startswith('Object1'): return 'rim'
+    if n in ('gum11', 'gum335', 'gum336', 'gum337'): return 'tyre'
+    if n.startswith('d glass'): return 'windows'
+    if n.startswith('glass02'): return 'lens'
+    if n.startswith(('red l', 'r glass')): return 'tail'
+    if n.startswith('orange'): return 'amber'
+    if n.startswith(('int', 'door', 'dash', 'stwheel')) or mat in ('dash', 'door', 'stwheel'): return 'dash' if 'int' not in n[:3] else 'seat'
+    if n == 'chrome' and len(p) and x.min() > 1350 and hi < 1434.5: return 'head'
+    if n.startswith(('chrome', 'o glass', 'glass', 'body')): return 'chrome'
+    if n in ('gum06', 'gum01', 'gum03', 'gum'): return 'black'
+    return 'black'
+# ---- هايلكس ٨٣: صورة وحدة للسيارة كلها. الزجاج من الشفافية، والأنوار من مكانها في الصورة
+def split83(L, W):
+    from PIL import Image
+    T = np.asarray(Image.open(f'{W}/t0.png').convert('RGBA')).astype(float); out = []
+    for name, mat, p, n, uv, t in L:
+        c = uv[t].mean(1) % 1; near = np.stack([uv[t][:, k] % 1 * .7 + c * .3 for k in range(3)] + [c], 1); q = T[(near[..., 1] * 1023).astype(int), (near[..., 0] * 1023).astype(int)]; al, rgb = q[..., 3].mean(1), q[..., :3].mean(1); X, Y = c[:, 0] * 1024, c[:, 1] * 1024; m = np.full(len(t), 'trim', object)
+        if name.startswith('in'): m[:] = 'gear'
+        pos = p[t].mean(1); red = (rgb[:, 0] > 105) & (rgb[:, 0] > rgb[:, 1] * 1.5); m[(al > 120) & (al < 225) & (rgb.max(1) - rgb.min(1) < 14)] = 'windows'; m[al < 60] = 'drop'
+        m[red & (pos[:, 2] < pos[:, 2].min() + 5) & (((X > 800) & (X < 845) & (Y > 190) & (Y < 225)) | ((X > 884) & (X < 918) & (Y > 145) & (Y < 190)))] = 'tail'; m[(X < 30) & (((Y > 168) & (Y < 197)) | ((Y > 308) & (Y < 336)))] = 'head'
+        for k in np.unique(m): out.append((name, k, p, n, uv, t[m == k]))
+    return out
+def paint83(raw, lum, sat, p, n, wheel):
+    olive = step(.24, .30, sat) * step(.14, .20, raw[:, 1] - raw[:, 2]) * step(.30, .38, lum) * step(.08, .05, raw[:, 0] - raw[:, 1]); return olive * (~wheel), np.zeros(len(raw))
+def hilux83(c, raw, p, n, wheel):
+    col, rough, metal, coat, paint = scan(paint83)(c, raw, p, n, wheel); hi, lo = raw.max(1), raw.min(1); olive = wheel & ((hi - lo) / (hi + 1e-3) > .24) & (raw[:, 1] - raw[:, 2] > .12); col = np.where(olive[:, None], np.array([.62, .61, .58]), col); return col, np.where(olive, .35, rough), np.where(olive, .0, metal), np.where(olive, .6, coat), paint
 CARS = {
  'j79': dict(loss=3.0, mid=.256, axle=1.601, half=.772, r=.405, wide=.19, scale=1, skip=('interior_wheel_',), drop=(), glass=('windowglass',), panes=('windows_clear', 'door_l_window_glass', 'door_r_window_glass', 'headlight_glass_clear', 'bumper_f_glass', 'taillight_glass_clear'), lampNodes={'headlight_reflector': 'head', 'taillight_glass_red': 'tail'}, split=.45, body=('carpaint', 'carpaint_second'), tyres=('Gravel_Tyre_Wall', 'Gravel_Tyre_Tread', 'Gravel_Tyre_Wall2', 'Gravel_Tyre_Tread2'),
   mat={'carpaint': PAINT, 'carpaint_second': PAINT, 'metal_int': ((.030, .030, .031), .5, 0, .15, 0), 'chrome': CHROME, 'black_gloss': ((.016, .016, .017), .42, 0, .2, 0), 'orangeglass': ORANGE, 'black': PLASTIC, 'clearglass': CLEAR, 'plastic_int': inn(DARK), 'interior_fifth': inn(BEIGE, .85), 'mirror': ((.6, .6, .6), .04, 1, 0, 0), 'diamont1': ORANGE, 'redglass': RED, 'red_toyota': ((.42, .43, .44), .3, .9, 0, 0), 'interior_sixth': inn(DARK), 'interior_third': inn(BEIGE, .62), 'wood': inn((.10, .045, .02), .35), 'material': inn((.3, .02, .02)), 'blue': inn((.05, .07, .15)), 'white': inn((.5, .5, .5)), 'rim_blur': SATIN, 'material_22': ((.40, .41, .42), .38, .85, 0, 0), 'brakedisk': IRON, 'Gravel_Tyre_Wall': RUBBER, 'Gravel_Tyre_Tread': RUBBER, 'Gravel_Tyre_Wall2': RUBBER, 'Gravel_Tyre_Tread2': RUBBER}),
  'lexus': dict(mid=.112, axle=1.418, half=.835, r=.418, wide=.20, scale=5.10 / 9.963, glass=('glass', 'windows'), drop=('4__04___Default',), still=('material', 'roll'), lamps={'LED_light': 'head', 'red_glass': 'tail', 'red_light': 'tail'}, split=.45, body=('paint', 'car_paint', '4__54', '5__55', '6__56', 'black_001'), tyres=('Material_006', 'Material_007', 'Material_008', 'tire', 'Tire_black', 'Material_003', 'Material_004', 'Material_005'), loss=1.6,
   mat={**{k: PAINT for k in ('paint', 'car_paint', '4__54', '5__55', '6__56', 'black_001')}, 'black': GLOSS, **{k: RUBBER for k in ('Material_006', 'Material_007', 'Material_008', 'tire', 'Tire_black', 'Material_003', 'Material_004', 'Material_005')}, **{k: CHROME for k in ('chrome', 'chrome_001', 'grille', 'logo', 'logo_001', 'shine', 'Material_001', 'plate', 'reflex')}, **{k: SATIN for k in ('8__68', 'disc', 'Material_012', '6__66', '5__65', 'Material_016', 'Material_014', 'Material_010', 'Stand', 'iron')}, **{k: ((.10, .10, .105), .30, .9, 0, 0) for k in ('Material_009', 'Material_013', 'Material_011', 'Material_015')}, 'roll': IRON, 'material': RED, '7__27': inn(DARK), 'interior': inn((.12, .035, .018), .55), 'black_38': PLASTIC, '6__26': PLASTIC, '5__25': PLASTIC, '3__23': PLASTIC, '2__12': PLASTIC, '2__42': PLASTIC, 'Material_002': PLASTIC, 'back': PLASTIC, 'material_36': PLASTIC, 'material_40': PLASTIC, 'material_5': CLEAR, 'red_light': RED, 'red_glass': RED, 'material_54': RED, 'material_56': RED, 'LED_light': CLEAR, '3__orange': ORANGE, 'mirror': ((.6, .6, .6), .04, 1, 0, 0)}),
  'landcruiser': dict(mid=.115, axle=1.428, half=.81, r=.41, wide=.20, scale=1, glass=('windows', 'Material__1498'), drop=('tinted_window', 'material'), lamps={'Material__1410': 'tail', 'Material__1437': 'head'}, split=.6, body=('body',), tyres=('Material__1390',), mat={'body': PAINT, 'Material__1388': PLASTIC, 'Material__1390': RUBBER, 'Material__1389': SATIN, 'Color_001': CHROME, 'Material__1399': CHROME, 'Material__1408': CLEAR, 'Material__1428': SATIN, 'Material__1436': SATIN, 'Material__1437': CLEAR, 'Material__1434': PLASTIC, 'Material__1435': CLEAR, 'Material__1438': SATIN, 'Material__1440': GLOSS, 'Material__1410': RED, 'Material__1458': SATIN, 'Material__1460': RED, 'Material__1398': CHROME, 'Material__1415': PLASTIC, 'Material__1409': RED, 'Material__1400': RED, 'Material__1567': RED, 'Material__1411': CHROME, 'Material__1404': SATIN, 'Material__1405': PLASTIC, 'Material__1402': CHROME, 'Material__1412': ORANGE, 'Material__1393': CHROME, 'Material__1572': GLOSS}),
- 'haval': dict(mid=.085, axle=1.428, half=.915, r=.405, wide=.20, scale=1, cut=1.07, loose=True, glass=(), body=(), texture=scan(haval), mat={'Material_0': (P, .5, 0, 0, 0)}, loss=1.5),
+ 'hilux09': dict(turn=[[0, 0, 1], [0, -1, 0], [1, 0, 0]], named=hilux09, mid=(930.75 - 889) * .004514, axle=683.5 / 2 * .004514, half=165.5 * .004514, r=.364, wide=.20, scale=.004514, drop=('drop',), glass=('windows', 'lens'), lamps={'tail': 'tail', 'head': 'head'}, split=.45, body=('paint',), tyres=('tyre',), loss=2.0,
+  mat={'paint': PAINT, 'rim': ((.50, .50, .50), .38, .55, 0, 0), 'tyre': RUBBER, 'black': PLASTIC, 'chrome': CHROME, 'tail': RED, 'amber': ORANGE, 'head': CLEAR, 'dash': inn(DARK), 'seat': inn((.13, .125, .12), .85)}),
+ 'hilux83': dict(split_by=split83, mid=.32, axle=1.435, half=.885, r=.365, wide=.24, scale=1, cut=1.06, loose=True, drop=('drop',), glass=('windows',), lamps={'tail': 'tail', 'head': 'head'}, split=.3, body=(), texture=hilux83, mat={'trim': (P, .5, 0, 0, 0), 'gear': (P, .5, 0, 0, 0), 'tail': RED, 'head': CLEAR}, loss=1.3),
  'gmc': dict(mid=.197 * 1.05, axle=1.468 * 1.05, half=.94 * 1.05, r=.4545 * 1.05, wide=.24, scale=1.05, cut=1.04, skip=('GMC',), glass=(), body=(), texture=scan(gmc), mat={'gmc': (P, .5, 0, 0, 0), 'well': PLASTIC}, loss=1.5),
 }

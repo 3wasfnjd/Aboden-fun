@@ -3,6 +3,8 @@ export const DRIVERS: { id: string; title: string }[] = [{ id: '2', title: 'مل
 const KEY = 'aboden.rally.shemagh', read = () => { try { const v = localStorage.getItem(KEY); return DRIVERS.some(d => d.id === v) ? v! : DRIVERS[0].id; } catch { return DRIVERS[0].id; } };
 export const driver = { look: read() };
 export function setDriver(id: string) { driver.look = id; try { localStorage.setItem(KEY, id); } catch { /* نافذة خاصة */ } }
+/** صفحة الشماغ: القزاز نازل حتى يبان القماش بلونه */
+export const windows = { down: false };
 export const headFolder = () => 'man/' + driver.look;
 /** شماغ غير المختار: ما ينزل إلا لو اختاره */
 export const otherHead = (path: string) => path.startsWith('man/') && !path.startsWith(headFolder() + '/');

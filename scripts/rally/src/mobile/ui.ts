@@ -9,7 +9,8 @@ import { MiniMap, type Dot } from './minimap';
 import { CHALLENGES, PLACES, type Challenge, type Place } from '../game/challenges';
 import { VEHICLE, VEHICLES } from '../vehicle';
 import { DRIVERS, driver } from '../driver_look';
-import { COLORS, PHRASES, STICKERS, paint, setPaint } from '../paint';
+import { COLORS, PLATE_LETTERS, STICKERS, paint, plateDigits, setPaint } from '../paint';
+import { drawPlate } from '../render/plate';
 import { release, slider, zone } from './touch';
 import { patrols, setPatrols } from '../game/police';
 import { save } from './recorder';
@@ -95,7 +96,7 @@ export class UI {
   private go() { const d = document.documentElement as any; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement) d.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as any)?.lock?.('landscape')).catch(() => {}); this.on.start(); }
   private menu(s: HudState) {
     const tab = (icon: string, t: string, run: () => void) => { const b = btn('tab', icon, t, run); b.append(h('span', '', t)); return b; }, back = () => this.menu(s);
-    this.open('menu', h('div', 'cars', this.garage()), h('div', 'low', h('div', 'tabs', tab(ICON.paint, 'اللون', () => this.workshop(back)), tab(ICON.head, 'الشماغ', () => this.wardrobe(back)), tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back))), big('انطلق', () => this.go(), 'go')), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
+    this.open('menu', h('div', 'cars', this.garage()), h('div', 'low', h('div', 'tabs', tab(ICON.paint, 'اللون واللوحة', () => this.workshop(back)), tab(ICON.head, 'الشماغ', () => this.wardrobe(back)), tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back))), big('انطلق', () => this.go(), 'go')), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
   }
   private busy = false;
   /** السيارات: سهم يمين ويسار، والسيارة تتبدل قدامك بدون تحميل الصفحة */
@@ -125,9 +126,11 @@ export class UI {
     const group = (title: string, ...kids: Node[]) => h('div', 'group', h('h3', '', title), ...kids), all: (() => void)[] = [], refresh = () => all.forEach(f => f()), pick = (cls: string, label: string, is: () => boolean, run: () => void, ...kids: Node[]) => { const b = h('button', cls, ...(kids.length ? kids : [label])) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', () => { run(); refresh(); }); all.push(() => { b.classList.toggle('on', is()); b.setAttribute('aria-pressed', String(is())); }); return b; };
     const colors = h('div', 'swatches', ...COLORS.map(c => { const b = pick('swatch', c.title, () => paint.color === c.id, () => setPaint({ color: c.id }), h('i')); (b.firstChild as HTMLElement).style.background = c.hex; return b; }));
     const stickers = h('div', 'chips', ...STICKERS.filter(c => VEHICLE.id === 'shas' || c.id !== 'factory').map(c => pick('', c.title, () => paint.sticker === c.id, () => setPaint({ sticker: c.id }))));
-    const field = h('input') as HTMLInputElement; field.type = 'text'; field.maxLength = 18; field.placeholder = 'اكتب عبارتك'; field.setAttribute('aria-label', 'عبارة الزجاج الخلفي'); field.enterKeyHint = 'done'; field.value = paint.text; field.addEventListener('input', () => { setPaint({ text: field.value }); refresh(); }); field.addEventListener('focus', () => this.on.show(180)); field.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') field.blur(); });
-    const words = h('div', 'chips', ...PHRASES.map(t => pick('', t || 'بدون', () => paint.text === t, () => { setPaint({ text: t }); field.value = t; this.on.show(180); })));
-    this.open('shop', h('div', 'side work', h('div', 'row head', h('h2', '', 'اللون'), big('تم', () => { this.on.show(null); back(); }, 'go')), group('اللون', colors), group('الاستكر', stickers), ...(VEHICLE.id === 'shas' ? [group('الزجاج الخلفي', words, field)] : []))); refresh(); this.on.show(75);
+    // اللوحة: أرقام وثلاثة حروف، وصورتها تتغير وأنت تكتب
+    const show = h('div', 'plate'), redraw = () => show.replaceChildren(drawPlate(paint.digits, paint.letters, 512)), field = h('input') as HTMLInputElement; field.type = 'text'; field.inputMode = 'numeric'; field.maxLength = 4; field.autocomplete = 'off'; field.setAttribute('aria-label', 'أرقام اللوحة'); field.enterKeyHint = 'done'; field.value = paint.digits;
+    field.addEventListener('input', () => { const v = plateDigits(field.value); if (field.value !== v) field.value = v; if (v) { setPaint({ digits: v }); redraw(); } }); field.addEventListener('focus', () => this.on.show(180)); field.addEventListener('blur', () => { field.value = paint.digits; }); field.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') field.blur(); });
+    const letters = [0, 1, 2].map(k => { const q = document.createElement('select'); q.setAttribute('aria-label', ['الحرف الأول', 'الحرف الثاني', 'الحرف الثالث'][k]); for (const l of Object.keys(PLATE_LETTERS)) { const o = document.createElement('option'); o.value = l; o.textContent = l === 'ه' ? 'هـ' : l; q.append(o); } q.value = paint.letters[k]; q.addEventListener('change', () => { const a = [...paint.letters]; a[k] = q.value; setPaint({ letters: a.join('') }); redraw(); this.on.show(180); }); return q; }); redraw();
+    this.open('shop', h('div', 'side work', h('div', 'row head', h('h2', '', 'التعديل'), big('تم', () => { this.on.show(null); back(); }, 'go')), group('اللون', colors), group('اللوحة', show, h('div', 'plate-in', ...letters, field)), group('الاستكر', stickers))); refresh(); this.on.show(75);
     this.spin();
   }
   private pause(_s: HudState) { if (this.page?.classList.contains('map')) return; const back = () => this.pause(_s); this.open('pause', h('div', 'side', big('كمّل', () => this.on.resume(), 'go'), ...(_s.quest ? [big('اترك التحدي', () => { this.on.quest(null); this.on.resume(); })] : [big('التحديات', () => this.quests(back))]), big('الخريطة', () => this.bigMap()), big('إعادة المشاهدة', () => { this.on.resume(); this.on.replay(); }), big('الإعدادات', () => this.settings(back)), big('السيارات', () => this.on.menu()))); }

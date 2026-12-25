@@ -26,7 +26,7 @@ export interface Controls {
 export const newControls = (): Controls => ({ steer: 0, throttle: 0, brake: 0, handbrake: 0, rear: 1, clutch: 0 });
 
 /** لكل سيارة: أقصى سرعة م/ث، وقوة الانطلاق */
-const PACE: Record<string, [number, number]> = { shas: [60, 1], lexus: [65, 1.08], landcruiser: [63, 1.04], gmc: [64, 1.08], haval: [59, .96] };
+const PACE: Record<string, [number, number]> = { shas: [60, 1], lexus: [65, 1.08], landcruiser: [63, 1.04], gmc: [64, 1.08], hilux83: [56, .96], hilux09: [61, 1.02] };
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 const sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const F4 = () => new Float64Array(4);
