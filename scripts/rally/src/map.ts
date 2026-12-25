@@ -3,7 +3,7 @@ export type MapId = 'nafud' | 'highway' | 'forest';
 export interface MapInfo { id: MapId; title: string; text: string; start: number; finish: number; length: number; sunAzimuth: number; sunElevation: number; sun: [number, number, number]; /** لون الرمل (خطي) */ sand: [number, number, number]; zenith: [number, number, number]; horizon: [number, number, number]; haze: number }
 const R = Math.PI / 180;
 export const MAPS: Record<MapId, MapInfo> = {
-  nafud: { id: 'nafud', title: 'النفود', text: 'اطلع لأعلام الطعوس كلها بأسرع وقت، أو طعّس على راحتك', start: 500, finish: 1e9, length: 1000, sunAzimuth: 108 * R, sunElevation: 29 * R, sun: [4.3, 3.45, 2.45], sand: [.56, .285, .125], zenith: [.15, .33, .76], horizon: [.80, .765, .70], haze: .00030 },
+  nafud: { id: 'nafud', title: 'النفود', text: 'طعّس على كيفك، والآثار تبقى في الرمل', start: 500, finish: 1e9, length: 1000, sunAzimuth: 108 * R, sunElevation: 29 * R, sun: [4.3, 3.45, 2.45], sand: [.56, .285, .125], zenith: [.15, .33, .76], horizon: [.80, .765, .70], haze: .00030 },
   highway: { id: 'highway', title: 'الخط السريع', text: '5 كم بين الرمال، والخط فيه سيارات', start: 10, finish: 5000, length: 5200, sunAzimuth: 122 * R, sunElevation: 36 * R, sun: [4.6, 4.0, 3.15], sand: [.53, .375, .215], zenith: [.15, .33, .74], horizon: [.80, .79, .76], haze: .00042 },
   forest: { id: 'forest', title: 'الغابة', text: '1.5 كم من الطريق المبلل', start: 10, finish: 1500, length: 1604, sunAzimuth: 0, sunElevation: 0, sun: [3.4, 2.4, 1.5], sand: [0, 0, 0], zenith: [0, 0, 0], horizon: [0, 0, 0], haze: 0 },
 };

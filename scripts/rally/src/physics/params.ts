@@ -54,7 +54,7 @@ export const CAR = {
   soft: { mu: .60, peakX: .28, peakY: .32, shape: 1.10, roll: .120 } as GripSet,
 
   /** grip of the rear tyres against the front ones */
-  rearGrip: .94,
+  rearGrip: .94, /** كم يخف تماسك الخلف وقت الدرفت */ driftCut: .20,
 
   // ---- engine: five cylinders, 2.1 litres, turbo
   idle: 1050, limiter: 8180, engineInertia: .17,
@@ -96,6 +96,7 @@ if (VEHICLE.id === 'shas') {
   all(['bodyMass', 'cornerMass', 'damperBump', 'damperRebound', 'bar', 'bumpRate', 'bumpDamp', 'droopRate', 'tyreRate', 'tyreDamp', 'rimRate', 'loadMax', 'loadRef', 'brush'], k); all(['spring'], k * .92); all(['torque', 'frictionA', 'frictionB', 'clutchTorque', 'engineInertia'], k * .86); all(['brakeFront', 'brakeRear', 'handbrakeRear'], k * r * .95); all(['wheelInertia'], k * r * r);
   for (const d of [CAR.centre, CAR.front, CAR.rear]) { d.preload *= k * r; d.viscous *= k * r * r; }
   Object.assign(CAR, { Ipitch: 3600, Iroll: 960, Iyaw: 3900, cgY: .08, cgZ: .60, wheelbase: VEHICLE.axle * 2, trackHalf: VEHICLE.half, yFront: VEHICLE.axle, yRear: -VEHICLE.axle, tyreR: VEHICLE.tyre, tyreW: VEHICLE.width, drag: .95, halfW: .93, nose: 2.42, tail: -2.72 });
+  c.top = [11.5, 18.5, 27, 37, 48, 61]; c.drag = .72;   // حتى ٢٠٠ كم/س
   // رمل: كفرات منسّمة، دفع رباعي وعزم للطلعات
   if (DESERT) { c.brush = 16; c.soft = { mu: .68, peakX: .34, peakY: .36, shape: 1.08, roll: .050 }; c.dirt = { mu: .78, peakX: .20, peakY: .26, shape: 1.15, roll: .025 }; c.frontShare = .42; }
 }
@@ -108,7 +109,7 @@ export const HANDS = {
   /** full key: slip of the front tyres, as a share of their best slip */
   slip: 1.25,
   /** tail out: from this slip angle of the rear axle on (rad; less help allows more, a key into the slide too) the hands steer against it, rad per rad */
-  catchFrom: .12, catchFree: .11, dare: .23, catch: .55, catchHelp: .3,
+  catchFrom: .12, catchFree: .11, dare: .23, drift: .50, catch: .55, catchHelp: .3,
   /** a key against the slide, or none any more, brings the tail back within about so many seconds. Shares of the side force of the front tyres: against the push of the rear ones, per rad/s of wrong turning speed, and the most that helps the tail back while no key is pressed */
   back: .8, hold: .9, meet: 1.8, push: .75,
   /** without a key the hands calm the turning of the car, rad per rad/s, and what the help adds */

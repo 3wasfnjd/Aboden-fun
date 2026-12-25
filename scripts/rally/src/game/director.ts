@@ -26,6 +26,26 @@ export class Director {
   /** The camera for a car at the place s, or null behind the last one. */
   shotAt(s: number): Shot | null { return this.shots.find(q => s >= q.from && s < q.to) ?? null; }
 
+  /** إعادة من أي مكان: لقطات متنوعة تُختار من مسار السيارة نفسه، وكل كاميرا ثابتة نتأكد أنها تشوف السيارة. */
+  planFree(tape: Tape) {
+    const T = this.track, c = newCarState(), at = { s: 0, d: 0 }, ground = (x: number, y: number, s: number) => { T.project(x, y, s, at); return T.height(at.s, at.d); }, end = this.end = tape.seconds; this.first = 0; this.cuts = []; this.holes = []; this.slow = [];
+    const speed = (t: number) => { tape.at(t, c); return Math.hypot(c.vx, c.vy); }, jumps = tape.jumps.map(k => tape.timeOf(k)); let seed = 7; const rnd = () => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 4294967296; };
+    const spot = (a: number, b: number): Shot | null => {
+      let best: Shot | null = null, most = .82; for (let k = 0; k < 14; k++) {
+        const u = .35 + .45 * rnd(); tape.at(a + (b - a) * u, c); const v = Math.hypot(c.vx, c.vy), h = v > 2 ? Math.atan2(c.vx, c.vy) : c.yaw, side = (k & 1 ? 1 : -1) * (3.6 + 5 * rnd() + v * .06), x = c.x + Math.cos(h) * side, y = c.y - Math.sin(h) * side, z = ground(x, y, c.s) + [.45, .9, 1.7][k % 3]; let see = 0, n = 0, near = 1e9;
+        for (let t = a; t < b; t += .35) { tape.at(t, c); n++; let ok = true; const dx = c.x - x, dy = c.y - y, l = Math.hypot(dx, dy); near = Math.min(near, l); if (l > 58) ok = false; for (let q = 1; q < 6 && ok; q++) { const f = q / 6; if (ground(x + dx * f, y + dy * f, c.s) > z + (c.z + .9 - z) * f) ok = false; } if (ok) see++; }
+        const score = see / n - (near < 2.6 ? 1 : 0); if (score > most) { most = score; best = { name: 'spot' + a.toFixed(2), kind: 'spot', from: 0, to: 0, at: [x, y, z], fov: 40, t0: a }; }
+      } return best;
+    };
+    const ride = (name: string, o: Partial<Shot>, t: number): Shot => ({ name: name + t.toFixed(2), from: 0, to: 0, fov: 50, kind: 'low', t0: t, ...o } as Shot), kinds = [
+      (t: number) => ride('orbit', { kind: 'orbit', x: .7, y: 6.4, z: 1.5, d: rnd() < .5 ? .28 : -.28, fov: 46 }, t), null,
+      (t: number) => ride('wheel', { kind: 'clamp', x: 1.75, y: -.35, z: .62, fov: 62, aim: [.88, 1.6, .42] }, t), null,
+      (t: number) => ride('side', { x: 5.2, y: .4, z: .8, lead: -1.6, fov: 48, aim: [0, .3, .85] }, t), (t: number) => ride('heli', { kind: 'orbit', x: 2.7, y: 17, z: 9, d: .10, fov: 44 }, t), null,
+      (t: number) => ride('nose', { x: -1.9, y: 7.4, z: .75, lead: -1.5, fov: 42, aim: [0, 1, .9] }, t), (t: number) => ({ ...CHASE, name: 'chase' + t.toFixed(1) }), null, (t: number) => ride('rear', { x: 2.2, y: -6.6, z: .7, lead: 1.2, fov: 46, aim: [0, 0, 1] }, t)];
+    let t = 0, k = 0; while (t < end - .05) { const still = speed(Math.min(t + 1, end)) < 2.5; let b = Math.min(end, t + (still ? 6 : 3.6 + 2.2 * rnd())); if (end - b < 1.6) b = end; const j = jumps.find(q => q > t + .02 && q < b); if (j) b = j; const make = still ? kinds[0] : kinds[k++ % kinds.length], shot = make ? make(t) : spot(t, b) ?? ride('side', { x: k & 2 ? 5.2 : -5.2, y: -1.2, z: .9, lead: 2, fov: 50, aim: [0, .4, .9] }, t); this.cuts.push({ t0: t, t1: b, shot }); t = b; } if (!this.cuts.length) this.cuts.push({ t0: 0, t1: end, shot: CHASE });
+    let up = -1; for (const { t, e } of tape.events) { if (e.type === 'liftOff') up = t; if (e.type === 'land' && up >= 0) { if (t - up > .32) this.slow.push([up - .1, t + .35, .45]); up = -1; } } const hits = tape.events.filter(q => q.e.type === 'hit' && q.e.strength > .3).map(q => q.t); for (const t of hits.slice(-6)) this.slow.push([t - .15, t + .7, .4]);
+  }
+
   /** Looks through the tape; t0 = when the clock started, stop = the camera behind the finish. */
   plan(tape: Tape, t0: number, stop: Shot = STOP) {
     const n = Math.floor(tape.seconds / STEP) + 1, c = newCarState(), { x, y, z, s, d, yaw } = this; for (const a of [x, y, z, s, d, yaw]) a.length = n; for (let i = 0; i < n; i++) { tape.at(i * STEP, c); x[i] = c.x; y[i] = c.y; z[i] = c.z; s[i] = c.s; d[i] = c.d; yaw[i] = c.yaw; }

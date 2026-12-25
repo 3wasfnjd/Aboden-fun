@@ -7,20 +7,23 @@ import { CAR } from '../physics/params.ts';
 
 /** Pictures per second on the tape. */
 export const TAPE_HZ = 60;
-const PART = TAPE_HZ * 20, MAX = TAPE_HZ * 900;
+const PART = TAPE_HZ * 20, MAX = PART * 12;
 
 export class Tape {
-  private parts: Float32Array[] = []; n = 0; readonly events: { t: number; e: CarEvent }[] = []; readonly broken: { t: number; index: number }[] = []; private a = newCarState(); private b = newCarState();
+  /** ثوانٍ قصّيناها من البداية: القيادة مفتوحة والشريط يحتفظ بآخر ٤ دقائق */ base = 0; private parts: Float32Array[] = []; n = 0; readonly events: { t: number; e: CarEvent }[] = []; readonly broken: { t: number; index: number }[] = []; private a = newCarState(); private b = newCarState();
   /** first pictures after the car was put somewhere else: nothing may be blended across them */
   readonly jumps: number[] = [];
-  clear() { this.n = 0; this.events.length = this.broken.length = this.jumps.length = 0; }
+  clear() { this.n = 0; this.base = 0; this.events.length = this.broken.length = this.jumps.length = 0; }
   /** The next picture shows the car at another place. */
   jump() { if (this.n > 0 && this.jumps[this.jumps.length - 1] !== this.n) this.jumps.push(this.n); }
   timeOf(k: number) { return k / TAPE_HZ; }
   /** Was the car put somewhere else between two times? */
   jumped(a: number, b: number): boolean { if (a > b) return this.jumped(b, a); for (const k of this.jumps) { const t = k / TAPE_HZ; if (t > a && t <= b) return true; } return false; }
   get seconds() { return Math.max(0, this.n - 1) / TAPE_HZ; }
-  add(c: CarState) { if (this.n >= MAX) return; const p = this.n / PART | 0; if (!this.parts[p]) this.parts[p] = new Float32Array(PART * STATE_SIZE); storeCar(c, this.parts[p], this.n % PART * STATE_SIZE); this.n++; }
+  add(c: CarState) { if (this.n >= MAX) this.trim(); const p = this.n / PART | 0; if (!this.parts[p]) this.parts[p] = new Float32Array(PART * STATE_SIZE); storeCar(c, this.parts[p], this.n % PART * STATE_SIZE); this.n++; }
+  private trim() {
+    const sec = PART / TAPE_HZ; this.parts.push(this.parts.shift()!); this.n -= PART; this.base += sec; let k = 0; for (const q of this.events) { q.t -= sec; if (q.t < 0) k++; } this.events.splice(0, k); for (const q of this.broken) q.t = Math.max(0, q.t - sec); for (let i = 0; i < this.jumps.length; i++) this.jumps[i] -= PART; while (this.jumps.length && this.jumps[0] <= 0) this.jumps.shift();
+  }
   private get(i: number, o: CarState) { loadCar(this.parts[i / PART | 0], i % PART * STATE_SIZE, o); }
   /** State at the time t (seconds from the beginning of the tape). */
   at(t: number, o: CarState) { const f = Math.min(Math.max(t * TAPE_HZ, 0), Math.max(0, this.n - 1.0001)), i = Math.floor(f); this.get(i, this.a); this.get(Math.min(i + 1, this.n - 1), this.b); lerpCar(this.a, this.b, this.jumps.includes(i + 1) ? 0 : f - i, o); }
