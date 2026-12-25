@@ -1,3 +1,4 @@
+import { otherHead } from './driver_look';
 /** السيارات ومقاساتها. كل ما يعتمد على شكل السيارة (العجلات، الظل، الرذاذ، المصابيح، التصادم، الكاميرا) يقرأ من هنا. */
 export interface Vehicle {
   id: string; title: string; folder: string;
@@ -38,7 +39,7 @@ const after: (() => void)[] = [];
 export function onVehicle(f: () => void) { after.push(f); f(); }
 export function useVehicle(id: string) { const q = VEHICLES.find(v => v.id === id) ?? VEHICLES[0]; Object.assign(VEHICLE, q); try { localStorage.setItem(KEY, q.id); } catch { /* نافذة خاصة */ } for (const f of after) f(); }
 /** ملفات السيارات الثانية لا تُحمّل حتى يختارها اللاعب */
-export const otherCar = (path: string) => path.startsWith('shas/') || VEHICLES.some(q => q.folder !== VEHICLE.folder && path.startsWith(q.folder + '/'));
+export const otherCar = (path: string) => path.startsWith('shas/') || otherHead(path) || VEHICLES.some(q => q.folder !== VEHICLE.folder && path.startsWith(q.folder + '/'));
 
 /** نفس المقاسات لبرامج معالج الرسوم: آخر سبعة أسطر من Frame، وكل CAR_X في الكود يصير مكانه فيها */
 export function vehicleDims(o: Float32Array, at: number) { const v = VEHICLE; o.set([v.half, v.axle, v.tyre, v.width, v.rim, v.nose, v.tail, v.side, v.floor, v.shoulder, v.front, v.back, v.roof, v.cabFront, v.cabBack, v.lens[0], ...v.lamp, v.lens[1], ...v.rear, 0, ...v.exhaust, 0], at); }

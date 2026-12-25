@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, type Quality, type Settings } from '../types';
 
 const KEY = 'aboden.rally.settings', BOOT = 'aboden.rally.loading', FAILS = 'aboden.rally.crashes'; try { localStorage.removeItem('aboden.rally.boot'); localStorage.removeItem('aboden.rally.fails'); } catch { /* نافذة خاصة */ }
 export type Pick = 'auto' | Quality;
-let pick: Pick = 'auto', info = false, fluid = false, arrows = false;
+let pick: Pick = 'auto', fluid = false, arrows = false;
 /** الدركسون: سحب (الأصل) أو سهمين */ export const useArrows = () => arrows; export function setArrows(v: boolean, s: Settings) { arrows = v; saveSettings(s); }
 const PIXELS: Record<string, number> = { auto: 1920, low: 1440, medium: 1920, high: 2400 };
 /** السلاسة أهم من الوضوح؟ */
@@ -13,7 +13,6 @@ export function setSmooth(v: boolean, s: Settings) { fluid = v; saveSettings(s);
 /** هل اختار اللاعب جودة الرسوم بنفسه؟ */
 export const chosen = () => pick !== 'auto' || lite;
 export const quality = () => pick;
-export const showInfo = () => info;
 /** الانعكاسات البسيطة هي الأصل: أخف وأضمن. الحية يختارها اللاعب، وترجع بسيطة لو طلعت بقيم خاطئة على هذا الجوال */
 const MIRROR = 'aboden.rally.simple'; let simple = true; try { simple = localStorage.getItem(MIRROR) !== '0'; } catch { /* نافذة خاصة */ }
 export const simpleLight = () => simple || DESERT;
@@ -34,13 +33,12 @@ export function loadSettings(): Settings {
   const s: Settings = { ...DEFAULT_SETTINGS, grain: .3 };
   try {
     const o = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    if (['auto', 'low', 'medium', 'high'].includes(o.pick)) pick = o.pick; info = !!o.info; fluid = !!o.fluid; arrows = !!o.arrows;
+    if (['auto', 'low', 'medium', 'high'].includes(o.pick)) pick = o.pick; fluid = !!o.fluid; arrows = !!o.arrows;
     if (typeof o.volume === 'number') s.volume = Math.min(1, Math.max(0, o.volume));
     if (typeof o.help === 'number') s.steeringHelp = Math.min(1, Math.max(0, o.help));
     if (typeof o.ghost === 'boolean') s.ghost = o.ghost;
   } catch { /* قيم تالفة: نرجع للأصل */ }
   s.maxPixels = PIXELS[pick]; if (pick !== 'auto') s.quality = pick; if (lite) { s.quality = 'low'; s.maxPixels = 1280; } return s;
 }
-export function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify({ pick, info, fluid, arrows, volume: s.volume, help: s.steeringHelp, ghost: s.ghost })); } catch { /* نافذة خاصة */ } }
+export function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify({ pick, fluid, arrows, volume: s.volume, help: s.steeringHelp, ghost: s.ghost })); } catch { /* نافذة خاصة */ } }
 export function choose(p: Pick, s: Settings): Settings { pick = p; try { localStorage.removeItem(FAILS); } catch { /* نافذة خاصة */ } const o = { ...s, quality: p === 'auto' ? s.quality : p, maxPixels: PIXELS[p] }; saveSettings(o); return o; }
-export function setInfo(v: boolean, s: Settings) { info = v; saveSettings(s); }

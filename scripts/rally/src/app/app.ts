@@ -13,6 +13,7 @@ import { initGpu, Unsupported, type Gpu } from '../core/gpu';
 import { mat4 } from '../core/math';
 import { Game } from '../game/game';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
+import { driver, setDriver } from '../driver_look';
 import { setPaint } from '../paint';
 import { useVehicle, VEHICLE, VEHICLES } from '../vehicle';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
@@ -45,7 +46,7 @@ export class App {
   constructor(readonly canvas: HTMLCanvasElement, readonly p: Params) {
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
-    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), info: () => this.info(), show: a => { if (a === null) this.room = null; else if (this.room) this.room.want = a; else this.room = { a, want: a, idle: 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
+    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), dress: id => this.dress(id), show: (a, near = false) => { if (a === null) this.room = null; else if (this.room) { this.room.want = a; this.room.near = near; } else this.room = { a, want: a, idle: 0, near, n: near ? 1 : 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
       reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
       place: p => { const g = this.game!; g.resume(); if (g.phase !== 'drive') g.start(); g.quests?.stop(); g.spawn(p); }, spot: () => { const g = this.game!, q = g.quests?.target; return { x: g.car.x, y: g.car.y, yaw: Math.atan2(-g.view.matrix[8], -g.view.matrix[9]), car: g.car.yaw, goal: q ? { x: q.x, y: q.y } : null, cops: g.police?.cars.filter(c => c.on && c.wear < 1) ?? [] }; }, world: () => this.track as unknown as World, vehicle: (id, tell) => this.change(id, tell), quest: (c, here) => { const g = this.game!; if (c && here) g.quests?.start(c, g.traffic, g.car); else if (c) this.go(() => g.challenge(c)); else g.quests?.stop(); }, done: () => this.game?.quests?.done ?? new Set() });
   }
@@ -145,10 +146,10 @@ export class App {
   }
 
   /** ?ghost=12: it stands there and does not move */
-  private parked: CarState | null = null; /** الورشة: الكاميرا تدور حول السيارة */ private room: { a: number; want: number; idle: number } | null = null;
+  private parked: CarState | null = null; /** الورشة: الكاميرا تدور حول السيارة */ private room: { a: number; want: number; idle: number; /** قريب من السائق */ near: boolean; n: number } | null = null;
   /** ?out=200&dist=6&up=1.6: another camera, degrees around the car (0 = in front of it) */
   private moment(g: Moment): Moment {
-    const r = this.room; if (r) { const dt = 1 / 60; r.idle += dt; if (r.idle > 0) r.want += 9 * dt; let e = r.want - r.a; e -= Math.round(e / 360) * 360; r.a += e * .08; const c = g.car, a = r.a * Math.PI / 180 + c.yaw, D = 6.4, sx = Math.cos(a) * -1.25, sy = Math.sin(a) * 1.25, x = c.x + Math.sin(a) * D + sx, y = c.y + Math.cos(a) * D + sy, z = c.z + 1.75; mat4.lookAlong(this.outside, [x, y, z], [c.x + sx - x, c.y + sy - y, c.z + .85 - z], [0, 0, 1]); return { car: c, events: g.events, weather: g.weather, damage: g.damage, ghost: null, ghostShow: 0, view: { mode: 'free', matrix: this.outside, fov: 46, inCar: null, car: g.view.car, cut: g.view.cut } }; }
+    const r = this.room; if (r) { const dt = 1 / 60; r.idle += dt; if (r.near) r.want = Math.max(-100, Math.min(-12, r.want)); else if (r.idle > 0) r.want += 9 * dt; r.n += ((r.near ? 1 : 0) - r.n) * .08; let e = r.want - r.a; e -= Math.round(e / 360) * 360; r.a += e * .08; const c = g.car, a = r.a * Math.PI / 180 + c.yaw, n = r.n, D = 6.4 - 4.1 * n, side = -1.25 + .87 * n, V = VEHICLE.driver, hx = (V[0] - .365) * n, hy = (V[1] - .38) * n, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sx = Math.cos(a) * side + cs * hx + sn * hy, sy = -Math.sin(a) * side - sn * hx + cs * hy, x = c.x + Math.sin(a) * D + sx, y = c.y + Math.cos(a) * D + sy, h = .85 + (1.08 + V[2] - .85) * n, z = c.z + h + .9 - .72 * n; mat4.lookAlong(this.outside, [x, y, z], [c.x + sx - x, c.y + sy - y, c.z + h - z], [0, 0, 1]); return { car: c, events: g.events, weather: g.weather, damage: g.damage, ghost: null, ghostShow: 0, view: { mode: 'free', matrix: this.outside, fov: 46 - 14 * n, inCar: null, car: g.view.car, cut: g.view.cut } }; }
     const p = this.p, ghost = this.parked ?? g.ghost, ghostShow = this.parked ? 1 : g.ghostShow; if (p.out === null) return this.parked ? { car: g.car, events: g.events, weather: g.weather, damage: g.damage, ghost, ghostShow, view: g.view } : g; const c = g.car, a = p.out * Math.PI / 180 + c.yaw, x = c.x + Math.sin(a) * p.dist, y = c.y + Math.cos(a) * p.dist, z = c.z + p.up; mat4.lookAlong(this.outside, [x, y, z], [c.x - x, c.y - y, c.z + .6 - z], [0, 0, 1]); return { car: g.car, events: g.events, weather: g.weather, damage: g.damage, ghost, ghostShow, view: { mode: 'free', matrix: this.outside, fov: g.view.fov, inCar: null, car: g.view.car, cut: g.view.cut } };
   }
 
@@ -168,12 +169,17 @@ export class App {
     try { const R = this.scene.R, C = R.car.car; await this.files.folder(v.folder, x => tell(x * .9)); const set = await C.make(this.files, R.textures, 'exterior', v.folder); await this.gpu.queue.onSubmittedWorkDone(); this.files.release(); if (this.dead) return false; useVehicle(id); C.install(set); this.game!.refit(); this.scene.restart(this.game!); tell(1); return true; }
     catch (e) { console.warn('car stays:', String(e)); return false; } finally { this.changing = false; }
   }
+  /** شماغ ثاني للسائق: يُحمّل والأول ظاهر ثم يتبدل. لو ضغط أكثر من واحد بسرعة، يمشي الأخير */
+  private dressing = false;
+  private async dress(id: string): Promise<boolean> {
+    if (id === driver.look && !this.dressing) return true; setDriver(id); if (this.dressing) return true; this.dressing = true;
+    try { for (;;) { const now = driver.look, R = this.scene.R, C = R.car.car; await this.files.folder('man/' + now, () => {}); if (now !== driver.look) continue; const set = await C.make(this.files, R.textures, 'shemagh'); await this.gpu.queue.onSubmittedWorkDone(); this.files.release(); if (this.dead) return false; C.install(set); if (now === driver.look) return true; } }
+    catch (e) { console.warn('shemagh stays:', String(e)); return false; } finally { this.dressing = false; }
+  }
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
   private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */
   use(s: Settings) { aim(smooth()); this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.settle = SETTLE; }
-  /** سطر الأداء: يساعدنا نعرف وش يصير على كل جوال */
-  private info() { const S = this.scene, P = this.pace, t = S.R.timer.ms['(gpu)']; return `${P.mean ? (1000 / P.mean).toFixed(0) : '-'}/${(1000 / P.period / P.every).toFixed(0)} fps  ${S.width}x${S.height} x${P.scale.toFixed(2)}  ${this.settings.quality}${lite ? ' lite' : ''}${t ? `  gpu ${t.toFixed(1)} ms` : ''}  tex ${(S.R.textures.bytes / 1e6).toFixed(0)} MB  ${this.gpu.astc ? 'astc' : this.gpu.bc ? 'bc' : 'raw'}  ${this.gpu.name}${S.missing.length ? '  -' + S.missing.join(',') : ''}`; }
   private toggleHud() { const s = { ...this.settings, hud: !this.settings.hud }; this.settings = s; this.ui?.setSettings(s); saveSettings(s); this.game?.setSettings(s); }
   private fullscreen() { const d = document, nav = navigator as any; if (d.fullscreenElement) { nav.keyboard?.unlock?.(); d.exitFullscreen().catch(() => {}); } else d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => nav.keyboard?.lock?.(['Escape'])).catch(() => {}); }
   /** The mouse pointer goes away while driving. */

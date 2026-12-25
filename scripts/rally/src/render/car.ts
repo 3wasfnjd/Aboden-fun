@@ -1,4 +1,5 @@
 /** The car: cabin, driver, steering wheel, outside. Baked materials, light from 24 directions measured in the live surroundings, sun with shadows. */
+import { headFolder } from '../driver_look';
 import { VEHICLE } from '../vehicle';
 import { DECAL, drawDecals, paintColor, paintVersion } from '../paint';
 import type { Gpu } from '../core/gpu';
@@ -53,7 +54,7 @@ export class Car {
   }
   /** يحمّل جزءًا إلى معالج الرسوم بدون أن يظهر */
   async make(loader: Loader, textures: Textures, name: string, folder = VEHICLE.folder): Promise<CarSet> {
-    const dir = name === 'exterior' ? folder : name === 'shemagh' ? 'man' : this.folder, d = this.gpu.device, p = await loader.pack<SetMeta>(`${dir}/${name}.pack`), m = p.meta, U = GPUBufferUsage, f = (x: string) => `${dir}/${name}_${x}.avif`;
+    const dir = name === 'exterior' ? folder : name === 'shemagh' ? headFolder() : this.folder, d = this.gpu.device, p = await loader.pack<SetMeta>(`${dir}/${name}.pack`), m = p.meta, U = GPUBufferUsage, f = (x: string) => `${dir}/${name}_${x}.avif`;
     const tiny = (c: number[], srgb = false, layers = 1) => { const t = d.createTexture({ size: [1, 1, layers], format: srgb ? 'rgba8unorm-srgb' : 'rgba8unorm', usage: 6 }); for (let l = 0; l < layers; l++) d.queue.writeTexture({ texture: t, origin: [0, 0, l] }, new Uint8Array(c), { bytesPerRow: 256 }, [1, 1]); return t; };
     const one = async (x: string, kind: 'color' | 'data' | 'normal', fallback: () => GPUTexture) => { try { return await textures.image(await loader.bytes(f(x)), { kind, label: `${name} ${x}` }); } catch (e) { console.warn(`${name}: no ${x}`); return fallback(); } };
     const many = async (x: string, fallback: () => GPUTexture) => { try { return await textures.array(await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(k => loader.bytes(f(x + k)))), { kind: 'data', label: `${name} ${x}` }); } catch (e) { console.warn(`${name}: no ${x}`); return fallback(); } };
