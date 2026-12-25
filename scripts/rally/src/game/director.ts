@@ -1,5 +1,6 @@
 /** Cuts of the replay. Before it runs, the whole tape is looked through: which camera really shows the car on every stretch, which long stops nobody wants to see, where slow motion is worth it. */
 import type { Solid, Track } from '../world/track.ts';
+import { VEHICLE } from '../vehicle.ts';
 import { newCarState } from '../physics/state.ts';
 import { CHASE, CABIN, SHOTS, STOP, shotPlace, type Shot } from './cameras.ts';
 import { clamp, sst } from './mat.ts';
@@ -32,17 +33,16 @@ export class Director {
     const speed = (t: number) => { tape.at(t, c); return Math.hypot(c.vx, c.vy); }, jumps = tape.jumps.map(k => tape.timeOf(k)); let seed = 7; const rnd = () => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 4294967296; };
     const spot = (a: number, b: number): Shot | null => {
       let best: Shot | null = null, most = .82; for (let k = 0; k < 14; k++) {
-        const u = .35 + .45 * rnd(); tape.at(a + (b - a) * u, c); const v = Math.hypot(c.vx, c.vy), h = v > 2 ? Math.atan2(c.vx, c.vy) : c.yaw, side = (k & 1 ? 1 : -1) * (3.6 + 5 * rnd() + v * .06), x = c.x + Math.cos(h) * side, y = c.y - Math.sin(h) * side, z = ground(x, y, c.s) + [.45, .9, 1.7][k % 3]; let see = 0, n = 0, near = 1e9;
+        const u = .35 + .45 * rnd(); tape.at(a + (b - a) * u, c); const v = Math.hypot(c.vx, c.vy), h = v > 2 ? Math.atan2(c.vx, c.vy) : c.yaw, side = (k & 1 ? 1 : -1) * (3.6 + 5 * rnd() + v * .06), x = c.x + Math.cos(h) * side, y = c.y - Math.sin(h) * side, z = ground(x, y, c.s) + [.62, 1.2, 1.55][k % 3]; let see = 0, n = 0, near = 1e9;
         for (let t = a; t < b; t += .35) { tape.at(t, c); n++; let ok = true; const dx = c.x - x, dy = c.y - y, l = Math.hypot(dx, dy); near = Math.min(near, l); if (l > 58) ok = false; for (let q = 1; q < 6 && ok; q++) { const f = q / 6; if (ground(x + dx * f, y + dy * f, c.s) > z + (c.z + .9 - z) * f) ok = false; } if (ok) see++; }
-        const score = see / n - (near < 2.6 ? 1 : 0); if (score > most) { most = score; best = { name: 'spot' + a.toFixed(2), kind: 'spot', from: 0, to: 0, at: [x, y, z], fov: 40, t0: a }; }
+        const score = see / n - (near < 2.6 ? 1 : 0); if (score > most) { most = score; best = { name: 'spot' + a.toFixed(2), kind: 'stand', from: 0, to: 0, s: y, d: x, h: z - ground(x, y, c.s), fov: [22, 26, 24][k % 3], fov2: [44, 50, 46][k % 3], near: 11, t0: a }; }
       } return best;
     };
-    const ride = (name: string, o: Partial<Shot>, t: number): Shot => ({ name: name + t.toFixed(2), from: 0, to: 0, fov: 50, kind: 'low', t0: t, ...o } as Shot), kinds = [
-      (t: number) => ride('orbit', { kind: 'orbit', x: .7, y: 6.4, z: 1.5, d: rnd() < .5 ? .28 : -.28, fov: 46 }, t), null,
-      (t: number) => ride('wheel', { kind: 'clamp', x: 1.75, y: -.35, z: .62, fov: 62, aim: [.88, 1.6, .42] }, t), null,
-      (t: number) => ride('side', { x: 5.2, y: .4, z: .8, lead: -1.6, fov: 48, aim: [0, .3, .85] }, t), (t: number) => ride('heli', { kind: 'orbit', x: 2.7, y: 17, z: 9, d: .10, fov: 44 }, t), null,
-      (t: number) => ride('nose', { x: -1.9, y: 7.4, z: .75, lead: -1.5, fov: 42, aim: [0, 1, .9] }, t), (t: number) => ({ ...CHASE, name: 'chase' + t.toFixed(1) }), null, (t: number) => ride('rear', { x: 2.2, y: -6.6, z: .7, lead: 1.2, fov: 46, aim: [0, 0, 1] }, t)];
-    let t = 0, k = 0; while (t < end - .05) { const still = speed(Math.min(t + 1, end)) < 2.5; let b = Math.min(end, t + (still ? 6 : 3.6 + 2.2 * rnd())); if (end - b < 1.6) b = end; const j = jumps.find(q => q > t + .02 && q < b); if (j) b = j; const make = still ? kinds[0] : kinds[k++ % kinds.length], shot = make ? make(t) : spot(t, b) ?? ride('side', { x: k & 2 ? 5.2 : -5.2, y: -1.2, z: .9, lead: 2, fov: 50, aim: [0, .4, .9] }, t); this.cuts.push({ t0: t, t1: b, shot }); t = b; } if (!this.cuts.length) this.cuts.push({ t0: 0, t1: end, shot: CHASE });
+    // نفس لقطات مرحلة الغابة وترتيبها وعدساتها (SHOTS)، بس أماكنها من مسار السيارة
+    const low = (name: string, o: Partial<Shot>, t: number): Shot => ({ name: name + t.toFixed(2), from: 0, to: 0, fov: 50, kind: 'low', t0: t, ...o } as Shot), side = VEHICLE.half + .92, long = VEHICLE.chase - .1, stand = null;
+    const kinds: (((t: number) => Shot) | null)[] = [stand, t => low('ride', { x: -.5, y: -7.6 * long, z: 1.25, fov: 46 }, t), stand, t => ({ ...CHASE, name: 'chase' + t.toFixed(1) }), t => low('front', { x: 1.4, y: 12.6, lead: -1.7, z: .55, fov: 32, aim: [0, 1.6, .9] }, t), t => low('rear', { x: .6, y: -8.6 * long, lead: .4, z: .72, fov: 42, aim: [.1, -1.5, 1] }, t), stand,
+      t => low('left', { x: 5.3, y: 1.8, lead: -1.7, z: .72, fov: 50, aim: [.3, .4, .85] }, t), t => low('wheel', { kind: 'clamp', x: side, y: .02, z: .60, fov: 62, aim: [VEHICLE.half + .08, 1.5, .38] }, t), stand, stand, t => low('drone', { x: .3, y: -13, lead: -8, z: 7, h2: 4.2, fov: 58, aim: [0, 5, .4] }, t), stand, t => low('right', { x: -5.1, y: 2.6, lead: -2.6, z: .85, fov: 46, aim: [-.2, .2, .85] }, t)];
+    let t = 0, k = 0; while (t < end - .05) { const still = speed(Math.min(t + 1, end)) < 2.5; let b = Math.min(end, t + (still ? 6 : 3.4 + 1.6 * rnd())); if (end - b < 1.6) b = end; const j = jumps.find(q => q > t + .02 && q < b); if (j) b = j; const make = still ? stand : kinds[k++ % kinds.length], shot = make ? make(t) : spot(t, b) ?? low('left', { x: k & 2 ? 5.3 : -5.3, y: -1.2, z: .9, lead: 1.2, fov: 50, aim: [0, .4, .9] }, t); this.cuts.push({ t0: t, t1: b, shot }); t = b; } if (!this.cuts.length) this.cuts.push({ t0: 0, t1: end, shot: CHASE });
     let up = -1; for (const { t, e } of tape.events) { if (e.type === 'liftOff') up = t; if (e.type === 'land' && up >= 0) { if (t - up > .32) this.slow.push([up - .1, t + .35, .45]); up = -1; } } const hits = tape.events.filter(q => q.e.type === 'hit' && q.e.strength > .3).map(q => q.t); for (const t of hits.slice(-6)) this.slow.push([t - .15, t + .7, .4]);
   }
 

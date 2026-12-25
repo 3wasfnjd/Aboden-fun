@@ -19,7 +19,7 @@ export function drawSigns(): HTMLCanvasElement {
   plate(0, 1536, 512, 256, '#0a5a36'); text('مخرج', 330, 1622, 96); text('12  Exit', 330, 1722, 64); arrow(100, 1664, .7, 1.6);
   plate(512, 1536, 512, 256, '#6b4423'); text('الطريق الزراعي', 768, 1626, 72); text('Farm Road', 768, 1722, 54);
   plate(0, 1792, 384, 256, '#8f1318', 18); text('نهاية الطريق', 192, 1850, 56); text('ROADWAY END', 192, 1914, 38); text('300 M', 95, 1986, 36); text('٣٠٠ متر', 280, 1984, 42);
-  c.fillStyle = '#ddd'; c.fillRect(384, 1792, 256, 256); c.fillStyle = '#c01420'; c.beginPath(); c.arc(512, 1920, 124, 0, 7); c.fill(); c.fillStyle = '#f6f5ef'; c.beginPath(); c.arc(512, 1920, 96, 0, 7); c.fill(); c.fillStyle = '#111'; text('80', 512, 1926, 112, 'center', 800); return e;
+  c.fillStyle = '#ddd'; c.fillRect(384, 1792, 256, 256); c.fillStyle = '#c01420'; c.beginPath(); c.arc(512, 1920, 124, 0, 7); c.fill(); c.fillStyle = '#f6f5ef'; c.beginPath(); c.arc(512, 1920, 96, 0, 7); c.fill(); c.fillStyle = '#111'; text('80', 512, 1926, 112, 'center', 800); plate(640, 1792, 384, 256, '#17181a', 18); text('ساحة', 832, 1868, 76, 'center', 800); c.fillStyle = '#f4c02c'; text('التفحيط', 832, 1964, 84, 'center', 800); return e;
 }
 /** ظل جمل واقف؛ القدمان على (x, y) */
 function camel(c: CanvasRenderingContext2D, x: number, y: number, k: number) {

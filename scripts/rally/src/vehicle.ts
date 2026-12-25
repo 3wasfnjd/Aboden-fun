@@ -31,14 +31,20 @@ export const VEHICLES: Vehicle[] = [
 ];
 const KEY = 'aboden.rally.car';
 function pick(): Vehicle { let id: string | null = null; try { id = new URLSearchParams(location.search).get('v') ?? localStorage.getItem(KEY); } catch { /* خارج المتصفح */ } id ??= (globalThis as { __car?: string }).__car ?? null; return VEHICLES.find(q => q.id === id) ?? VEHICLES[0]; }
-export const VEHICLE = pick();
-/** تتغير السيارة بإعادة فتح الصفحة، مثل الخريطة */
-export function setVehicle(id: string) { let kept = false; try { localStorage.setItem(KEY, id); kept = localStorage.getItem(KEY) === id; } catch { /* نافذة خاصة */ } const u = new URL(location.href); u.searchParams.delete('v'); if (!kept) u.searchParams.set('v', id); if (u.href === location.href) location.reload(); else location.href = u.href; }
-/** ملفات السيارات الثانية لا تُحمّل */
-export const OTHER_CARS = new RegExp(`^(shas|${VEHICLES.filter(q => q.folder !== VEHICLE.folder).map(q => q.folder).join('|')})/`);
+/** السيارة الحالية: نفس الكائن دائمًا، وتتبدل أرقامه لحظة التبديل بدون إعادة فتح الصفحة */
+export const VEHICLE: Vehicle = { ...pick() };
+const after: (() => void)[] = [];
+/** ما يُحسب من مقاسات السيارة يُعاد حسابه هنا عند كل تبديل */
+export function onVehicle(f: () => void) { after.push(f); f(); }
+export function useVehicle(id: string) { const q = VEHICLES.find(v => v.id === id) ?? VEHICLES[0]; Object.assign(VEHICLE, q); try { localStorage.setItem(KEY, q.id); } catch { /* نافذة خاصة */ } for (const f of after) f(); }
+/** ملفات السيارات الثانية لا تُحمّل حتى يختارها اللاعب */
+export const otherCar = (path: string) => path.startsWith('shas/') || VEHICLES.some(q => q.folder !== VEHICLE.folder && path.startsWith(q.folder + '/'));
 
-const v = VEHICLE, n = (x: number) => x.toFixed(4), v3 = (a: number[]) => `vec3f(${a.map(n).join(', ')})`, v2 = (a: number[]) => `vec2f(${a.map(n).join(', ')})`;
-/** نفس المقاسات لبرامج معالج الرسوم؛ يضيفها shader() لمن يستعملها */
-export const CAR_WGSL = `const CAR_HALF = ${n(v.half)}; const CAR_AXLE = ${n(v.axle)}; const CAR_TYRE = ${n(v.tyre)}; const CAR_WIDE = ${n(v.width)}; const CAR_RIM = ${n(v.rim)}; const CAR_NOSE = ${n(v.nose)}; const CAR_TAIL = ${n(v.tail)}; const CAR_SIDE = ${n(v.side)}; const CAR_FLOOR = ${n(v.floor)}; const CAR_SHOULDER = ${n(v.shoulder)}; const CAR_FRONT = ${n(v.front)}; const CAR_BACK = ${n(v.back)}; const CAR_ROOF = ${n(v.roof)}; const CAR_CAB_FRONT = ${n(v.cabFront)}; const CAR_CAB_BACK = ${n(v.cabBack)};
-const CAR_LAMP = ${v3(v.lamp)}; const CAR_LENS = ${v2(v.lens)}; const CAR_REAR = ${v3(v.rear)}; const CAR_EXHAUST = ${v3(v.exhaust)};
-`;
+/** نفس المقاسات لبرامج معالج الرسوم: آخر سبعة أسطر من Frame، وكل CAR_X في الكود يصير مكانه فيها */
+export function vehicleDims(o: Float32Array, at: number) { const v = VEHICLE; o.set([v.half, v.axle, v.tyre, v.width, v.rim, v.nose, v.tail, v.side, v.floor, v.shoulder, v.front, v.back, v.roof, v.cabFront, v.cabBack, v.lens[0], ...v.lamp, v.lens[1], ...v.rear, 0, ...v.exhaust, 0], at); }
+const DIM: Record<string, string> = { HALF: '0].x', AXLE: '0].y', TYRE: '0].z', WIDE: '0].w', RIM: '1].x', NOSE: '1].y', TAIL: '1].z', SIDE: '1].w', FLOOR: '2].x', SHOULDER: '2].y', FRONT: '2].z', BACK: '2].w', ROOF: '3].x', CAB_FRONT: '3].y', CAB_BACK: '3].z', LAMP: '4].xyz', REAR: '5].xyz', EXHAUST: '6].xyz' };
+export function liveSizes(code: string): string {
+  code = code.replace(/\bCAR_LENS\b/g, 'vec2f(F.dim[3].w, F.dim[4].w)').replace(/\bCAR_([A-Z_]+)\b/g, (all, k: string) => DIM[k] ? 'F.dim[' + DIM[k] : all);
+  // ثابت محسوب من مقاس السيارة: يُكتب مكان اسمه
+  for (;;) { const m = /\bconst (\w+) = ([^;]*F\.dim\[[^;]*);/.exec(code); if (!m) return code; code = (code.slice(0, m.index) + code.slice(m.index + m[0].length)).replace(new RegExp(`\\b${m[1]}\\b`, 'g'), `(${m[2]})`); }
+}

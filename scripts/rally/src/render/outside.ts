@@ -1,6 +1,6 @@
 /** The car seen from outside: what it does to its surroundings. See docs/outside.md. */
 import { DESERT } from '../map';
-import { VEHICLE } from '../vehicle';
+import { onVehicle, VEHICLE } from '../vehicle';
 import { burning } from '../damage/parts';
 import { shader } from '../core/gpu';
 import type { Loader } from '../core/loader';
@@ -17,7 +17,7 @@ import { GROUND_CODE } from './ground';
 /** So far a wheel can rise into its arch before it would come through the metal, m. The physics goes a little further in a ditch, the picture does not. */
 export const ARCH = .1;
 /** Mouth of the exhaust in car space. */
-const TIP = VEHICLE.exhaust;
+let TIP = VEHICLE.exhaust; onVehicle(() => { TIP = VEHICLE.exhaust; });
 
 export class Outside implements WorldPart {
   readonly name = 'outside'; private layout: GPUBindGroupLayout; private shade!: GPURenderPipeline; private air!: GPURenderPipeline; private group!: GPUBindGroup; private bound: GPUTexture | null = null; private box = [0, 0, 0, 0]; private uniform: GPUBuffer; private data = new Float32Array(16); private pops: { t: number; size: number }[] = []; private wheelLayout: GPUBindGroupLayout; private wheelPipe!: GPURenderPipeline; private wheelGroup!: GPUBindGroup; private wheelBound: GPUTexture | null = null; private wheelData = new Float32Array(32); private wheelBuf: GPUBuffer;

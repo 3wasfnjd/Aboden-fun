@@ -32,7 +32,7 @@ export class Driver {
   reverse = false;
 
   constructor(car: Car) { this.car = car; }
-  reset() { this.key = this.gas = this.pedal = this.tread = this.still = this.wait = this.clutch = 0; this.grip = this.lock = this.lockR = 1; this.reverse = this.down = false; const o = this.out; o.steer = o.throttle = o.brake = o.handbrake = o.clutch = 0; o.rear = 1; this.side = this.beat = this.calmT = this.slide = 0; this.course = NaN; this.car.loose = this.car.hold = 0; }
+  reset() { this.key = this.gas = this.pedal = this.tread = this.still = this.wait = this.clutch = 0; this.grip = this.lock = this.lockR = 1; this.reverse = this.down = false; const o = this.out; o.steer = o.throttle = o.brake = o.handbrake = o.clutch = 0; o.rear = 1; this.side = this.beat = this.calmT = this.slide = 0; this.course = NaN; this.car.loose = this.car.hold = this.car.burn = this.car.push = this.car.settle = 0; this.spinK = 0; this.show = false; }
 
   /** Angle of the front wheels at which the front tyres roll without slip. */
   freeAngle(): number { const c = this.car, v = c.speed, side = c.sideSpeed - c.rot[2] * (c.p.yFront - c.p.cgY); return atan2(side, Math.max(Math.abs(v), 2.5)) * sst(1.5, 5, v); }
@@ -53,11 +53,17 @@ export class Driver {
     if (!(this.course === this.course)) { this.side = 0; this.calmT += 8 * DT; if (Math.abs(this.key) < .02 && Math.abs(r) < .10 && Math.abs(turn(way - yaw)) < .07 && this.calmT > .08) this.course = way; return; }
     const off = turn(this.course - way); if (Math.abs(off) > (c.soft[2] > .5 ? .95 : .35)) { this.course = NaN; this.calmT = 0; this.side = 0; return; } this.side = (c.soft[2] > .5 ? clamp(off * 2.6, -.55, .55) : clamp(off * 1.9, -.22, .22)) * V;
   }
+  /** زر التفحيط شغال على سرعة: زاوية كبيرة تتبع الاتجاه */ private show = false; private spinK = 0;
+  /** التفحيط. على سرعة: المؤخرة ترتمي لزاوية كبيرة تتبع إصبع الاتجاه، ومن الاتجاه للاتجاه تتحول. من الوقوف: الكفرات الخلفية تدور بمكانها، ومع الاتجاه تلف السيارة حول مقدمتها. */
+  private stunt(v: number, inp: DriveInput, k: number, hard: number) {
+    const c = this.car, all = Math.hypot(c.vel[0], c.vel[1]), on = inp.handbrake > .5 && inp.brake < .5 && c.air < .05, slow = on && all < (c.burn > .1 ? 8.5 : 5) && v > -3; c.burn = toward(c.burn, slow ? 1 : 0, DT / .18); if (c.burn > .5) c.settle = 1; else c.settle = toward(c.settle, 0, DT / 1.1); this.spinK += (clamp(k * 1.15, -1, 1) - this.spinK) * (1 - exp(-DT / .25)); c.whirl = c.burn > .05 ? this.spinK : 0;
+    this.show = on && !slow; c.push = toward(c.push, this.show && all < 31 ? hard : 0, DT / .2);
+  }
   /** الدرفت: فرامل اليد ترمي المؤخرة، والبنزين مع الاتجاه يثبتها. يرجع كم نحن فيه. */
   private slip(v: number, inp: DriveInput, k: number, soft: number, help: number): number {
-    const c = this.car, a = v > 3 ? Math.abs(atan2(c.sideSpeed, Math.max(v, 2.5))) : 0, keep = Math.abs(k) > .1 && inp.throttle > .3 && inp.brake < .3 && v > 6, want = v > 6 && inp.handbrake > .5 && Math.abs(k) > .1 ? 1 : keep && this.slide > .2 ? 1 : 0;
-    this.lean += (-k * (.34 + .22 * clamp((30 - v) / 20, 0, 1)) - this.lean) * (1 - exp(-DT / .16)); c.angle = this.lean;
-    this.slide = toward(this.slide, want, DT / (want ? .12 : .55)); c.hold = this.slide * (1 - .5 * soft) * (.5 + .5 * help); c.loose = this.slide * (1 - .7 * soft) * (1 - 1.6 * sst(.42, .72, a)); return this.slide;
+    const c = this.car, big = this.show, a = v > 3 ? Math.abs(atan2(c.sideSpeed, Math.max(v, 2.5))) : 0, keep = Math.abs(k) > .1 && inp.throttle > .3 && inp.brake < .3 && v > 6, want = big && (Math.abs(k) > .08 || this.slide > .1) ? 1 : keep && this.slide > .2 ? 1 : 0;
+    const most = big ? .80 + .25 * clamp((28 - v) / 20, 0, 1) - .25 * soft : .34 + .22 * clamp((30 - v) / 20, 0, 1), goal = big && Math.abs(k) < .08 ? Math.sign(this.lean) * .42 * sst(.1, .3, Math.abs(this.lean)) : -k * most; this.lean += (goal - this.lean) * (1 - exp(-DT / (big ? .24 : .16))); c.angle = this.lean;
+    this.slide = toward(this.slide, want, DT / (want ? .12 : .55)); c.hold = this.slide * (1 - .5 * soft) * (big ? 1.35 : .5 + .5 * help); c.loose = this.slide * (1 - .7 * soft) * (big ? 2.5 * (1 - sst(1.05, 1.5, a)) : 1 - 1.6 * sst(.42, .72, a)); return this.slide;
   }
 
   step(inp: DriveInput, m: DriverMode): Controls {
@@ -68,7 +74,7 @@ export class Driver {
     else this.key = toward(this.key, x, DT / (x === 0 ? H.release : x * this.key < 0 ? H.over : H.press + (H.pressFast - H.press) * fast));
     const k = this.key, V = Math.max(av, 2.5), free = this.freeAngle(), r = -c.rot[2]; if ((this.beat++ & 7) === 0) this.straight(v, r, x, inp.handbrake);
     // best slip of the front tyres on this ground, and the share of their side force that is asked for: the key alone, a little of the road while there is no key
-    const T = p.tarmac, s2 = Math.max(c.soft[0], c.soft[1]), d2 = Math.max(c.dirt[0], c.dirt[1]) * (1 - s2), best = T.peakY * (1 - s2 - d2) + p.dirt.peakY * d2 + p.soft.peakY * s2, drift = this.slip(v, inp, k, s2, help);
+    const T = p.tarmac, s2 = Math.max(c.soft[0], c.soft[1]), d2 = Math.max(c.dirt[0], c.dirt[1]) * (1 - s2), best = T.peakY * (1 - s2 - d2) + p.dirt.peakY * d2 + p.soft.peakY * s2, drift = (this.stunt(v, inp, k, 1 - s2), this.slip(v, inp, k, s2, help));
     const lane = clamp(this.side, -.5 * G, .5 * G), wide = clamp(this.side, -H.lane * G, H.lane * G), road = v > 3 ? lane / (.8 * G) * H.road * help * (1 - Math.abs(k)) * sst(5, 12, v) : 0, q = clamp(k * (1 - .48 * sst(20, 52, v) * (1 - drift)) + road, -1, 1);
     // a stab of the brake lets the tail come round, a foot that stays on the brake does not
     this.tread = this.pedal > .3 && !this.reverse ? this.tread + DT : 0; const long = sst(H.stab, H.stab + .3, this.tread);
@@ -82,7 +88,7 @@ export class Driver {
     o.steer += clamp((goal - o.steer) * (1 - exp(-DT / H.lag)), -H.rate * DT, H.rate * DT);
 
     // ---- pedals; with the automatic gearbox the brake key drives backwards after a stop
-    let gas = clamp(inp.throttle, 0, 1), brake = clamp(inp.brake, 0, 1);
+    let gas = clamp(Math.max(inp.throttle, this.show || c.burn > .1 ? 1 : 0), 0, 1), brake = clamp(inp.brake, 0, 1);
     if (m.gearbox === 'auto') {
       this.still = av < .6 ? this.still + DT : 0; const pressed = brake > .1 && !this.down; this.down = brake > .1;
       if (!this.reverse && this.still > .12 && brake > .1 && gas < .1 && (pressed || this.still > .45) && inp.handbrake < .5) this.reverse = true; else if (this.reverse && gas > .1 && v > -1.2) this.reverse = false; if (this.reverse) { const g = gas; gas = brake; brake = g; }
@@ -93,7 +99,7 @@ export class Driver {
     this.axles(dir); const F = this.front, B = this.back, stopF = -F.x / clamp(1.05 - .55 * F.y, .42, 1) - 1, stopR = -B.x / clamp(1.05 - .30 * B.y + H.lockTurn * press * (1 - long), .6, 2.5) - 1, spin = Math.max(F.x / clamp(2.6 - .8 * help - .4 * F.y, 1, 2.6), B.x / clamp(3 - 1 * help - .2 * B.y, 1.4, 3)) - 1;
     // each axle for itself: the foot learns the pressure that the tyres hold, and gives way at once when they slip too much
     this.lock = clamp(this.lock + DT * (stopF > 0 ? -Math.min(stopF, 1.5) * LOCK.down : Math.min(-stopF, .5) * LOCK.up), .08, 1); this.lockR = clamp(this.lockR + DT * (stopR > 0 ? -Math.min(stopR, 1.5) * LOCK.down : Math.min(-stopR, .5) * LOCK.up), .08, 1); this.grip = clamp(this.grip + DT * (spin > 0 ? -Math.min(spin, 2) * 8 : -spin * 2.6), .12, 1);
-    o.throttle = this.gas * (1 - footGas * (1 - this.grip)); const held = av > 2.5 && v * dir > 0 ? footStop : 0, pF = 1 - held * (1 - this.lock * (1 - clamp(stopF * LOCK.give, 0, .7))), pR = 1 - held * (1 - this.lockR * (1 - clamp(stopR * LOCK.give, 0, .7))); o.brake = this.pedal * pF; o.rear = pR / pF; { const a = v > 5 ? Math.abs(atan2(c.sideSpeed, v)) : 0; o.handbrake = inp.handbrake * (1 - (.55 + .4 * help) * sst(.12, .36, a)); }   // ما نخليها تلف حول نفسها
+    o.throttle = this.gas * (1 - footGas * (1 - this.grip)); const held = av > 2.5 && v * dir > 0 ? footStop : 0, pF = 1 - held * (1 - this.lock * (1 - clamp(stopF * LOCK.give, 0, .7))), pR = 1 - held * (1 - this.lockR * (1 - clamp(stopR * LOCK.give, 0, .7))); o.brake = this.pedal * pF; o.rear = pR / pF; { const a = v > 5 ? Math.abs(atan2(c.sideSpeed, v)) : 0; o.handbrake = c.burn > .05 ? 0 : inp.handbrake * (1 - (this.show ? 1 : .55 + .4 * help) * sst(.12, .30, a)); if (this.show || c.burn > .05) o.throttle = this.gas; if (c.burn > .05) o.steer = clamp(k * p.steerMax, -p.steerMax, p.steerMax); }   // ما نخليها تلف حول نفسها
 
     // ---- clutch: held before the start, let in quickly at the start
     const hold = inp.clutch > .5; this.clutch = hold ? 1 : toward(this.clutch, 0, DT / .16); o.clutch = Math.max(this.clutch, inp.clutch); if (hold && av < 1) { o.throttle = Math.min(o.throttle, clamp((4700 - D.rpm) / 500, 0, 1)); this.grip = 1; }

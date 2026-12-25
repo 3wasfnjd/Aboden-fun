@@ -15,3 +15,7 @@
 - العالم المفتوح: `src/world/world.ts` (الطرق والأرض)، `src/render/world_view.ts` (الأشجار والكوبري)، `src/game/challenges.ts` (التحديات). الافتراضي `?map=world`.
 - السيارات: المقاسات والقوة في `src/vehicle.ts`، والتحويل من GLB في `tools/cars/build.py` مع وصف المواد في `tools/cars/cars.py`، ثم `squeeze.mjs`.
 - الفحص: `test/open.ts` جولة كاملة، و`test/steer.ts` ثبات الاتجاه والدرفت لكل سيارة.
+- تبديل السيارة بدون تحميل: `useVehicle` في `src/vehicle.ts` يبدل الأرقام، و`App.change` يحمّل الموديل ويركبه. مقاسات السيارة في الشيدر داخل `F.dim`.
+- التفحيط: `stunt` و`slip` في `src/physics/driver.ts`، والدفع واللف في `src/physics/car.ts`، والنقاط في `src/game/drift.ts`. الفحص `test/tafheet.ts`.
+- العالم خريطة واحدة (`world`) وفيها ساحة التفحيط (`yard`). ملفات الغابة القديمة (stage, sky, veg, rain) لا تُنشر.
+- الإعادة بلقطات مرحلة الغابة الأصلية: `Director.planFree`. الخريطة الصغيرة: `src/mobile/minimap.ts`.

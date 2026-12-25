@@ -60,7 +60,7 @@ export class Input {
   poll(dt: number) {
     const o = this.drive, L = this.look; this.actions.clear(); for (const a of this.queue) this.actions.add(a); this.queue.length = 0; this.analogSteer = this.analogPedals = false;
     let steer = this.enabled ? this.side() : 0, gas = this.enabled && this.has('ArrowUp', 'KeyW') ? 1 : 0, brake = this.enabled && this.has('ArrowDown', 'KeyS') ? 1 : 0, hand = this.enabled && this.has('Space') ? 1 : 0, lx = (this.has('KeyL') ? 1 : 0) - (this.has('KeyJ') ? 1 : 0), ly = (this.has('KeyI') ? 1 : 0) - (this.has('KeyK') ? 1 : 0), back = this.has('KeyV', 'KeyB'); this.fresh.clear();
-    if (this.enabled) { if (touch.left || touch.right) steer = touch.left && touch.right ? touch.last : touch.left ? -1 : 1; if (touch.gas) gas = 1; if (touch.brake) brake = 1; if (touch.hand) hand = 1; }
+    if (this.enabled) { if (touch.left || touch.right) steer = touch.left && touch.right ? touch.last : touch.left ? -1 : 1; if (touch.steer) { steer = touch.steer; this.analogSteer = true; } if (touch.gas) gas = 1; if (touch.brake) brake = 1; if (touch.hand) hand = 1; }
     const pads = this.enabled && typeof navigator !== 'undefined' ? navigator.getGamepads?.() ?? [] : [];
     const armed = this.wheel.active, wheel = this.focused && this.enabled ? this.wheel.poll(pads) : null;
     if (!this.enabled) this.wheel.reset();

@@ -12,6 +12,7 @@ struct Frame {
   wind: vec3f, frame: u32,              // wind at the plants, m/s; frame counter
   carSD: vec2f, speed: f32, dt: f32,
   lamps: vec4f,                         // head lamps, lamp pod, brake lamps, tail lamps: 0..1
+  dim: array<vec4f, 7>,                 // مقاسات السيارة: vehicle.ts
 }
 
 struct View {

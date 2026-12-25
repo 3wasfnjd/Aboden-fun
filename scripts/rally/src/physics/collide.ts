@@ -1,7 +1,7 @@
 /** The body against the world: trees, stones, timber and posts as upright cylinders, banks and ground as a height field.
  *
  * A contact takes away the speed into the obstacle at once (impulse) and rubs along it; what is left of an overlap is pushed out bit by bit. So a car cannot get stuck in anything, and no contact can add energy. */
-import { VEHICLE } from '../vehicle.ts';
+import { onVehicle, VEHICLE } from '../vehicle.ts';
 import type { Solid, StagePoint } from '../world/track.ts';
 import { newTouch, type Touch } from '../damage/types.ts';
 import type { Car } from './car.ts';
@@ -13,7 +13,7 @@ import { turn as turnTo } from './state.ts';
 import { cos, exp, hypot, sin } from './num.ts';
 
 /** Points of the body that can touch the ground, car space: bumpers, sills, sump, roof, shoulders. */
-const POINTS = new Float64Array(VEHICLE.points);
+const POINTS = new Float64Array(VEHICLE.points.length); onVehicle(() => POINTS.set(VEHICLE.points));
 /** Radius of the corners of the body seen from above. Sheet metal gives way, so a trunk that is hit by a corner lets the car slip past. */
 const ROUND = .42;
 /** What a tree, stone or stack does to the car. `share` below: 1 = it stands in front of the middle of the car, 0 = it only touches the side.

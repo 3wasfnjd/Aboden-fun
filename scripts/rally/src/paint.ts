@@ -1,4 +1,4 @@
-import { VEHICLE } from './vehicle';
+import { onVehicle, VEHICLE } from './vehicle';
 /** ورشة الشاص: لون الدهان والاستكرات والكتابة على الزجاج الخلفي. تتغير مباشرة بدون إعادة تحميل. */
 export interface Paint { color: string; sticker: string; text: string }
 export const COLORS: { id: string; title: string; hex: string }[] = [
@@ -7,10 +7,10 @@ export const COLORS: { id: string; title: string; hex: string }[] = [
 export const STICKERS: { id: string; title: string }[] = [{ id: 'none', title: 'بدون' }, { id: 'factory', title: 'خطوط الوكالة' }, { id: 'classic', title: 'خطوط قديمة' }, { id: 'sadu', title: 'سدو' }, { id: 'race', title: 'رقم سباق' }, { id: 'sunset', title: 'غروب' }, { id: 'flame', title: 'لهب' }];
 export const PHRASES = ['', 'ما شاء الله', 'ملك الطعوس', 'لا تلحقني', 'هدّها يا شاص'];
 /** لون كل سيارة أول ما تفتح */
-const FIRSTS: Record<string, { color: string; sticker: string; text: string }> = { shas: { color: 'beige', sticker: 'factory', text: '' }, lexus: { color: 'black', sticker: 'none', text: '' }, landcruiser: { color: 'white', sticker: 'none', text: '' }, gmc: { color: 'beige', sticker: 'none', text: '' }, haval: { color: 'grey', sticker: 'none', text: '' } };
-const KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id), FIRST: Paint = FIRSTS[VEHICLE.id] ?? FIRSTS.shas;
+const FIRSTS: Record<string, { color: string; sticker: string; text: string }> = { shas: { color: 'beige', sticker: 'factory', text: '' }, lexus: { color: 'white', sticker: 'none', text: '' }, landcruiser: { color: 'silver', sticker: 'none', text: '' }, gmc: { color: 'beige', sticker: 'none', text: '' }, haval: { color: 'grey', sticker: 'none', text: '' } };
+let KEY = '', FIRST: Paint = FIRSTS.shas;
 export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, text: String(q.text ?? '').slice(0, 18) }; } catch { /* نافذة خاصة */ } return { ...FIRST }; }
-export let paint = loadPaint(); let version = 1; export const paintVersion = () => version;
+export let paint: Paint = FIRST; let version = 1; onVehicle(() => { KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id); FIRST = FIRSTS[VEHICLE.id] ?? FIRSTS.shas; paint = loadPaint(); version++; }); export const paintVersion = () => version;
 export function setPaint(p: Partial<Paint>) { paint = { ...paint, ...p }; paint.text = paint.text.slice(0, 18); version++; try { localStorage.setItem(KEY, JSON.stringify(paint)); } catch { /* نافذة خاصة */ } }
 /** اللون الخطي للدهان المختار */
 export function paintColor(): [number, number, number] { const h = COLORS.find(c => c.id === paint.color)!.hex, f = (k: number) => { const x = parseInt(h.slice(k, k + 2), 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return [f(1), f(3), f(5)]; }

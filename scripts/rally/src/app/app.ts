@@ -14,6 +14,7 @@ import { mat4 } from '../core/math';
 import { Game } from '../game/game';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
 import { setPaint } from '../paint';
+import { useVehicle, VEHICLE, VEHICLES } from '../vehicle';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
 import { boot, lite, setSimple, smooth } from '../mobile/settings';
 import { Recorder } from '../mobile/recorder';
@@ -45,8 +46,8 @@ export class App {
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
     if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), info: () => this.info(), show: a => { if (a === null) this.room = null; else if (this.room) this.room.want = a; else this.room = { a, want: a, idle: 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
-      reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, speed: f.speed, cam: f.cam, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
-      place: p => { const g = this.game!; if (p) { g.place = p; } return g.place; }, quest: (c, here) => { const g = this.game!; if (c && here) g.quests?.start(c, g.traffic, g.car); else if (c) this.go(() => g.challenge(c)); else g.quests?.stop(); }, done: () => this.game?.quests?.done ?? new Set() });
+      reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
+      place: p => { const g = this.game!; g.resume(); if (g.phase !== 'drive') g.start(); g.quests?.stop(); g.spawn(p); }, spot: () => { const g = this.game!, q = g.quests?.target; return { x: g.car.x, y: g.car.y, yaw: Math.atan2(-g.view.matrix[8], -g.view.matrix[9]), car: g.car.yaw, goal: q ? { x: q.x, y: q.y } : null }; }, world: () => this.track as unknown as World, vehicle: (id, tell) => this.change(id, tell), quest: (c, here) => { const g = this.game!; if (c && here) g.quests?.start(c, g.traffic, g.car); else if (c) this.go(() => g.challenge(c)); else g.quests?.stop(); }, done: () => this.game?.quests?.done ?? new Set() });
   }
 
   // ---------------------------------------------------------------- start
@@ -66,13 +67,13 @@ export class App {
     const S = this.scene = new Scene(gpu, this.canvas, track, p, { w: p.w, h: p.h }); if (p.car) S.R.car.car.folder = p.car; this.stats = new Stats(S.R, this.pace); this.hooks();
     if (WORLD) (track as unknown as { gates: unknown }).gates = new Challenges(track as unknown as World).gates; await Promise.all([S.load(loader, loading, p.no), p.audio ? loading.tryRun('Sound', 1, () => this.sound.load(loader)) : null]);
     if (p.film !== null) { this.film = new FilmMoment(track, p.shot); await this.settleSize(); return; }
-    this.game = new Game(track, null, this.settings); try { const q = sessionStorage.getItem('aboden.rally.place') as Place | null; if (q && WORLD) { this.game.place = q; sessionStorage.removeItem('aboden.rally.place'); } } catch { /* نافذة خاصة */ } this.game.counts = !p.test; if (p.cam) this.game.camera = this.game.menuCamera = p.cam; await loading.run('Shaders', 2, () => this.warmUp(x => loading.part('Shaders', x))); this.use(this.settings); loader.release();
+    this.game = new Game(track, null, this.settings); this.game.counts = !p.test; if (p.cam) this.game.camera = this.game.menuCamera = p.cam; await loading.run('Shaders', 2, () => this.warmUp(x => loading.part('Shaders', x))); this.use(this.settings); loader.release();
   }
 
   /** Everything that will be drawn is drawn once behind the loading screen: shaders are compiled, textures arrive, buffers get their size. */
   private async warmUp(tell: (done: number) => void) {
     const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: [number, Settings['quality'] | null, typeof G.camera][] = this.p.test ? [[Math.max(this.p.s ?? 20, 11), null, 'chase']] : DESERT ? [[MAP.start + 30, null, 'chase'], [MAP.start + 160, null, 'chase']] : [[20, null, 'chase'], [520, null, 'chase'], [560, null, 'chase'], [900, null, 'trackside'], [1200, null, 'chase'], [1200, null, 'trackside'], [60, null, 'trackside']];
-    let n = 0; const steps = places.length + 4; if (WORLD) places.push([0, null, 'chase']); for (const [s, , cam] of places) { tell(n++ / steps); if (WORLD) { G.start(); G.spawn((['highway', 'nafud', 'farm'] as Place[])[n % 3]); } else G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
+    let n = 0; const steps = places.length + 4; if (WORLD) places.push([0, null, 'chase']); for (const [s, , cam] of places) { tell(n++ / steps); if (WORLD) { G.start(); G.spawn((['yard', 'nafud', 'farm'] as Place[])[n % 3]); } else G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
     // تأكد أن الانعكاسات الحية سليمة على هذا الجوال؛ وإلا نعيد الفتح بالبسيطة (الملفات محفوظة فالفتح الثاني سريع)
     const probes = S.parts.get('probes'), wrong = probes ? await probes.check().catch(() => '') : ''; if (wrong) { console.warn(wrong); if (setSimple(true)) { boot(null); location.reload(); await new Promise(() => {}); } }
     await this.calibrate(() => tell(n++ / steps)); if (this.dead) return; this.choose(); this.preset(); G.camera = this.p.cam ?? 'chase'; G.toMenu(); S.restart(G);
@@ -160,6 +161,13 @@ export class App {
   private ready() { this.damaged.then(() => this.scene.done()).then(nextFrame).then(() => { window.__ready = true; }); }
 
   // ---------------------------------------------------------------- changes
+  private changing = false;
+  /** سيارة ثانية بدون إعادة فتح: تُحمّل والقديمة ظاهرة، ثم تتبدل في لقطة وحدة */
+  private async change(id: string, tell: (x: number) => void): Promise<boolean> {
+    const v = VEHICLES.find(q => q.id === id); if (!v || this.changing) return false; if (v.id === VEHICLE.id) return true; this.changing = true;
+    try { const R = this.scene.R, C = R.car.car; await this.files.folder(v.folder, x => tell(x * .9)); const set = await C.make(this.files, R.textures, 'exterior', v.folder); await this.gpu.queue.onSubmittedWorkDone(); this.files.release(); if (this.dead) return false; useVehicle(id); C.install(set); this.game!.refit(); this.scene.restart(this.game!); tell(1); return true; }
+    catch (e) { console.warn('car stays:', String(e)); return false; } finally { this.changing = false; }
+  }
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
   private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */

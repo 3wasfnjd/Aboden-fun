@@ -8,10 +8,8 @@ world: { id: 'world', title: 'الشاص', text: 'خط سريع ونفود وط�
   highway: { id: 'highway', title: 'الخط السريع', text: '5 كم بين الرمال، والخط فيه سيارات', start: 10, finish: 5000, length: 5200, sunAzimuth: 122 * R, sunElevation: 36 * R, sun: [4.6, 4.0, 3.15], sand: [.53, .375, .215], zenith: [.15, .33, .74], horizon: [.80, .79, .76], haze: .00042 },
   forest: { id: 'forest', title: 'الغابة', text: '1.5 كم من الطريق المبلل', start: 10, finish: 1500, length: 1604, sunAzimuth: 0, sunElevation: 0, sun: [3.4, 2.4, 1.5], sand: [0, 0, 0], zenith: [0, 0, 0], horizon: [0, 0, 0], haze: 0 },
 };
-const KEY = 'aboden.rally.map';
-function pick(): MapId { try { const q = new URLSearchParams(location.search).get('map') ?? (localStorage.getItem(KEY) === 'forest' ? 'forest' : 'world'); if (q && q in MAPS) return q as MapId; } catch { /* خارج المتصفح أو نافذة خاصة */ } return (globalThis as { __map?: MapId }).__map ?? 'world'; }
+function pick(): MapId { try { const q = new URLSearchParams(location.search).get('map') ?? 'world'; if (q && q in MAPS) return q as MapId; } catch { /* خارج المتصفح أو نافذة خاصة */ } return (globalThis as { __map?: MapId }).__map ?? 'world'; }
 export const MAP = MAPS[pick()], DESERT = MAP.id !== 'forest', WORLD = MAP.id === 'world', DUNES = WORLD || MAP.id === 'nafud', ROAD = MAP.id === 'highway';
-export function setMap(id: MapId) { let kept = false; try { localStorage.setItem(KEY, id); kept = localStorage.getItem(KEY) === id; } catch { /* نافذة خاصة */ } const u = new URL(location.href); u.searchParams.delete('map'); if (!kept) u.searchParams.set('map', id); if (u.href === location.href) location.reload(); else location.href = u.href; }
 
 /** مقطع الخط السريع، بالمتر من وسط مسارنا: + يمين */
 export const LANE = 3.65, OURS = [-6.6, 8.2] as const, WALL = -11.6, OTHER = -23.2, FLAT = [-37, 12] as const, BLEND = 48;

@@ -1,4 +1,4 @@
-import { CAR_WGSL } from '../vehicle';
+import { liveSizes } from '../vehicle';
 /** WebGPU device, small helpers and the timer for the passes. */
 
 export class Unsupported extends Error {}
@@ -39,7 +39,7 @@ export function target(d: GPUDevice, t: TargetDesc): GPUTexture {
 
 /** Shader module; compile errors are printed with the source lines around them. */
 export function shader(d: GPUDevice, code: string, label: string): GPUShaderModule {
-  if (/\bCAR_[A-Z]/.test(code)) code = CAR_WGSL + code; const m = d.createShaderModule({ code, label });
+  if (/\bCAR_[A-Z]/.test(code)) code = liveSizes(code); const m = d.createShaderModule({ code, label });
   m.getCompilationInfo().then(i => { for (const e of i.messages) if (e.type === 'error') { const l = code.split('\n'); console.error(`WGSL ${label}:${e.lineNum}:${e.linePos} ${e.message}\n${l.slice(Math.max(0, e.lineNum - 3), e.lineNum + 2).map((x, k) => `${Math.max(0, e.lineNum - 3) + k + 1}| ${x}`).join('\n')}`); } });
   return m;
 }

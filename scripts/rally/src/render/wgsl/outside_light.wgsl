@@ -34,7 +34,8 @@ fn beside_sky(rel: vec3f) -> f32 { let p = beside(rel); if (p.z > .9 || p.z < -2
 // ---- lamps. Numbers of the film (lamps.py): light per steradian = main beam + wide part + stray light, colours, places.
 const BESIDE_WARM = vec3f(1, .832, .57);
 const BESIDE_RED = vec3f(1, .045, .015);
-const BESIDE_FRONT = array<vec4f, 4>(vec4f(-CAR_LAMP.x, CAR_LAMP.yz, 0), vec4f(-CAR_LAMP.x * .35, CAR_LAMP.y + .07, CAR_LAMP.z + .033, 1), vec4f(CAR_LAMP.x * .35, CAR_LAMP.y + .07, CAR_LAMP.z + .033, 1), vec4f(CAR_LAMP.x, CAR_LAMP.yz, 0));   // head lamps, two pairs of the lamp pod
+/** head lamps, two pairs of the lamp pod */
+fn beside_front(k: i32) -> vec4f { let s = select(-1.0, 1.0, k > 1); if (k == 0 || k == 3) { return vec4f(CAR_LAMP.x * s, CAR_LAMP.yz, 0); } return vec4f(CAR_LAMP.x * .35 * s, CAR_LAMP.y + .07, CAR_LAMP.z + .033, 1); }
 /** Head lamp (x) or a pair of the pod (y = 1) in the direction d (car space, any length). */
 fn beside_beam(d: vec3f, pod: f32) -> f32 {
   if (d.y < .02) { return 0; } let t = vec2f(d.x, d.z) / d.y + vec2f(0, .028); let q = t * t;
@@ -55,7 +56,7 @@ fn beside_lamps_ground(rel: vec3f, v: vec3f, n: vec3f, albedo: vec3f, m: vec3f, 
   let p = beside(rel); let where_ = beside_reach(p); if (where_ == 0) { return vec3f(0); } var sum = vec3f(0); let count = select(2, 4, where_ > 0);
   let NcV = max(dot(m, v), .02); let NwV = max(dot(w, v), .02);
   for (var k = 0; k < count; k++) {
-    var at = vec3f(CAR_REAR.x * (2 * f32(k) - 1), CAR_REAR.yz); var pod = 0.0; if (where_ > 0) { let q = BESIDE_FRONT[k]; at = q.xyz; pod = q.w; }
+    var at = vec3f(CAR_REAR.x * (2 * f32(k) - 1), CAR_REAR.yz); var pod = 0.0; if (where_ > 0) { let q = beside_front(i32(k)); at = q.xyz; pod = q.w; }
     let d = p - at; let d2 = dot(d, d) + .01; let far = sqrt(d2); var e = 0.0; if (where_ > 0) { e = beside_beam(d, pod); } else { e = beside_tail() * max(-d.y / far, 0); } e /= d2; if (e < .0008) { continue; }
     let l = -(F.carX * d.x + F.carY * d.y + F.carZ * d.z) / far; let h = normalize(l + v); let f = fresnel1(.02, sat(dot(v, h))); let NoL = max(dot(n, l), 0); let NcL = max(dot(m, l), 0); let NwL = max(dot(w, l), 0);
     let soft = .018 / far;                                                   // size of the lens as an angle: it widens the shine a little

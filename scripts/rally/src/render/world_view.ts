@@ -44,6 +44,10 @@ export class OpenWorld {
 
   private ribbons(d: GPUDevice) {
     const W = this.W, V: number[] = [], I: number[] = []; let id = 0; for (const w of W.ways) {
+      if (w.name === 'yard') {   // ساحة: حلقات حول خط الوسط
+        id++; const N = 72, rings = [0, .5, .92, 1, 1 + EDGE * .5 / w.w, 1 + EDGE / w.w], base = V.length / 10; for (const q of rings) for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, end = Math.sin(a) >= 0 ? w.n - 1 : 0, h = w.h[end], r = q * w.w, x = w.x[end] + Math.cos(a) * Math.cos(h) * r + Math.sin(a) * Math.sin(h) * r, y = w.y[end] - Math.cos(a) * Math.sin(h) * r + Math.sin(a) * Math.cos(h) * r, z = W.ground(x, y) + (q > 1 ? .03 : .004); V.push(x, y, z, r, a * w.w, w.w, 4, 0, 0, 1); }
+        for (let r = 0; r + 1 < rings.length; r++) for (let k = 0; k < N; k++) { const a = base + r * N + k, b = base + r * N + (k + 1) % N; I.push(a, a + N, b, b, a + N, b + N); } continue;
+      }
       const cross = [-(w.w + EDGE), -(w.w + EDGE * .5), -w.w, w.w, w.w + EDGE * .5, w.w + EDGE], kind = w.name === 'nafud' ? 3 : w.lanes, L = w.s[w.n - 1], base = V.length / 10; id++;
       for (let i = 0; i < w.n; i++) { const cs = Math.cos(w.h[i]), sn = Math.sin(w.h[i]), a = Math.max(0, i - 1), b = Math.min(w.n - 1, i + 1), slope = (w.z[b] - w.z[a]) / Math.max(w.s[b] - w.s[a], .1), l = 1 / Math.hypot(slope, 1); for (const c0 of cross) { const c = w.air[i] ? Math.max(-(w.w + .7), Math.min(w.w + .7, c0)) : c0, x = w.x[i] + cs * c, y = w.y[i] - sn * c, z = (Math.abs(c) <= w.w + .71 && (w.air[i] || Math.abs(c) <= w.w) ? w.z[i] : W.ground(x, y)) + .012 * id; V.push(x, y, z, c, w.s[i] - L, w.w, kind, -slope * sn * l, -slope * cs * l, l); } if (i) for (let k = 0; k < 5; k++) { const p = base + i * 6 + k, q = p - 6; I.push(q, q + 1, p, q + 1, p + 1, p); } }
       // جوانب الكوبري وبطنه

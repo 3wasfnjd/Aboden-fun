@@ -3,14 +3,14 @@
  * Works in fixed steps of time and takes all chance from the clock of the car, so a replay throws the same water as the drive.
  */
 import { DESERT } from '../map';
-import { VEHICLE } from '../vehicle';
+import { onVehicle, VEHICLE } from '../vehicle';
 import type { FrameInput } from '../render/parts';
 import { CAR } from '../physics/params';
 import { surfacePoint, Track } from '../world/track';
 
 export const TICK = 1 / 240, JOB = 24, DROP_JOBS = 640, PUFF_JOBS = 320;
 /** What a job makes. 1 – 5 drops: off the tread, beside the tyre, out of puddles, beside the bonnet, in front of a sliding wheel. 6 and 8 solid bits: dirt, leaves. From 10 on mist: behind the wheels, off the sheets, off the water beside the bonnet, tyre steam, exhaust, dark puff. */
-export const KIND = { tread: 1, side: 2, sheet: 3, bow: 4, plough: 5, mud: 6, leaf: 8, mist: 10, skin: 11, front: 12, steam: 13, haze: 15, soot: 16 } as const;
+export const KIND = { tread: 1, side: 2, sheet: 3, bow: 4, plough: 5, mud: 6, leaf: 8, mist: 10, skin: 11, front: 12, steam: 13, /** دخان الكفرات على الأسفلت: أبيض، يكبر ويعلق */ smoke: 14, haze: 15, soot: 16 } as const;
 /** The wheels every 1/120 s, for the sheets: a ring of 256 moments with 4 wheels each, then the wheels right now. */
 export const MOMENTS = 256, SLOT = 16, SLOTS = MOMENTS * 4 + 4, STRIPS = 2048; const SKIN_LIFE = .85;
 
@@ -19,7 +19,7 @@ const hash = (a: number, b: number) => { let x = Math.imul(a ^ Math.imul(b, 0x9E
 /** numbers per wheel in a snapshot: place, direction of the way, speed over the ground, speed of the tread, water, dirt, soft, on the ground, slope of the ground, heading of the wheel, slip along and across */
 const W = 17, CARV = 4 * W, TIP = CARV + 3, SNAP = TIP + 9;
 /** mouth of the exhaust, middle of the rear bumper (car space) */
-const MOUTH = VEHICLE.exhaust, TAIL = [0, VEHICLE.tail, .1];
+let MOUTH = VEHICLE.exhaust; const TAIL = [0, 0, .1]; onVehicle(() => { MOUTH = VEHICLE.exhaust; TAIL[1] = VEHICLE.tail; });
 interface Aim { fx?: number; fy?: number; v?: number; hx?: number; hy?: number; spin?: number; water?: number; p?: number[] }
 
 /** How much of everything, 1 = as chosen below. The film shows about a third of the water that such a car moves; the game shows more of it. */
@@ -84,7 +84,8 @@ export class Emitter {
     const put = (kind: number, area: number, count: number, aim?: Aim) => this.job(kind, k, w, area * TICK, count * TICK, e0, e1, a, b, aim), slipL = Math.abs(g(15)), slipQ = Math.abs(g(16)), slide = Math.hypot(slipL, slipQ), dirt = g(8);
     if (DESERT) {   // غبار ورمل يتطاير، ودخان كفر على الإسفلت
       const sand = clamp(soft + .25 * dirt), work = clamp(speed / 22) + clamp(slide / 6) * 1.4, puff = sand * work * (rear ? 1.25 : .8); if (puff > .02) { put(KIND.mist, 9 * puff, 1200 * Math.min(puff, 1.5)); this.haze += 5 * puff; put(KIND.mud, .01, 1500 * sand * Math.min(1.6, .1 + slide / 6 + speed / 45)); }
-      if (slide > 1.5) { const sx = g(3) * v - g(13) * U, sy = g(4) * v - g(14) * U, l = Math.hypot(sx, sy) || 1, k = clamp((slide - 1.5) / 9, 0, 1.4); put(KIND.steam, (2.2 + 5 * sand) * k, 520 * Math.min(k, 1), { fx: sx / l, fy: sy / l, spin: .42 * Math.min(l, 18), hx: g(3), hy: g(4), v: v * .38 }); } return;
+      if (slide > 2 && soft < .5) { const sx = g(3) * v - g(13) * U, sy = g(4) * v - g(14) * U, l = Math.hypot(sx, sy) || 1, k = clamp((slide - 2) / 9, 0, 1.3) * (rear ? 1 : .35) * (1 - soft * 2); put(KIND.smoke, 85 * k, 640 * Math.min(k, 1), { fx: sx / l, fy: sy / l, spin: .30 * Math.min(l, 16), hx: g(3), hy: g(4), v: v * .30 }); }
+      if (slide > 1.5 && soft + dirt > .25) { const sx = g(3) * v - g(13) * U, sy = g(4) * v - g(14) * U, l = Math.hypot(sx, sy) || 1, k = clamp((slide - 1.5) / 9, 0, 1.4); put(KIND.steam, (2.2 + 5 * sand) * k, 520 * Math.min(k, 1), { fx: sx / l, fy: sy / l, spin: .42 * Math.min(l, 18), hx: g(3), hy: g(4), v: v * .38 }); } return;
     }
     // m² of drops per second and how many of them are drawn
     put(KIND.tread, .30 * (rear ? 1.3 : 1) * q * film * wet * AMOUNT.tread, 2300 * Math.min(q, 1.2) * (1 + .15 * film));
