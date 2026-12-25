@@ -11,7 +11,9 @@ export function extras(): { vb: Uint8Array; ib: number[]; items: Record<string, 
   board('sign_yard', 3.6, 2.4, 2.2, [640, 1792, 1024, 2048]);
   item('flood', () => { box(0, 0, -.5, .16, .16, 10.6, STEEL); box(0, -.05, 9.7, 1.9, .18, .75, STEEL); for (const x of [-.62, 0, .62]) box(x, -.16, 9.82, .5, .05, .5, [.92, .91, .86]); });
   // منارة الدورية: قاعدة سوداء وعدستان، والألوان والوميض في البرنامج
-  item('beacon', () => { box(0, -.12, 2.03, 1.16, .30, .05, [.03, .03, .035]); box(-.33, -.12, 2.08, .46, .25, .115, [.03, .10, 1]); box(.33, -.12, 2.08, .46, .25, .115, [1, .03, .02]); box(0, -.12, 2.08, .16, .22, .10, [.8, .8, .8]); });
+item('beacon', () => { const K: [number, number, number] = [.012, .012, .014], B: [number, number, number] = [.02, .10, 1]; box(0, -.12, 2.03, 1.24, .32, .05, K); box(-.36, -.12, 2.08, .50, .27, .12, B); box(.36, -.12, 2.08, .50, .27, .12, B); box(0, -.12, 2.08, .18, .24, .11, [.75, .75, .78]);
+    // الصدام الأسود، ولمبتان زرق عليه
+    for (const x of [-.40, .40]) box(x, 2.60, .36, .09, .10, .80, K); for (const z of [.52, .82, 1.08]) box(0, 2.62, z, 1.0, .07, .075, K); for (const x of [-.22, .22]) box(x, 2.67, .92, .20, .05, .07, B); });
   item('pillar', () => { box(0, 0, -.5, 1.05, 1.05, 6.3, GRAY); box(0, 0, 5.1, 1.35, 4.6, .78, GRAY); });
   const n = rows.length, vb = new Uint8Array(n * 20), v = new DataView(vb.buffer), pos = half(new Float32Array(rows.flatMap(r => [r[0], r[1], r[2], 1]))), uv = half(new Float32Array(rows.flatMap(r => [r[9], r[10]]))); rows.forEach((r, i) => { for (let k = 0; k < 4; k++) v.setUint16(i * 20 + k * 2, pos[i * 4 + k], true); for (let k = 0; k < 3; k++) { v.setInt8(i * 20 + 8 + k, Math.round(r[3 + k] * 127)); vb[i * 20 + 12 + k] = Math.round(r[6 + k] * 255); } vb[i * 20 + 15] = 255; v.setUint16(i * 20 + 16, uv[i * 2], true); v.setUint16(i * 20 + 18, uv[i * 2 + 1], true); }); return { vb, ib: I, items };
 }

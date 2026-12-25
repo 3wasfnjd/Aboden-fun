@@ -44,7 +44,7 @@ class Ring {
   }
 }
 
-interface Fuming { x: number; y: number; z: number; side: number; yaw: number; v: number; crush: number[] }
+interface Fuming { x: number; y: number; z: number; side: number; yaw: number; v: number; dv: number; crush: number[] }
 export class Effects {
   readonly emit = new Emitter(); /** for measurements, what is left out: 1 drops, 2 parcels of mist, 4 rain, 8 sheets, 16 everything that is computed, 32 picture of the mist, 64 all that is drawn over the world, 128 the mist over it, 256 clouds after a blow */ skip = 0; private drops = new Ring(DROPS, DROP_LIFE); private puffs = new Ring(PUFFS, PUFF_LIFE); private f = new Float32Array(72); private u = new Uint32Array(this.f.buffer);
   private uniform!: GPUBuffer; private jobs!: GPUBuffer; private args!: GPUBuffer; private compute!: GPUBindGroup; private birthLayout!: GPUBindGroupLayout; private drawLayout!: GPUBindGroupLayout; private streaks!: GPUBuffer; private blobs!: GPUBuffer; private birth!: GPUBindGroup;
@@ -101,6 +101,7 @@ export class Effects {
   private burning(i: FrameInput) {
     const L = this.emit.fumes, m = i.car, S = i.state!, w = (i.damage?.state as { wear?: number } | undefined)?.wear ?? 0, T = Track.last as unknown as { traffic?: { cars: Fuming[] }; police?: { cars: (Fuming & { on: boolean; wear: number })[] } } | null; L.length = 0; if (w > .34 && !i.cockpit) { const y = VEHICLE.nose - .85, z = VEHICLE.shoulder + .02, k = Math.min(1, (w - .28) / .6); L.push({ x: m[4] * y + m[8] * z + m[12], y: m[5] * y + m[9] * z + m[13], z: m[6] * y + m[10] * z + m[14], vx: S.vx, vy: S.vy, k: .25 + .75 * k, dark: Math.max(0, (w - .62) * 2) }); }
     const put = (c: Fuming, k: number, dark: number) => { if (L.length > 4 || Math.hypot(c.x - i.camera[12], c.y - i.camera[13]) > 130) return; const h = c.side + c.yaw, s = Math.sin(h), q = Math.cos(h); L.push({ x: c.x + s * 1.5, y: c.y + q * 1.5, z: c.z + 1.22, vx: Math.sin(c.side) * c.v, vy: Math.cos(c.side) * c.v, k, dark }); };
+    for (const c of T?.police?.cars ?? []) if (c.on && c.wear < 1 && Math.abs(c.dv) > 3.5 && L.length < 4 && Math.hypot(c.x - i.camera[12], c.y - i.camera[13]) < 90) { const s = Math.sin(c.side), q = Math.cos(c.side); L.push({ x: c.x - s * 1.5, y: c.y - q * 1.5, z: c.z + .15, vx: (s * c.v + q * c.dv) * .5, vy: (q * c.v - s * c.dv) * .5, k: Math.min(1, Math.abs(c.dv) / 12), dark: 0 }); }   // دخان كفراتها
     for (const c of T?.police?.cars ?? []) if (c.on && (c.wear > .5 || c.crush[0] > .7)) put(c, c.wear >= 1 ? 1 : .4, c.wear >= 1 ? .8 : .1); for (const c of T?.traffic?.cars ?? []) if (c.crush[0] > .45 || c.crush[1] > .85) put(c, .3 + .6 * c.crush[0], c.crush[0] > .8 ? .5 : 0);
   }
 
