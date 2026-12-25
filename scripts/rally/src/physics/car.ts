@@ -8,7 +8,7 @@ import { Rim, rimAngle } from './hands.ts';
 import { Grip, mixGrip, tyreForce } from './tyre.ts';
 import { Powertrain } from './powertrain.ts';
 import { Collider } from './collide.ts';
-import { DESERT } from '../map.ts';
+import { DESERT, WORLD } from '../map.ts';
 import { asin, atan2, cos, exp, pow, sin } from './num.ts';
 
 /** What reaches the car after the driving help. */
@@ -97,7 +97,7 @@ export class Car {
     const p = this.p, g = this.track, R = this.R, pos = this.pos, vel = this.vel, rot = this.rot, rx0 = R[0], ry0 = R[1], rz0 = R[2], fx0 = R[3], fy0 = R[4], fz0 = R[5], ux = R[6], uy = R[7], uz = R[8]; this.inp = c; this.t += DT; if (this.drive.shiftTime === 0) this.emit(this.drive.shiftDir > 0 ? 'shiftUp' : 'shiftDown', .35 + .65 * this.drive.boost);
     const ox = rx0 * rot[0] + fx0 * rot[1] + ux * rot[2], oy = ry0 * rot[0] + fy0 * rot[1] + uy * rot[2], oz = rz0 * rot[0] + fz0 * rot[1] + uz * rot[2];                 // turning speed in the world
     const vfwd = vel[0] * fx0 + vel[1] * fy0 + vel[2] * fz0, speed = Math.sqrt(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
-    g.sample(this.s, this.road); const head = this.road.heading, curv = this.road.curvature;
+    if (WORLD) (g as unknown as { zq: number }).zq = pos[2]; g.sample(this.s, this.road); const head = this.road.heading, curv = this.road.curvature;
     // ---- steering: the wheel inside the bend turns further
     { const st = this.steerNow = clamp(c.steer, -p.steerMax, p.steerMax), k = p.ackermann * st * st * p.trackHalf / p.wheelbase; this.steer[0] = st - k; this.steer[1] = st + k; }
     this.rim.step(rimAngle(this.steerNow, p.steerMax));

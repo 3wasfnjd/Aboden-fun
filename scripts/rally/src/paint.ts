@@ -1,3 +1,4 @@
+import { VEHICLE } from './vehicle';
 /** ورشة الشاص: لون الدهان والاستكرات والكتابة على الزجاج الخلفي. تتغير مباشرة بدون إعادة تحميل. */
 export interface Paint { color: string; sticker: string; text: string }
 export const COLORS: { id: string; title: string; hex: string }[] = [
@@ -5,7 +6,9 @@ export const COLORS: { id: string; title: string; hex: string }[] = [
   { id: 'olive', title: 'زيتي', hex: '#4b5237' }, { id: 'sky', title: 'سماوي', hex: '#6fa3bd' }, { id: 'blue', title: 'كحلي', hex: '#17294f' }, { id: 'silver', title: 'فضي', hex: '#a3a8ab' }, { id: 'grey', title: 'رصاصي', hex: '#4d5154' }, { id: 'black', title: 'أسود', hex: '#101214' }];
 export const STICKERS: { id: string; title: string }[] = [{ id: 'none', title: 'بدون' }, { id: 'factory', title: 'خطوط الوكالة' }, { id: 'classic', title: 'خطوط قديمة' }, { id: 'sadu', title: 'سدو' }, { id: 'race', title: 'رقم سباق' }, { id: 'sunset', title: 'غروب' }, { id: 'flame', title: 'لهب' }];
 export const PHRASES = ['', 'ما شاء الله', 'ملك الطعوس', 'لا تلحقني', 'هدّها يا شاص'];
-const KEY = 'aboden.rally.paint', FIRST: Paint = { color: 'beige', sticker: 'factory', text: '' };
+/** لون كل سيارة أول ما تفتح */
+const FIRSTS: Record<string, { color: string; sticker: string; text: string }> = { shas: { color: 'beige', sticker: 'factory', text: '' }, lexus: { color: 'black', sticker: 'none', text: '' }, landcruiser: { color: 'white', sticker: 'none', text: '' }, gmc: { color: 'beige', sticker: 'none', text: '' }, haval: { color: 'grey', sticker: 'none', text: '' } };
+const KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id), FIRST: Paint = FIRSTS[VEHICLE.id] ?? FIRSTS.shas;
 export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, text: String(q.text ?? '').slice(0, 18) }; } catch { /* نافذة خاصة */ } return { ...FIRST }; }
 export let paint = loadPaint(); let version = 1; export const paintVersion = () => version;
 export function setPaint(p: Partial<Paint>) { paint = { ...paint, ...p }; paint.text = paint.text.slice(0, 18); version++; try { localStorage.setItem(KEY, JSON.stringify(paint)); } catch { /* نافذة خاصة */ } }
@@ -25,7 +28,7 @@ function classic(c: C2) {   // ثلاثة أشرطة متدرجة تنكسر ع�
   S.forEach((q, k) => { const z = 1.145 - k * .062, t = .046; c.fillStyle = q; c.beginPath(); const p: [number, number][] = [[-2.62, z], [.02 + k * .05, z], [.34 + k * .05, z - .17], [2.12 - k * .1, z - .17], [2.05 - k * .1, z - .17 - t], [.31 + k * .05, z - .17 - t], [-.01 + k * .05, z - t], [-2.62, z - t]]; p.forEach(([y, h], i) => i ? c.lineTo(X(y), Y(h)) : c.moveTo(X(y), Y(h))); c.closePath(); c.fill(); });
 }
 /** خطوط الشاص البيج: زيتي وبني وعنابي مع نقش قشور يذوب في لون السيارة. الإحداثيات بالمليمتر: س من محور العجل الأمامي للخلف، ص الارتفاع. */
-const FRONT = 1.49;
+const FRONT = 1.60;
 function factory(c: C2) {
   const k = 5.45 / 1000, A = (x: number, y: number): [number, number] => [X(FRONT - (130 + x / 4 - 200) * k), Y((590 - 370 - y / 4) * k)], B = (x: number, y: number): [number, number] => [X(FRONT - (595 + x / 4.947 - 200) * k), Y((584 - 370 - (y - 400) / 4.947) * k)];
   const OL = '#66502a', LT = '#8d7543', DK = '#331e14', MA = '#6d1329', MD = '#3f0d18', PALE = '#ead9ae'; type M = typeof A;

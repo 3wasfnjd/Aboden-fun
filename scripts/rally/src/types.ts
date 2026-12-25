@@ -86,6 +86,7 @@ export interface Weather {
   sun: number;
   /** direction to the sun: heading and height, rad */
   sunAzimuth: number; sunElevation: number;
+  /** جو المكان في العالم المفتوح ٠ … ١ */ wet?: number;
   /** 1 = fog of the film */
   fog: number;
   /** brightness of the sky, 1 = film */
@@ -128,6 +129,7 @@ export interface RunResult { time: number; splits: number[]; penalties: number; 
 /** What the interface shows; passed every frame. */
 export interface HudState {
   /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
+  /** التحدي الشغال، ورسالة لمرة واحدة */ quest?: { title: string; text: string } | null; say?: { text: string; good: boolean } | null;
   target?: { n: number; of: number; distance: number; angle: number } | null;
   /** الخط السريع: كم سيارة تجاوزنا */
   passed?: number;

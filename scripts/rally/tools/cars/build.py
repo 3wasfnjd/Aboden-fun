@@ -69,6 +69,14 @@ def wheels_out(V, I, gid, names, only=None):
 def soup(k, P): v = f4(P.reshape(-1, 3)); i = i4(np.arange(len(v)).reshape(-1, 3)); C.build(k, ptr(v), ptr(i), len(i))
 
 
+def far_mesh(V, NV, uv, I, gid, names):          # الشكل البعيد والظل: خطأ أصغر من إزاحة الظل حتى لا يتبقع الدهان
+    inside = lambda n: MAT.get(n.split('|')[3], OTHER)[4]; return groups_simplify(V, np.concatenate([NV * .05, uv * .5], 1), I, gid, names, lambda n: .03 if inside(n) else .010 if 'wheel' in n else .006, lambda n: .08, 'b', [1, 1, 1, .3, .3], ['Prune'])
+
+
+def relod():
+    z = dict(np.load(f'{W}/mesh.npz')); names = [str(n) for n in z['names']]; z['J'], z['gj'] = far_mesh(z['V'], z['N'], z['uv'], z['I'], z['gid'], names); np.savez(f'{W}/mesh.npz', **z); log('far mesh', len(z['J']))
+
+
 def geometry():
     P, N, G, U0 = load(); names = sorted(set(G)); gid = np.array([names.index(g) for g in G]) if len(names) < 500 else None; fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ok = np.linalg.norm(fn, axis=1) > 1e-10; P, N, gid, fn, U0 = P[ok], N[ok], gid[ok], unit(fn[ok]), U0[ok]; print({n: int((gid == k).sum()) for k, n in enumerate(names)}); log(len(P), 'triangles', len(names), 'groups')
     glass = np.array(['|glass|' in n for n in names])[gid]; V0 = P.reshape(-1, 3); I0 = np.arange(len(V0)).reshape(-1, 3); solid, src = wheels_out(V0, I0[~glass], gid[~glass], names); soup(0, solid); c = f4(P.mean(1)); n = f4(fn); a, b = np.zeros(len(P), np.float32), np.zeros(len(P), np.float32); m = f4(-fn); C.exposure(len(P), ptr(c), ptr(n), 64, ptr(a)); C.exposure(len(P), ptr(c), ptr(m), 64, ptr(b))
@@ -77,11 +85,12 @@ def geometry():
     def side(k, turned): q, w, f, u = P[k].copy(), N[k].copy(), fn[k].copy(), U0[k].copy(); s = np.where(turned[k], -1.0, 1.0)[:, None]; r = turned[k]; q[r] = q[r][:, ::-1]; w[r] = w[r][:, ::-1]; u[r] = u[r][:, ::-1]; f = f * s; d = np.sign((w * f[:, None]).sum(-1, keepdims=True)); w = w * np.where(d == 0, 1, d); return q, w, gid[k], u
     A = side(seen, flip); B = side(seen & both, ~flip); B = (B[0] - unit(np.cross(B[0][:, 1] - B[0][:, 0], B[0][:, 2] - B[0][:, 0]))[:, None] * -.0004, B[1], B[2], B[3]); P, N, gid, U0 = [np.concatenate(x) for x in zip(A, B)]
     key = np.concatenate([np.round(P.reshape(-1, 3) * 2e4), np.round(unit(N.reshape(-1, 3)) * 40), np.repeat(gid, 3)[:, None], np.round(U0.reshape(-1, 2) * (2048 if CAR.get('texture') else 0))], 1).astype(np.int32); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); V, NV = P.reshape(-1, 3)[first], unit(N.reshape(-1, 3))[first]; UV0 = U0.reshape(-1, 2)[first]; I = inv.reshape(-1, 3); I_ok = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2]); I, gid = I[I_ok], gid[I_ok]; log('welded', len(V), 'vertices', len(I), 'triangles')
-    inside = lambda n: MAT.get(n.split('|')[3], OTHER)[4]; tol = lambda n: .004 if inside(n) else .0007 if 'wheel' in n else .0006 if '|body' in n else .001; I, gid = groups_simplify(V, np.concatenate([NV * .02, UV0 * (.35 if CAR.get('texture') else 0)], 1), I, gid, names, lambda n: tol(n) * CAR.get('loss', 1), lambda n: .02, 'a', [1, 1, 1, 1, 1])
+    vgid = np.zeros(len(V), int); vgid[I.reshape(-1)] = np.repeat(gid, 3)
+    inside = lambda n: MAT.get(n.split('|')[3], OTHER)[4]; tol = lambda n: .004 if inside(n) else .0007 if 'wheel' in n else .0006 if '|body' in n else .001; I, gid = groups_simplify(V, np.concatenate([NV * np.where(np.isin(vgid, [k for k, n in enumerate(names) if n.split('|')[3] in CAR.get('body', ())]), .085, .02)[:, None], UV0 * (.35 if CAR.get('texture') else 0)], 1), I, gid, names, lambda n: tol(n) * (1 if n.split('|')[3] in CAR.get('body', ()) else CAR.get('loss', 1)), lambda n: .02, 'a', [1, 1, 1, 1, 1])
     import xatlas
     size = np.ones(len(V)); vg = np.zeros(len(V), int); vg[I.reshape(-1)] = np.repeat(gid, 3); size = np.array([.35 if inside(n) else .8 if 'wheel' in n else 1.0 if 'body|opaque||body' in n else .7 for n in names])[vg]; sh = np.stack([vg * 20.0, vg * 0, vg * 0], 1); at = xatlas.Atlas(); at.add_mesh(f4(V * size[:, None]), I.astype(np.uint32), f4(NV)); co = xatlas.ChartOptions(); co.max_iterations = 2; po = xatlas.PackOptions(); po.resolution = 2048; po.padding = 5; po.create_image = False; po.bruteForce = False; at.generate(co, po); vm, ix, uv = at.get_mesh(0)
     log('atlas', at.width, at.height, 'charts', at.chart_count, 'used', round(float(at.utilization), 3), 'pages', at.atlas_count); V, NV, UV0 = V[vm], NV[vm], UV0[vm]; I = ix.astype(np.int64); uv = uv * [at.width, at.height] / max(at.width, at.height)
-    J, gj = groups_simplify(V, np.concatenate([NV * .05, uv * .5], 1), I, gid, names, lambda n: .03 if inside(n) else .012 if 'wheel' in n else .02, lambda n: .10, 'b', [1, 1, 1, .3, .3], ['Prune']); np.savez(f'{W}/mesh.npz', uv0=UV0, V=V, N=NV, uv=uv, I=I, gid=gid, J=J, gj=gj, names=np.array(names)); log('mesh', len(V), 'vertices', len(I), len(J), 'triangles')
+    J, gj = far_mesh(V, NV, uv, I, gid, names); np.savez(f'{W}/mesh.npz', uv0=UV0, V=V, N=NV, uv=uv, I=I, gid=gid, J=J, gj=gj, names=np.array(names)); log('mesh', len(V), 'vertices', len(I), len(J), 'triangles')
 
 
 def texels(z, S, grow):
@@ -97,7 +106,7 @@ def spread(a, ok): i = nd.distance_transform_edt(~ok, return_distances=False, re
 def light():
     z = dict(np.load(f'{W}/mesh.npz')); names = [str(n) for n in z['names']]; gid = z['gid']; S = 1024; idt, bar = texels(z, S, 1.5); on = idt >= 0; t, b = idt[on], bar[on]; P, N = places(z, t, b); part = np.array([n.split('|')[0] for n in names])[gid]; glass = np.array(['|glass|' in n for n in names])[gid]; col = np.array([MAT.get(n.split('|')[3], OTHER)[0] for n in names]); grey = (col @ [.2126, .7152, .0722])[gid] * .92; log('texels', len(t), round(float(on.mean()), 3))
     uv = z['uv'][z['I']].reshape(-1, 6); all4, src = wheels_out(z['V'], z['I'][~glass], gid[~glass], names); src = np.nonzero(~glass)[0][src]; soup(0, all4); G = np.zeros((120 * 100, 24), np.float32); C.ground(512, ptr(G)); np.save(f'{W}/ground.npy', G); where = np.nonzero(on); L = np.zeros((S, S, 24), np.float32); have = None; tp = part[t]
-    for r, spp in enumerate((48, 96, 320)):
+    for r, spp in enumerate((48, 96, 200)):
         o = np.zeros((len(t), 24), np.float32); last = L.copy() if r else None
         k = np.nonzero(tp == 'body')[0]; soup(0, all4); q, m, e, u, g = P[k], N[k], np.zeros((len(k), 24), np.float32), f4(uv[src]), f4(grey[src]); C.light(ctypes.c_int64(len(k)), ptr(q), ptr(m), spp, ptr(u), ptr(g), S, ptr(last) if r else None, ptr(G), None, ptr(e), ctypes.c_uint64(r)); o[k] = e
         only = np.nonzero((part == 'body') & ~glass)[0]; soup(0, z['V'][z['I'][only]])
@@ -177,6 +186,7 @@ def size():
 
 
 if 'geo' in STEP: geometry()
+if 'lod' in STEP: relod()
 if 'light' in STEP: light()
 if 'pictures' in STEP: pictures()
 if 'light' in STEP or 'pack' in STEP: pack()

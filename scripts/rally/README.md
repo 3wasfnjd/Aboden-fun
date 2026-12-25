@@ -12,3 +12,6 @@
 - `src/paint.ts`: ألوان الشاص والاستكرات والكتابة الخلفية. الشكل الأساسي: بيج مع `factory`.
 - `tools/shas/driver.py`: رأس السائق بالشماغ. `tools/desert`: الخيمة والسيارات والشجيرات وتموج الرمل.
 - الفحص بدون شاشة: `node --experimental-transform-types test/maps.ts highway` أو `nafud`.
+- العالم المفتوح: `src/world/world.ts` (الطرق والأرض)، `src/render/world_view.ts` (الأشجار والكوبري)، `src/game/challenges.ts` (التحديات). الافتراضي `?map=world`.
+- السيارات: المقاسات والقوة في `src/vehicle.ts`، والتحويل من GLB في `tools/cars/build.py` مع وصف المواد في `tools/cars/cars.py`، ثم `squeeze.mjs`.
+- الفحص: `test/open.ts` جولة كاملة، و`test/steer.ts` ثبات الاتجاه والدرفت لكل سيارة.

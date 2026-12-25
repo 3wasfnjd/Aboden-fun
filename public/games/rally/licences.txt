@@ -52,11 +52,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Shas (pickup) 3D model, CC BY 4.0 ---
-"Toyota Land Cruiser 2016 Shas 76" by DR1KING100K
-https://sketchfab.com/3d-models/194b33a136f947b8aec574936aa8681e
+--- Cars the player drives, CC BY 4.0 ---
+"Toyota Land Cruiser J79 Pickup" by DR1KING100K, https://sketchfab.com/3d-models/toyota-land-cruiser-j79-pickup-c3ee542f1e7740ddb340c38f2160f7c8
+"LEXUS LX 600" by Es-star kings (KINGSLEY_king), https://sketchfab.com/3d-models/lexus-lx-600-3780684a306b4549af6a258036d7ab27
+"Toyota Land Cruiser J200 2017" by David_Holiday, https://sketchfab.com/3d-models/374e85a6e18743429f6d9c0e7bbffb3c
 Licence: https://creativecommons.org/licenses/by/4.0/
-Changes: triangles reduced, surfaces unwrapped again, textures and light maps baked for this game, steering wheel removed.
+Changes: triangles reduced, surfaces unwrapped again, materials, textures and light maps made for this game.
+GMC and Haval models, trees, water tank, pump and fence: Aboden Games.
 
 --- Driver's head with shemagh, CC BY 4.0 ---
 "Arab man wearing arab clothes" by ASYKIN

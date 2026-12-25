@@ -1,11 +1,11 @@
 /** From the state of the game to everything that one picture depends on (FrameInput). Nothing is allocated while driving. */
-import { DESERT, MAP } from '../map';
+import { DESERT, MAP, WORLD } from '../map';
 import type { CameraMode, CarEvent, CarState, Settings, Weather } from '../types';
 import { bodyMatrix, mat4, type Mat4 } from '../core/math';
 import type { DamageNow } from '../damage/types';
 import type { FrameInput } from '../render/parts';
 import { FINAL, HERO, OUTSIDE, mixLooks, type FilmLook } from '../render/post/looks';
-import { centrePoint, type StagePoint, type Track, type Vec3 as Point } from '../world/track';
+import { centrePoint, Track, type StagePoint, type Vec3 as Point } from '../world/track';
 
 const RAD = Math.PI / 180;
 /** Exposure time of the film camera in seconds: half of a picture (1/30 s) in the car, .3 of it outside. The length of the blur per second of movement stays that of the film at every frame rate. */
@@ -78,7 +78,7 @@ export class FrameBuilder {
     const gust = calm ? 0 : Math.max(.15, .62 + .34 * drift(time * .21, 1) + .22 * drift(time * .67, 2)), turn = calm ? 0 : .35 * drift(time * .13, 3); i.wind[0] = gust * (WIND[0] * Math.cos(turn) - WIND[1] * Math.sin(turn)); i.wind[1] = gust * (WIND[0] * Math.sin(turn) + WIND[1] * Math.cos(turn));
     mat4.copy(i.car, v.car); i.speed = c.speed; i.sd[0] = c.s; i.sd[1] = c.d; i.road = this.plane.update(v.matrix, c.s);
     // the cameras on the bonnet and at the wheel are fixed to the body too, but they see the car from outside
-    if (DESERT) { i.sunColor[0] = MAP.sun[0]; i.sunColor[1] = MAP.sun[1]; i.sunColor[2] = MAP.sun[2]; i.haze = 0; i.wind[0] = 3.2; i.wind[1] = 1.2; i.lamps!.head = i.lamps!.aux = 0; i.lamps!.tail = 0; } const inside = i.cockpit = v.mode === 'cockpit' || (v.mode === 'trackside' && v.shot === 'cabin'); i.shutter = (inside || v.mode === 'bonnet' ? SHUTTER.inside : SHUTTER.outside) * (o.mb ?? st.motionBlur) * this.flow; i.lodScale = o.lod ?? lod * Math.min(1, Math.tan(v.fov * Math.PI / 360) / .649);     // a long lens brings far plants near: finer levels for them
+    if (DESERT) { i.sunColor[0] = MAP.sun[0]; i.sunColor[1] = MAP.sun[1]; i.sunColor[2] = MAP.sun[2]; i.haze = 0; if (WORLD) { const m = i.wet = w.wet ?? 0, L = Track.last as unknown as { shadeAt?: (x: number, y: number) => number; amp(x: number, y: number): number }; i.sunColor[0] += (4.2 - i.sunColor[0]) * m; i.sunColor[1] += (2.55 - i.sunColor[1]) * m; i.sunColor[2] += (1.15 - i.sunColor[2]) * m; const a = i.shade ??= [1, 0]; a[0] = L.shadeAt?.(c.x, c.y) ?? 1; a[1] = Math.min(1, L.amp(c.x, c.y) * 1.15); } i.wind[0] = 3.2; i.wind[1] = 1.2; i.lamps!.head = i.lamps!.aux = 0; i.lamps!.tail = 0; if ((i.wet ?? 0) > .4 && WORLD) i.lamps!.head = i.lamps!.tail = 1; } const inside = i.cockpit = v.mode === 'cockpit' || (v.mode === 'trackside' && v.shot === 'cabin'); i.shutter = (inside || v.mode === 'bonnet' ? SHUTTER.inside : SHUTTER.outside) * (o.mb ?? st.motionBlur) * this.flow; i.lodScale = o.lod ?? lod * Math.min(1, Math.tan(v.fov * Math.PI / 360) / .649);     // a long lens brings far plants near: finer levels for them
     i.near = v.mode === 'chase' ? .9 : undefined;     // twigs that brush the lens are cut away; car and ground are never that near
     i.state = c; i.events = g.events; i.damage = g.damage ?? null; const b = st.ghost ? g.ghost : null, B = this.ghost; if (b) { bodyMatrix(B.car, b.x, b.y, b.z, b.yaw, b.pitch, b.roll); B.state = b; B.show = g.ghostShow ?? 1; } i.ghost = b ? B : null; i.cut = v.cut || inside !== this.inside; this.inside = inside; i.grain = o.grain ?? st.grain; i.look = DESERT ? DAY : inside ? INSIDE : late && i.sun > 0 ? mixLooks(OUTSIDE, LOW_SUN, i.sun, this.look) : OUTSIDE; return i;
   }

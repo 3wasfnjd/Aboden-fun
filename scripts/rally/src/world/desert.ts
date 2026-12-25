@@ -1,5 +1,5 @@
 /** عالم الرمل: كثبان تتكرر كل ١٠٢٤ مترًا مصنوعة بالحساب عند الفتح، وفوقها عند الحاجة خط سريع. نفس دوال Track، فتقود عليه الفيزياء والكاميرات كما هي. بدون متصفح أيضًا (Node). */
-import { BLEND, DUNES, FLAT, LANE, MAP, OTHER, OURS, ROAD } from '../map.ts';
+import { BLEND, DUNES, FLAT, LANE, MAP, OTHER, OURS, ROAD, WORLD } from '../map.ts';
 import { centrePoint, surfacePoint, Track, type CentrePoint, type Solid, type StagePoint, type SurfacePoint, type Vec3 } from './track.ts';
 
 export const N = 1024, CELL = 1, SIZE = N * CELL; const M = N - 1, TAU = Math.PI * 2;
@@ -22,7 +22,7 @@ function dunes(): Float32Array {
     // موجة مضغوطة تكون أقصر، حتى لا يزيد الميل عن زاوية انهيال الرمل
     let z = wave(p1[o]) * tall(p1, 1, big ? 4 + 19 * m : .8 + 5.2 * m, .60) + wave(p2[o]) * tall(p2, 1, big ? .8 + 4.6 * m2 : .4 + 1.6 * m2, .24) + f(i, j) * .13 + g(i, j) * (big ? .9 : .5);
     for (const [px, py, k, r] of peaks) { let dx = i - px, dy = j - py; dx -= Math.round(dx / N) * N; dy -= Math.round(dy / N) * N; const q = Math.hypot(dx * (dx > 0 ? 1.45 : .8), dy * .85) / r; if (q < 1) { const s = 1 - q; z += k * s * s * (3 - 2 * s); } }
-    if (big) { const dx = i > N / 2 ? i - N : i, dy = j > N / 2 ? j - N : j, r = Math.hypot(dx, dy); z = 1.2 + (z - 1.2) * (.10 + .90 * sst(22, 115, r)); }
+    if (big && !WORLD) { const dx = i > N / 2 ? i - N : i, dy = j > N / 2 ? j - N : j, r = Math.hypot(dx, dy); z = 1.2 + (z - 1.2) * (.10 + .90 * sst(22, 115, r)); }
     h[j * N + i] = z;
   }
   // الحواف تستدير قليلًا حتى ما تعلق السيارة عليها
@@ -43,7 +43,7 @@ export class DesertTrack {
     this.tile = dunes(); let x = 0, y = 0; const L = this.line, bend = (s: number) => ROAD ? .30 * Math.sin((s - 260) / 610) * sst(120, 620, Math.abs(s)) + .10 * Math.sin(s / 233) * sst(120, 620, Math.abs(s)) : 0, rise = (s: number) => ROAD ? 5.2 * Math.sin(s / 290) + 3 * Math.sin(s / 131 + 1) + 6 : 0, i0 = LINE_BACK / LINE_DS;
     if (ROAD) { for (const dir of [1, -1]) { x = y = 0; for (let i = i0; i >= 0 && i < LINE_N; i += dir) { const s = (i - i0) * LINE_DS, h = bend(s), o = i * 4; L[o] = x; L[o + 1] = y; L[o + 2] = rise(s); L[o + 3] = h; const m = bend(s + dir * LINE_DS / 2); x += Math.sin(m) * LINE_DS * dir; y += Math.cos(m) * LINE_DS * dir; } } }
     else for (let i = 0; i < LINE_N; i++) { L[i * 4 + 1] = (i - i0) * LINE_DS - MAP.start; }
-    if (DUNES) this.plant(); (Track as { last: Track | null }).last = this.as;
+    if (DUNES && !WORLD) this.plant(); (Track as { last: Track | null }).last = this.as;
   }
   get as() { return this as unknown as Track; }
   /** أعلام على أعلى الطعوس حول المخيم، بترتيب دائرة */

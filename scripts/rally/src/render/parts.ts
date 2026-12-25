@@ -16,7 +16,7 @@ export interface FrameInput {
   /** strength of the haze in front of the sun: .8 in the cockpit shot of the film, .45 at its end */
   haze?: number; wind: Vec3;
   /** car space to world, speed in m/s, place on the stage */
-  car: Mat4; speed: number; sd: [number, number];
+  car: Mat4; speed: number; sd: [number, number]; /** جو المكان ٠ … ١، وظل الشجر وقوة الطعوس عند السيارة (العالم المفتوح) */ wet?: number; shade?: [number, number];
   /** plane of the road in front of the car for reflections: unit normal and distance, dot(n, world) + d = 0 */
   road: [number, number, number, number];
   /** true: the camera sits in the car, cabin and glass are drawn over the world; false: the car stands in the world */
