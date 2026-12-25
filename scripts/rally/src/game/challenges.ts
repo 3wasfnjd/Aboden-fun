@@ -1,4 +1,4 @@
-/** التحديات: موزعة على الخط السريع والنفود والطريق الزراعي. تبدأ من القائمة أو إذا مريت عند علمها، بدون عداد وقت. */
+/** التحديات: موزعة على الخط السريع والنفود والطريق الزراعي. تبدأ من القائمة، أو من زر يظهر إذا مريت عند علمها. ما يبدأ شيء لحاله. */
 import type { CarEvent, CarState } from '../types.ts';
 import type { World } from '../world/world.ts';
 import type { Traffic } from './traffic.ts';
@@ -21,6 +21,7 @@ const KEY = 'aboden.rally.done';
 export class Challenges {
   readonly done = new Set<string>(); active: Challenge | null = null; value = 0; /** رسالة لمرة واحدة للواجهة */ note: { text: string; good: boolean } | null = null; target: { x: number; y: number; z: number } | null = null;
   readonly gates: { c: Challenge; x: number; y: number; z: number; h: number }[] = []; readonly peaks: { x: number; y: number; z: number }[] = []; private base = 0; private rest = 0; private ax = 0; private ay = 0; private k = 0;
+  /** التحدي اللي علمه قريب، ويختفي بعد ثواني */ offer: Challenge | null = null; private offered = 0;
   constructor(private W: World) {
     try { for (const id of JSON.parse(localStorage.getItem(KEY) ?? '[]')) this.done.add(id); } catch { /* نافذة خاصة أو اختبار */ }
     for (const c of CHALLENGES) this.gates.push({ c, ...this.spot(c) });
@@ -32,12 +33,12 @@ export class Challenges {
   private spot(c: Challenge, d = 0) { const W = this.W; if (c.place === 'highway') return W.highway.point(c.at, d || 9.4); const w = W.ways.find(q => q.name === c.place)!; return W.on(c.place, c.at < 0 ? w.s[w.n - 1] + c.at : c.at, d || w.w + 2.2); }
   /** أين تقف السيارة عند اختياره من القائمة */
   begin(c: Challenge) { const p = this.spot(c, c.place === 'highway' ? 3.65 : 1.9); return { x: p.x, y: p.y, h: p.h }; }
-  start(c: Challenge, T: Traffic | null, car: CarState) { this.active = c; this.target = null; this.value = this.k = 0; this.base = T?.passed ?? 0; this.ax = car.x; this.ay = car.y; this.rest = 2; this.note = { text: c.title, good: true }; }
-  stop() { this.active = null; this.target = null; this.value = 0; }
+  start(c: Challenge, T: Traffic | null, car: CarState) { this.active = c; this.offer = null; this.target = null; this.value = this.k = 0; this.base = T?.passed ?? 0; this.ax = car.x; this.ay = car.y; this.rest = 2; this.note = { text: c.title, good: true }; }
+  stop() { this.active = null; this.offer = null; this.offered = 0; this.target = null; this.value = 0; }
   private end(good: boolean, text: string) { const c = this.active!; this.stop(); this.rest = 5; this.note = { text, good }; if (good) { this.done.add(c.id); try { localStorage.setItem(KEY, JSON.stringify([...this.done])); } catch { /* نافذة خاصة */ } } }
   get text(): string { const c = this.active, v = this.value; if (!c) return ''; const f = (x: number) => x.toFixed(1); return c.kind === 'pass' ? `${v} من ${c.goal} سيارة` : c.kind === 'peaks' ? c.goal > 1 ? `القمة ${v + 1} من ${c.goal}` : 'اطلع للقمة' : c.kind === 'road' ? `${Math.floor(v / 10) * 10} من ${c.goal} م` : `${f(v)} من ${c.goal} ث`; }
   step(dt: number, car: CarState, events: readonly CarEvent[], T: Traffic | null, air: number) {
-    this.rest -= dt; const c = this.active, P = 8192, y0 = car.y - Math.floor(car.y / P) * P; if (!c) { if (this.rest < 0 && car.speed > 2) for (const g of this.gates) if (Math.hypot(g.x - car.x, g.y - y0) < 9 && !this.done.has(g.c.id)) { this.start(g.c, T, car); break; } return; }
+    this.rest -= dt; const c = this.active, P = 8192, y0 = car.y - Math.floor(car.y / P) * P; if (!c) { if (this.offer && (this.offered -= dt) < 0) this.offer = null; if (this.rest < 0) for (const g of this.gates) if (Math.hypot(g.x - car.x, g.y - y0) < 14 && !this.done.has(g.c.id)) { this.offer = g.c; this.offered = 7; break; } return; }
     const v = Math.hypot(car.vx, car.vy), slip = v > 6 && car.speed > 0 ? Math.abs(Math.atan2(car.vx * Math.cos(car.yaw) - car.vy * Math.sin(car.yaw), car.speed)) : 0, hard = car.wheels[2].contact && car.wheels[2].soft < .5, sliding = slip > .19 && hard && car.wheels[3].contact, moved = Math.hypot(car.x - this.ax, car.y - this.ay); this.ax = car.x; this.ay = car.y;
     if (c.clean && this.rest < 1 && events.some(e => e.type === 'hit' && e.strength > .12)) { this.end(false, 'صدمت! جرّب مرة ثانية'); return; }
     if (c.kind === 'pass') { if ((T?.passed ?? 0) < this.base) this.base = T!.passed; this.value = (T?.passed ?? 0) - this.base; } else if (c.kind === 'speed') this.value = car.speed * 3.6 >= 200 ? this.value + dt : Math.max(0, this.value - dt * 2); else if (c.kind === 'drift') { if (sliding) { this.value += dt; this.k = .35; } else if ((this.k -= dt) < 0) this.value = 0; } else if (c.kind === 'total') { if (sliding && this.W.mood(car.x, car.y) > .5) this.value += dt; } else if (c.kind === 'air') this.value = Math.max(this.value, air);

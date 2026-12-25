@@ -126,6 +126,18 @@ def light():
     json.dump([round(float(x), 5) for x in scale], open(f'{W}/scale.json', 'w')); log('light maps', scale.round(3))
 
 
+def calm():
+    """نقاط سوداء أو مضيئة غلط (لوح تحت لوح، جزر صغيرة في الخريطة): كل نقطة تُقارن بجيرانها في الفراغ على نفس الميل، والشاذة تأخذ قيمتهم."""
+    from scipy.spatial import cKDTree
+    z = dict(np.load(f'{W}/mesh.npz')); names = [str(n) for n in z['names']]; S = 1024; idt, bar = texels(z, S, 1.5); on = idt >= 0; t, b = idt[on], bar[on]; P, N = places(z, t, b); part = np.array([n.split('|')[0] for n in names])[z['gid']][t]; q = np.concatenate([np.asarray(Image.open(f'{OUT}/exterior_prt{k}.avif').convert('RGB')) for k in range(8)], 2).astype(np.float32) / 255; L = (q * q)[on]; sc = np.array(json.load(open(f'{W}/scale.json')), np.float32); wide = (L * sc).sum(1); out = L.copy(); n = 0
+    for w in np.unique(part):
+        k = np.nonzero(part == w)[0]; X = np.concatenate([P[k], N[k] * .10], 1); tree = cKDTree(X); far = .075
+        for a in range(0, len(k), 60000):
+            m = k[a:a + 60000]; d, i = tree.query(X[a:a + 60000], k=40, distance_upper_bound=far, workers=-1); ok = i < len(k); j = k[np.where(ok, i, 0)]; v = np.where(ok, wide[j], np.nan); ref = np.nanpercentile(v, 68, axis=1); bad = (wide[m] < ref * .80) | (wide[m] > ref * 1.45); good = ok & (v > ref[:, None] * .82) & (v < ref[:, None] * 1.3); g = good * np.exp(-(np.where(ok, d, 9) / .04) ** 2); mean = (L[j] * g[..., None]).sum(1) / (g.sum(1)[:, None] + 1e-9); full = g.sum(1) > .2; mix = np.where(bad, 1.0, .5) * full; out[m] = L[m] * (1 - mix[:, None]) + mean * mix[:, None]; n += int((bad & full).sum())
+    R = np.zeros((S, S, 24), np.float32); R[on] = out; q = np.sqrt(np.clip(spread(R, on), 0, 1)); log('calm', n, 'of', len(t))
+    for k in range(8): Image.fromarray(np.round(q[..., k * 3:k * 3 + 3] * 255).astype(np.uint8)).save(f'{OUT}/exterior_prt{k}.avif', quality=80, subsampling='4:4:4', speed=5)
+
+
 def pictures():
     z = dict(np.load(f'{W}/mesh.npz')); names = [str(n) for n in z['names']]; S = 4096; idt, bar = texels(z, S, 3); on = idt >= 0; mats = [n.split('|') for n in names]; info = [MAT.get(m[3], OTHER) for m in mats]; col = np.array([i[0] for i in info], np.float32); prop = np.array([i[1:] for i in info], np.float32); kind = np.array([m[1] for m in mats]); lightn = np.array([m[2] for m in mats]); base, orm = np.zeros((S, S, 3), np.uint8), np.zeros((S, S, 3), np.uint8); emit = np.zeros((S, S, 3), np.uint8); srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); MUD = np.array([.36, .25, .15], np.float32); TEX = np.asarray(Image.open(f'{W}/tex.png')).astype(np.float32) / 255 if CAR.get('texture') else None; PM = np.zeros((S, S), np.uint8); painted = np.array([m[3] in CAR.get('body', ()) and m[1] == 'opaque' for m in mats])
     for y in range(0, S, 256):
@@ -188,6 +200,7 @@ def size():
 if 'geo' in STEP: geometry()
 if 'lod' in STEP: relod()
 if 'light' in STEP: light()
+if 'calm' in STEP or 'light' in STEP: calm()
 if 'pictures' in STEP: pictures()
 if 'light' in STEP or 'pack' in STEP: pack()
 if 'size' in STEP or 'geo' in STEP: size()

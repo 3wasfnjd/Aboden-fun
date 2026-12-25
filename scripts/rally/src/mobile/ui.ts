@@ -2,7 +2,7 @@
 import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
 import { clock, delta } from '../ui/format';
-import { boot, choose, crashed, lite, loadSettings, quality, saveSettings, setInfo, setSimple, setSmooth, smooth, showInfo, simpleLight, type Pick } from './settings';
+import { boot, started, choose, crashed, lite, loadSettings, quality, saveSettings, setInfo, setSimple, setSmooth, smooth, showInfo, simpleLight, type Pick } from './settings';
 import { DESERT, DUNES, MAP, ROAD, setMap, WORLD } from '../map';
 import { CHALLENGES, PLACES, type Challenge, type Place } from '../game/challenges';
 import { setVehicle, VEHICLE, VEHICLES } from '../vehicle';
@@ -11,7 +11,7 @@ import { release, zone } from './touch';
 import { save } from './recorder';
 
 export { chosen, loadSettings, saveSettings } from './settings';
-export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; pause(): void; key(a: 'camera' | 'reset' | 'pause'): void; info(): string; /** الورشة: زاوية الكاميرا حول السيارة، أو null للرجوع */ show(a: number | null): void; turn(by: number): void; /** الإعادة */ reel(): Reel; film(o: Partial<{ hold: boolean; speed: number; cam: string }>): void; seek(t: number): void; record(): boolean; stopRecord(): Promise<File | null>; /** العالم */ place(p?: Place): Place; quest(c: Challenge | null): void; done(): Set<string> }
+export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; pause(): void; key(a: 'camera' | 'reset' | 'pause'): void; info(): string; /** الورشة: زاوية الكاميرا حول السيارة، أو null للرجوع */ show(a: number | null): void; turn(by: number): void; /** الإعادة */ reel(): Reel; film(o: Partial<{ hold: boolean; speed: number; cam: string }>): void; seek(t: number): void; record(): boolean; stopRecord(): Promise<File | null>; /** العالم */ place(p?: Place): Place; quest(c: Challenge | null, here?: boolean): void; done(): Set<string> }
 export interface Reel { t: number; end: number; hold: boolean; speed: number; cam: string; ready: boolean; recording: number }
 
 const h = (tag: string, cls = '', ...kids: (string | Node | null)[]) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is string | Node => k !== null)); return e; };
@@ -36,7 +36,7 @@ const CREDIT = 'https://github.com/matthewthedude/rallybench';
 export class UI {
   readonly el = h('div', 'ui'); board: unknown = null;
   private s: Settings; private phase: Phase | '' = ''; private isReady = false; private dead = false; private page: HTMLElement | null = null; private loadEl: HTMLElement; private bar = h('i'); private stepEl = h('span', 'step'); private pct = h('b', 'pct', '0%');
-  private drive: HTMLElement; private pen = h('span', 'pen'); private speed = h('b', 'kmh', '0'); private gear = h('span', 'gear', 'N'); private rev = h('i'); private note = h('div', 'note'); private noteText = h('span'); private noteDist = h('b'); private noteKey = ''; private questT = h('b'); private questV = h('span'); private questEl = h('div', 'quest-now', this.questT, this.questV); private count = h('div', 'count'); private say = h('div', 'say'); private infoEl = h('div', 'info'); private drop: (() => void)[] = []; private due = 0; private shown: Record<string, string> = {}; private sayT = 0; private splits = 0; private infoT = 0;
+  private drive: HTMLElement; private pen = h('span', 'pen'); private speed = h('b', 'kmh', '0'); private gear = h('span', 'gear', 'N'); private rev = h('i'); private note = h('div', 'note'); private noteText = h('span'); private noteDist = h('b'); private noteKey = ''; private questT = h('b'); private questV = h('span'); private questEl = h('div', 'quest-now', this.questT, this.questV); private count = h('div', 'count'); private say = h('div', 'say'); private infoEl = h('div', 'info'); private drop: (() => void)[] = []; private due = 0; private shown: Record<string, string> = {}; private sayT = 0; private offerAt = ''; private offer = (() => { const b = h('button', 'offer') as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { const c = CHALLENGES.find(q => q.id === this.offerAt); if (c) this.on.quest(c, true); }); return b; })(); private splits = 0; private infoT = 0;
 
   constructor(root: HTMLElement, settings: Settings, private on: UIEvents) {
     this.s = { ...settings }; const logo = h('img', 'logo') as HTMLImageElement; logo.src = 'brand/aboden-games-white.svg'; logo.alt = 'عبودين قيمز';
@@ -45,7 +45,7 @@ export class UI {
     const steer = h('div', 'zone steer', L, R), feet = h('div', 'zone feet', H, B, G); this.drop = [zone(steer, [[L, 'left'], [R, 'right']]), zone(feet, [[G, 'gas'], [B, 'brake'], [H, 'hand']])];
     this.note.append(h('span', 'sign'), h('div', '', this.noteDist, this.noteText));
     this.drive = h('section', 'drive', steer, feet, h('div', 'top', h('div', 'clock', this.pen), this.questEl), this.note, h('div', 'dial', h('div', 'rev', this.rev), h('div', 'nums', this.gear, this.speed, h('small', '', 'كم/س'))),
-      h('div', 'tools', btn('tool', ICON.pause, 'إيقاف', () => this.on.key('pause')), btn('tool', ICON.camera, 'الكاميرا', () => this.on.key('camera')), btn('tool', ICON.film, 'إعادة المشاهدة', () => this.on.replay()), btn('tool', ICON.reset, 'تعديل السيارة', () => this.on.key('reset'))), this.count, this.say);
+      h('div', 'tools', btn('tool', ICON.pause, 'إيقاف', () => this.on.key('pause')), btn('tool', ICON.camera, 'الكاميرا', () => this.on.key('camera')), btn('tool', ICON.film, 'إعادة المشاهدة', () => this.on.replay()), btn('tool', ICON.reset, 'تعديل السيارة', () => this.on.key('reset'))), this.count, this.say, this.offer);
     const back = this.reel();
     this.el.append(this.drive, back, this.loadEl, this.infoEl, h('section', 'turn', svg('<rect x="15" y="5" width="18" height="34" rx="4"/><path d="M8 30a18 18 0 0 0 12 13M20 43l-6 1M20 43l-1-6"/>'), h('p', '', 'لف الجوال بالعرض'))); root.append(this.el); this.el.dataset.page = 'loading';
     document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false } as AddEventListenerOptions); addEventListener('blur', () => this.free()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.free(); this.on.pause(); } }); matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches) { this.free(); this.on.pause(); } });
@@ -73,11 +73,11 @@ export class UI {
     const f = Math.floor(x * 100); (this.bar as HTMLElement).style.transform = `scaleX(${x})`; this.pct.textContent = f + '%'; const mb = /(\d+) of (\d+)/.exec(detail); if (step || mb) this.stepEl.textContent = (STEPS[step] ?? step) + (mb ? `  ${mb[1]} من ${mb[2]} ميجا` : '');
     if (step && step !== this.bootStep && !this.isReady) { this.bootStep = step; if (!mb) boot(step); }
   }
-  ready() { this.isReady = true; boot(null); this.loadEl.classList.add('gone'); setTimeout(() => this.loadEl.remove(), 700); }
+  ready() { this.isReady = true; started(); this.loadEl.classList.add('gone'); setTimeout(() => this.loadEl.remove(), 700); }
 
   // ------------------------------------------------------------------ أعطال
   unsupported(why = '') { this.stop('متصفحك لا يدعم هذه الرسوم', 'تحتاج آيفون بنظام iOS 26 أو أحدث على سفاري، أو أندرويد حديث على كروم.', why); }
-  deviceLost(why = '') { this.stop('توقف معالج الرسوم', 'أعد فتح الصفحة. سنجرب الوضع الخفيف تلقائيًا.', why); boot('Shaders'); }
+  deviceLost(why = '') { if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); this.stop('توقف معالج الرسوم', 'اضغط الزر وترجع اللعبة.', why); }
   fatal(title: string, why: string) { void title; this.stop('ما قدرت اللعبة تشتغل', 'تأكد من الاتصال وأعد فتح الصفحة.', why); }
   private stop(title: string, text: string, why: string) { this.dead = this.isReady = true; boot(null); this.free(); this.loadEl.remove(); this.open('fatal', h('div', 'panel', h('h2', '', title), h('p', '', text), why ? h('p', 'why', why.slice(0, 260)) : null, big('إعادة المحاولة', () => location.reload(), 'go'))); }
 
@@ -92,7 +92,7 @@ export class UI {
   private go() { const d = document.documentElement as any; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement) d.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as any)?.lock?.('landscape')).catch(() => {}); this.on.start(); }
   private menu(s: HudState) {
     const link = (t: string, u: string) => { const a = h('a', '', t) as HTMLAnchorElement; a.href = u; a.target = '_blank'; a.rel = 'noopener'; return a; }, made = MAKERS[VEHICLE.id];
-    this.open('menu', h('div', 'side', h('h1', '', VEHICLE.title), big('انطلق', () => this.go(), 'go'), this.places(), ...(WORLD ? [big('التحديات', () => this.quests(() => this.menu(s)))] : []), h('div', 'pair', big('السيارات', () => this.workshop(() => this.menu(s))), big('الإعدادات', () => this.settings(() => this.menu(s)))), h('p', 'credit', 'مبنية على ', link('Trollvei 84', CREDIT), '، ', ...(made ? ['موديل السيارة معدّل من ', link(made[0], made[1]), '، '] : []), ...(VEHICLE.closed ? [] : ['السائق من ', link('ASYKIN', MAN_CREDIT), '، ']), 'برخصة ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '، ', link('كل الحقوق', 'licences.txt'))));
+    this.open('menu', h('div', 'side', h('h1', '', VEHICLE.title), big('انطلق', () => this.go(), 'go'), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); })] : []), this.places(), ...(WORLD ? [big('التحديات', () => this.quests(() => this.menu(s)))] : []), h('div', 'pair', big('السيارات', () => this.workshop(() => this.menu(s))), big('الإعدادات', () => this.settings(() => this.menu(s)))), h('p', 'credit', 'مبنية على ', link('Trollvei 84', CREDIT), '، ', ...(made ? ['موديل السيارة معدّل من ', link(made[0], made[1]), '، '] : []), ...(VEHICLE.closed ? [] : ['السائق من ', link('ASYKIN', MAN_CREDIT), '، ']), 'برخصة ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '، ', link('كل الحقوق', 'licences.txt'))));
   }
   /** من وين تبدأ. الغابة الأصلية عالم لحالها، فتفتح الصفحة من جديد */
   private places(): HTMLElement {
@@ -136,7 +136,7 @@ export class UI {
     const rev = Math.min(1, Math.max(0, s.rpm / 8000)).toFixed(2); if (this.shown.rev !== rev) { this.shown.rev = rev; this.rev.style.transform = `scaleX(${rev})`; this.rev.classList.toggle('hot', +rev > .88); }
     const c = s.phase === 'countdown' ? String(Math.max(0, Math.ceil(s.countdown))) : ''; if (this.shown.count !== c) { this.shown.count = c; this.count.textContent = c; this.count.classList.remove('pop'); if (c) { void this.count.offsetWidth; this.count.classList.add('pop'); } }
     if (s.say) this.tell(s.say.text, s.say.good ? 'good' : 'bad');
-    const q = s.target; if (WORLD) { this.put(this.questT, 'qt', s.quest?.title ?? ''); this.put(this.questV, 'qv', s.quest?.text ?? ''); this.questEl.classList.toggle('on', !!s.quest); }
+    const q = s.target; if (WORLD) { this.put(this.questT, 'qt', s.quest?.title ?? ''); this.put(this.questV, 'qv', s.quest?.text ?? ''); this.questEl.classList.toggle('on', !!s.quest); const o = s.offer ?? ''; if (o !== this.offerAt) { this.offerAt = o; const c = CHALLENGES.find(q => q.id === o); if (c) this.offer.replaceChildren(h('b', '', `ابدأ تحدي «${c.title}»`), h('span', '', c.text)); this.offer.classList.toggle('on', !!c); } }
     if (DUNES) { this.note.classList.toggle('on', !!q); if (q) { if (this.noteKey !== 'flag') { this.noteKey = 'flag'; this.note.classList.add('flag'); this.note.firstElementChild!.replaceChildren(svg('<path d="M24 42V8M12 20 24 8l12 12"/>')); } (this.note.firstElementChild!.firstElementChild as SVGElement).style.transform = `rotate(${(q.angle * 57.3).toFixed(0)}deg)`; this.put(this.noteText, 'flag', q.of > 1 ? `القمة ${q.n} من ${q.of}` : 'القمة'); this.put(this.noteDist, 'dist', `${Math.round(q.distance / 5) * 5} م`); } }
     if (ROAD) this.put(this.pen, 'pen', s.passed ? `تجاوزت ${s.passed}` : '');
     const n = DUNES ? null : s.note, key = n ? n.grade + '/' + n.side : ''; if (!DUNES && key !== this.noteKey) { this.noteKey = key; this.note.classList.toggle('on', !!n); if (n) { const g = Math.min(6, Math.max(0, n.grade)), a = svg(ARROW[g]); if (n.side < 0) a.style.transform = 'scaleX(-1)'; this.note.firstElementChild!.replaceChildren(a); this.note.classList.toggle('hard', g === 1 || g === 2); this.noteText.textContent = BEND[g]; } } if (n) this.put(this.noteDist, 'dist', n.distance > 5 ? `${Math.round(n.distance / 10) * 10} م` : 'الآن');

@@ -129,6 +129,7 @@ export interface RunResult { time: number; splits: number[]; penalties: number; 
 /** What the interface shows; passed every frame. */
 export interface HudState {
   /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
+  /** تحدي قريب تقدر تبدأه */ offer?: string;
   /** التحدي الشغال، ورسالة لمرة واحدة */ quest?: { title: string; text: string } | null; say?: { text: string; good: boolean } | null;
   target?: { n: number; of: number; distance: number; angle: number } | null;
   /** الخط السريع: كم سيارة تجاوزنا */

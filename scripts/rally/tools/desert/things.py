@@ -3,6 +3,7 @@
 import gzip, io, json, os, struct, subprocess, sys, math
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import seen
 SRC, W, OUT = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-20)
 GL, GLOW, PAINT, SOLID = 0.0, .2, .5, 1.0
 class G:
@@ -38,7 +39,7 @@ def slim(P, C, n, err=.01, tag=''):
     for k in range(len(u)):
         t = P[g == k].reshape(-1, 3); w, ix = np.unique(np.round(t, 4), axis=0, return_inverse=True); ix = ix.reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]; f = f'{W}/{tag}{k}'
         if not len(ix): jobs.append(None); continue
-        w.astype('f4').tofile(f + '.v'); ix.astype('u4').tofile(f + '.i'); jobs.append(dict(v=f + '.v', i=f + '.i', o=f + '.o', target=max(36, int(len(ix) * n / total) * 3) if abs(C[g == k][0][3] - PAINT) > .1 else int(min(len(ix), n * .5)) * 3, error=err, keep=bool(abs(C[g == k][0][3] - PAINT) < .1), w=w, c=C[g == k].mean(0)))
+        w.astype('f4').tofile(f + '.v'); ix.astype('u4').tofile(f + '.i'); jobs.append(dict(v=f + '.v', i=f + '.i', o=f + '.o', target=max(36, int(len(ix) * n / total) * 3) if .1 < C[g == k][0][3] and abs(C[g == k][0][3] - PAINT) > .1 else int(min(len(ix), n * .5)) * 3, error=err, keep=bool(C[g == k][0][3] < .1 or abs(C[g == k][0][3] - PAINT) < .1), w=w, c=C[g == k].mean(0)))
     json.dump([{k: v for k, v in j.items() if k not in 'wc'} for j in jobs if j], open(f'{W}/{tag}.json', 'w')); subprocess.run(['node', f'{HERE}/simplify.mjs', f'{W}/{tag}.json'], check=True); A, B = [], []
     for j in jobs:
         if j: o = np.fromfile(j['o'], 'u4').reshape(-1, 3); A.append(j['w'][o]); B.append(np.tile(j['c'], (len(o), 1)))
@@ -60,6 +61,7 @@ def put(name, P, C, uv=None, deg=38): items[name] = (P, smooth(P, deg), C, np.ze
 DARK, TYRE, CHROME, RED = (.022, .022, .024), (.02, .02, .021), (.45, .46, .47), (.42, .012, .010)
 def lc(n, c):
     if n == 'body': return (.5, .5, .5), PAINT
+    if n in ('material', 'tinted_window'): return None   # غلاف أسود مكرر فوق الدهان
     if n in ('tinted_window', 'windows', 'Material__1498', 'Material__1440', 'Material__1572'): return (0, 0, 0), GL
     if n in ('Material__1409', 'Material__1400', 'Material__1460', 'Material__1567', 'Material__1410'): return RED, GLOW
     return c ** 2.0 * .8, SOLID
@@ -86,7 +88,8 @@ def sh(n, c):
     return DARK, SOLID
 for name, file, rule, long in (('car0', 'landcruiser_lo', lc, 4.98), ('car1', 'patrol_lo', pat, 5.17), ('car2', 'hilux_lo', hil, 5.33), ('car3', 'lc79_lo', sh, 5.22)):
     P, C = G(f'{SRC}/real/{file}.glb').tris(rule=rule); a = P.reshape(-1, 3); P = P * (long / (a[:, 1].max() - a[:, 1].min())); a = P.reshape(-1, 3); P -= [(a[:, 0].min() + a[:, 0].max()) / 2, (a[:, 1].min() + a[:, 1].max()) / 2, a[:, 2].min()]
-    put(name, *slim(P, C, 9000, .006, name)); put(name + '_far', *slim(P, C, 1500, .03, name + 'f'))
+    if name == 'car0': P, C = join((P, C), hexa([[-.80, -2.12, 1.00], [.80, -2.12, 1.00], [.80, .98, 1.00], [-.80, .98, 1.00], [-.64, -1.92, 1.70], [.64, -1.92, 1.70], [.64, .50, 1.70], [-.64, .50, 1.70]], (0, 0, 0), GL))
+    k = seen.outside(P); P, C = P[k], C[k]; put(name, *slim(P, C, 14000, .004, name)); put(name + '_far', *slim(P, C, 8000, .005, name + 'f'))
 # التريلة: رأس بكبينة وخزان وحاوية
 def truck():
     W2 = 1.24; o = [hexa([[-W2, 3.2, .75], [W2, 3.2, .75], [W2, 5.35, .75], [-W2, 5.35, .75], [-W2, 3.25, 3.55], [W2, 3.25, 3.55], [W2 * .97, 4.95, 3.45], [-W2 * .97, 4.95, 3.45]], (.5, .5, .5), PAINT), hexa([[-1.08, 5.30, 1.95], [1.08, 5.30, 1.95], [1.08, 5.36, 1.95], [-1.08, 5.36, 1.95], [-1.02, 5.03, 3.15], [1.02, 5.03, 3.15], [1.02, 5.09, 3.15], [-1.02, 5.09, 3.15]], (0, 0, 0), GL), box([-1.05, 5.3, .55], [1.05, 5.42, 1.15], CHROME), box([-1.0, 5.34, 1.2], [1.0, 5.40, 1.75], DARK), box([-1.2, 5.32, .8], [-.8, 5.43, 1.05], (.8, .8, .76)), box([.8, 5.32, .8], [1.2, 5.43, 1.05], (.8, .8, .76)), box([-1.26, 3.8, 2.0], [-1.235, 4.75, 2.95], (0, 0, 0), GL), box([1.235, 3.8, 2.0], [1.26, 4.75, 2.95], (0, 0, 0), GL), box([-1.62, 4.9, 2.0], [-1.45, 5.0, 2.8], DARK), box([1.45, 4.9, 2.0], [1.62, 5.0, 2.8], DARK),

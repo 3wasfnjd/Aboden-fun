@@ -43,6 +43,15 @@ struct SandOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
 
 fn turned(p: vec2f, a: f32) -> vec2f { let c = cos(a); let s = sin(a); return vec2f(p.x * c - p.y * s, p.x * s + p.y * c); }
 fn ripples(p: vec2f) -> vec4f { return textureSample(ripple, linearRepeat, p); }
+/** نفس الإحداثيات لكن بدقة ثابتة مهما بعدنا عن أول العالم (الإزاحة عن الكاميرا + كسر مكانها) */
+fn near_uv(rel: vec2f, size: f32) -> vec2f { return rel / size + fract(V.cam.xy / size); }
+fn near_turned(rel: vec2f, a: f32, size: f32) -> vec2f { return turned(rel, a) / size + fract(turned(V.cam.xy, a) / size); }
+/** ظل التماس تحت السيارة: بدونه تبان طايرة */
+fn under_car(w: vec3f) -> f32 {
+  let r = w - F.carPos; if (dot(r, r) > 25) { return 1.0; } let l = vec3f(dot(r, F.carX), dot(r, F.carY), dot(r, F.carZ)); let q = max(abs(l.xy) - vec2f(.55, 1.95), vec2f(0)); let body = exp(-dot(q, q) * 5.5); var feet = 0.0;
+  for (var k = 0; k < 4; k++) { let c = l.xy - vec2f(select(-.8, .8, (k & 1) == 1), select(-1.45, 1.5, k > 1)); feet = max(feet, exp(-dot(c * vec2f(4.2, 2.6), c * vec2f(4.2, 2.6)))); }
+  return 1 - max(.78 * body, .85 * feet) * exp(-max(-l.z - .10, 0) * 2.4);
+}
 /** ارتفاع أثر الكفر: حفرة وحافتان */
 fn rut(p: vec2f) -> vec2f { let t = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).rg; return t; }
 fn shine(n: vec3f, v: vec3f, rough: f32) -> f32 { let h = normalize(F.sunDir + v); return ggx(sat(dot(n, h)), max(dot(n, F.sunDir), .02), max(dot(n, v), .05), rough) * fresnel1(.04, sat(dot(v, h))); }
@@ -53,26 +62,26 @@ fn stripe(x: f32, w: f32, px: f32) -> f32 { return sat((w * .5 - abs(x)) / px + 
   let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; var q = textureSample(sunGround, linearRepeat, p / 1024.0); var zone = vec4f(0); var amp = 1.0; var tree = 1.0; if (MAP_WORLD) { zone = zone_at(p); amp = amp_at(p); tree = shade_at(p); let k = sat(amp * 1.15); q = vec4f(q.xy * amp, mix(1.0, q.b, k), mix(1.0, q.a, k)); }
   var slope = q.xy; if (MAP_ROAD) { slope = -i.n.xy / i.n.z; } let steep = smoothstep(.36, .56, length(slope)); let n0 = normalize(vec3f(-slope, 1));
   // نيم الرمل: مقاسان من التموج وحبيبات، تختفي على الوجه المنهال
-  let wind = turned(p, .5); let r1 = ripples(wind / 1.9).xyz * 2 - 1; let r2 = ripples(turned(p, -.35) / 5.3).xyz * 2 - 1; let r3 = ripples(p / .43).xyz * 2 - 1; let patch_ = ripples(p / 71.0).b; let big = ripples(turned(p, 1.1) / 233.0).b;
+  let r1 = ripples(near_turned(i.rel.xy, .5, 1.9)).xyz * 2 - 1; let r2 = ripples(near_turned(i.rel.xy, -.35, 5.3)).xyz * 2 - 1; let r3 = ripples(near_uv(i.rel.xy, .43)).xyz * 2 - 1; let patch_ = ripples(p / 71.0).b; let big = ripples(turned(p, 1.1) / 233.0).b;
   let fine = (1 - steep * .85) * (.45 + .9 * smoothstep(.34, .66, patch_)); var bump = (r1.xy * .42 + r2.xy * .26) * fine + r3.xy * .16 * smoothstep(26, 5, far);
   // آثار الكفرات قريبة من السيارة
   var pressed = 0.0; var rim = 0.0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let wide = fwidth(p.x) * .5; let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far); if (seen > 0) { let e = max(.05, wide); let c = rut(p); let hx = rut(p + vec2f(e, 0)) - rut(p - vec2f(e, 0)); let hy = rut(p + vec2f(0, e)) - rut(p - vec2f(0, e)); let k = vec2f(-.075, .045); bump += vec2f(-dot(hx, k), -dot(hy, k)) / (2 * e) * seen; pressed = c.x * seen; rim = c.y * seen; bump *= 1 - .35 * pressed; }
   var n = normalize(n0 + vec3f(bump, 0)); n = normalize(mix(n, n0, smoothstep(120, 700, far) * .6));
   let tone = (big - .5) * .34 + (patch_ - .5) * .26; var base = MAP_SAND * (1 + tone) * mix(vec3f(1), vec3f(1.04, .97, .90), steep); base = mix(base, base * vec3f(.92, .86, .80), sat(rim * .5) ) * (1 - .20 * pressed); base *= 1 + (r3.x + r3.y) * .06 * smoothstep(30, 8, far);
   // المزارع: تربة بنية وحقول مخططة، والمطر يغمقها
-  let grit2 = ripples(p / 1.3).b;
+  let grit2 = ripples(near_uv(i.rel.xy, 1.3)).b;
   if (MAP_WORLD && zone.r > .01) {
     let cell = vec2f(108, 172); let g = floor(p / cell); let q2 = p - g * cell; let id = hash1((u32(i32(g.x) + 4000) * 1597334677u) ^ (u32(i32(g.y) + 4000) * 3812015801u)); let rim_ = min(min(q2.x, cell.x - q2.x), min(q2.y, cell.y - q2.y)); let inside = smoothstep(1.6, 2.6, rim_ + (patch_ - .5) * 1.4) * zone.r; let along = select(p.x, p.y, id > .5); let row = sin(along * 6.28318 / .95); let near_ = smoothstep(48, 10, far);
     let soil = vec3f(.150, .094, .054) * (.80 + .5 * grit2 + tone); var crop = vec3f(.070, .150, .026); if (id > .62) { crop = vec3f(.30, .215, .062); } if (id < .22) { crop = soil; }
     let cover = select(mix(.82, .45 + .55 * smoothstep(-.5, .4, row + (grit2 - .5) * 1.8), near_), 1.0, id > .62); let leafy = crop * (.55 + .9 * grit2) * mix(1.0, .82 + .18 * row, near_); var field = mix(soil, leafy, cover * mix(.8, 1.0, 1 - near_)); if (id < .22) { field = soil * (.85 + .15 * row * near_); }
     base = mix(base, mix(soil * 1.15, field, inside), zone.r); let tilt_ = cos(along * 6.28318 / .95) * .15 * inside * near_; let dirn = select(vec2f(1, 0), vec2f(0, 1), id > .5); n = normalize(n + vec3f(dirn * tilt_, 0) + vec3f((grit2 - .5) * .5 * near_ * zone.r, (r3.x) * .3 * near_ * zone.r, 0)); base *= 1 - .22 * pressed;
   }
-  let damp = zone.g * F.wet; base *= 1 - .38 * damp;
+  let damp = max(zone.g, .8 * smoothstep(0, .25, zone.g)) * F.wet; base *= mix(vec3f(1), vec3f(.50, .64, .80), damp);
   var rough = mix(.85, .55, damp); var spec = .35; var sky = 0.0; var ao = q.a; var black = 0.0; var road = Foot(99, 0, 0, 0);
   if (MAP_ROAD) {
     road = foot(p); let d = road.d; let mir = MAP_OTHER - d; let ours = max(-6.6 - d, d - 8.2); let theirs = max(-6.6 - mir, mir - 8.2); let e = min(ours, theirs); let side = select(d, mir, theirs < ours); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(p.y), 1e-4); let s = road.s * select(1.0, -1.0, theirs < ours);
     // رمل زاحف على الكتف
-    let creep = ripples(vec2f(s / 60, side / 24)).b * .6 + ripples(vec2f(s / 13, side / 9)).b * .4; let grit = ripples(vec2f(s, side) / 1.9).b; let edge = e + ((creep - .5) * .9 + (grit - .5) * .45) * smoothstep(-3.0, 0, e); black = 1 - smoothstep(-.05 - px, .05 + px, edge); let dust = smoothstep(.50, .74, creep * .75 + (grit - .5) * .35 + .30 * smoothstep(-3.2, 0, e)) * smoothstep(-4.2, -.2, e) * .42; let worn = exp(-pow((abs(fract(side / MAP_LANE + .5) - .5) * MAP_LANE - .85) / .34, 2)); let seam = ripples(vec2f(s / 190, side / 31)).b; var tar = vec3f(.088, .083, .078) * (.92 + .45 * (grit - .5) * smoothstep(40, 8, far) + .26 * (seam - .5)) * (1 - .16 * worn * step(abs(side), 5.5));
+    let creep = ripples(vec2f(s / 60, side / 24)).b * .6 + ripples(vec2f(s / 13, side / 9)).b * .4; let grit = ripples(vec2f(s, side) / 1.9).b; let edge = e + ((creep - .5) * .9 + (grit - .5) * .45) * smoothstep(-3.0, 0, e); black = 1 - smoothstep(-.05 - px, .05 + px, edge); let dust = smoothstep(.50, .74, creep * .75 + (grit - .5) * .35 + .30 * smoothstep(-3.2, 0, e)) * smoothstep(-2.0, -.1, e) * .30; let worn = exp(-pow((abs(fract(side / MAP_LANE + .5) - .5) * MAP_LANE - .85) / .34, 2)); let seam = ripples(vec2f(s / 190, side / 31)).b; var tar = vec3f(.088, .083, .078) * (.92 + .45 * (grit - .5) * smoothstep(40, 8, far) + .26 * (seam - .5)) * (1 - .16 * worn * step(abs(side), 5.5));
     let w1 = stripe(side + 5.62, .16, px); let w2 = stripe(side - 5.62, .16, px); let on = smoothstep(0, .1 + pl, fract(s / 9) * 9) * smoothstep(3.0 + pl, 3.0 - .1, fract(s / 9) * 9); let lanes = (stripe(side + 1.825, .14, px) + stripe(side - 1.825, .14, px)) * mix(on, .33, smoothstep(1.5, 5, pl)); let scuff = .62 + .38 * smoothstep(.30, .55, creep + (grit - .5) * .6);
     tar = mix(tar, vec3f(.62, .61, .58), sat(w2 + lanes) * scuff); tar = mix(tar, vec3f(.62, .40, .06), w1 * scuff); let eye_ = step(.965, fract(s / 9 + .02)) ; tar = mix(tar, MAP_SAND * .9, dust);
     tar = mix(tar, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - .6 * dust));   // مطاط الكفرات
@@ -80,8 +89,8 @@ fn stripe(x: f32, w: f32, px: f32) -> f32 { return sat((w * .5 - abs(x)) / px + 
     // سراب: الإسفلت البعيد يعكس السماء
     let low = asin(clamp(dot(v, i.n), 0, 1)); sky = max(sky, black * .82 * smoothstep(.020, .008, low) * smoothstep(110, 260, far)); let wall = abs(d - MAP_WALL); ao *= mix(1.0, .62 + .38 * smoothstep(.2, 1.3, wall), step(wall, 1.4)); _ = eye_;
   }
-  let sun = q.b * tree * sun_car(i.rel + V.cam + n0 * .01, i.pos.xy); let NoL = max(dot(n, F.sunDir), 0); let wrap = mix(NoL, sqrt(NoL * max(dot(n0, F.sunDir), 0)), .35); let e = F.sunColor * F.sun * mix(q.b, sun, 1.0); let amb = ambient_eval(ambient_fetch(vec2f(0), .2), n) * ao * beside_sky(i.rel);
-  var c = base * (amb + e * wrap * .31831) + e * NoL * shine(n, v, rough) * spec; if (sky > 0) { let r = reflect(-v, normalize(mix(n, i.n, .8))); c = mix(c, sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))), sky); }
+  let uc = under_car(i.rel + V.cam); let sun = q.b * tree * sun_car(i.rel + V.cam + n0 * .01, i.pos.xy) * mix(1.0, uc, .6); let NoL = max(dot(n, F.sunDir), 0); let wrap = mix(NoL, sqrt(NoL * max(dot(n0, F.sunDir), 0)), .35); let e = F.sunColor * F.sun * mix(q.b, sun, 1.0); let amb = ambient_eval(ambient_fetch(vec2f(0), .2), n) * ao * beside_sky(i.rel) * uc;
+  var c = base * (amb + e * wrap * .31831) + e * NoL * shine(n, v, rough) * spec; if (sky > 0) { let r = reflect(-v, normalize(mix(n, i.n, .8))); c = mix(c, sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))) * uc, sky); }
   // لمعة حبيبات الرمل بعكس الشمس
   if (far < 22) { let cell = floor(p * 90); let h = hash1((u32(i32(cell.x)) * 1597334677u) ^ (u32(i32(cell.y)) * 3812015801u)); let g = pow(sat(dot(reflect(-F.sunDir, normalize(n + (vec3f(h, fract(h * 17.3), .8) - .5) * 1.1)), v)), 90.0); c += e * g * step(.95, h) * .10 * smoothstep(22, 4, far) * (1 - black) * (1 - zone.r) * (1 - F.wet); }
   return vec4f(c, 1);
@@ -118,19 +127,19 @@ struct ShadeOut { @builtin(position) pos: vec4f, @location(0) at: vec2f, @locati
 struct RoadOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @location(1) p: vec2f, @location(2) n: vec3f, @location(3) c: vec4f }
 @vertex fn road_vertex(@location(0) at: vec3f, @location(1) c: vec4f, @location(2) n: vec3f) -> RoadOut { var o: RoadOut; let turns = floor(V.cam.y / PERIOD + .5 - at.y / PERIOD); let w = vec3f(at.x, at.y + turns * PERIOD, at.z); o.rel = w - V.cam; o.p = w.xy; o.n = n; o.c = c; o.pos = V.viewProj * vec4f(o.rel * (1 - .0004), 1); return o; }
 @fragment fn road_fragment(i: RoadOut) -> @location(0) vec4f {
-  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let d = i.c.x; let s = i.c.y; let w = i.c.z; let kind = i.c.w; let px = max(fwidth(d), 1e-4); let pl = max(fwidth(s), 1e-4); let zone = zone_at(p); let damp = zone.g * F.wet; let amp = amp_at(p); let e = abs(d) - w;
+  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let d = i.c.x; let s = i.c.y; let w = i.c.z; let kind = i.c.w; let px = max(fwidth(d), 1e-4); let pl = max(fwidth(s), 1e-4); let zone = zone_at(p); let damp = max(zone.g, .8 * smoothstep(0, .25, zone.g)) * F.wet; let amp = amp_at(p); let e = abs(d) - w;
   let conc = ripples(vec2f(s, i.rel.z + V.cam.z) / 2.7).b; var side_ = vec3f(0); if (kind > 9.5) { let c0 = vec3f(.42, .40, .37) * (.85 + .3 * conc); let nl = max(dot(i.n, F.sunDir), 0); side_ = c0 * (ambient_eval(ambient_fetch(vec2f(0), 1), i.n) * .8 + F.sunColor * F.sun * nl * .31831); }
-  let creep = ripples(vec2f(s / 47, d / 21)).b * .6 + ripples(vec2f(s / 11, d / 7)).b * .4; let grit = ripples(vec2f(s, d) / 1.7).b; let r3 = ripples(p / .43).xyz * 2 - 1; let tone = ripples(p / 71.0).b - .5;
-  var soil = mix(MAP_SAND * (1 + tone * .3), vec3f(.150, .094, .054) * (.8 + .5 * grit), zone.r); soil *= (1 + (r3.x + r3.y) * .10 * smoothstep(30, 8, far)) * mix(1.0, .72, damp); let gravel = mix(soil, vec3f(.27, .225, .175) * (.65 + .7 * grit), smoothstep(EDGE_, .3, e) * .75) * mix(1.0, .75, damp);
+  let creep = ripples(vec2f(s / 47, d / 21)).b * .6 + ripples(vec2f(s / 11, d / 7)).b * .4; let grit = ripples(vec2f(s, d) / 1.7).b; let r3 = ripples(near_uv(i.rel.xy, .43)).xyz * 2 - 1; let tone = ripples(p / 71.0).b - .5;
+  var soil = mix(MAP_SAND * (1 + tone * .3), vec3f(.150, .094, .054) * (.8 + .5 * grit), zone.r); soil *= (1 + (r3.x + r3.y) * .10 * smoothstep(30, 8, far)) * mix(vec3f(1), vec3f(.62, .74, .86), damp); let gravel = mix(soil, vec3f(.27, .225, .175) * (.65 + .7 * grit), smoothstep(EDGE_, .3, e) * .75) * mix(1.0, .75, damp);
   var pressed = 0.0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); if (away < 50 && abs(i.rel.z + V.cam.z - F.carPos.z) < 3) { pressed = rut(p).x * smoothstep(50, 44, away); }
   let black = 1 - smoothstep(-.06 - px, .06 + px, e + (creep - .5) * .5 + (grit - .5) * .35); let worn = exp(-pow((abs(abs(d) - select(1.9, 0.0, kind == 1.0)) - .85) / .36, 2)); let seam = ripples(vec2f(s / 150, d / 29)).b; let crack = smoothstep(.62, .66, ripples(vec2f(s, d * 1.4) / 17).b) * smoothstep(.5, .7, seam);
   var tar = vec3f(.082, .078, .073) * (.90 + .5 * (grit - .5) * smoothstep(40, 8, far) + .3 * (seam - .5)) * (1 - .15 * worn) * (1 - .35 * crack);
   let scuff = .55 + .45 * smoothstep(.30, .55, creep + (grit - .5) * .6); let on = smoothstep(0, .1 + pl, fract(s / 9) * 9) * smoothstep(3.0 + pl, 2.9, fract(s / 9) * 9); let mid = stripe(d, .13, px) * mix(on, .33, smoothstep(1.5, 5, pl)) * step(1.5, kind); let side = stripe(abs(d) - (w - .42), .14, px); let bars = step(2.5, kind) * step(s, -8) * step(-92, s) * stripe(fract(s / 14) * 14 - 7, .30, pl) * step(abs(d), w - .4);
-  tar = mix(tar, vec3f(.60, .59, .56), mid * scuff); tar = mix(tar, vec3f(.58, .38, .065), sat(side + bars) * scuff); let ends = step(2.5, kind) * smoothstep(-70, 4, s); let dust = sat(smoothstep(.50, .74, creep * .75 + (grit - .5) * .35 + .34 * smoothstep(-2.4, 0, e) + .42 * ends * ends) * mix(.75, .25, zone.r) + smoothstep(-6, 0, s) * step(2.5, kind)); tar = mix(tar, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - .6 * dust)); tar = mix(tar, soil * .92, dust);
+  tar = mix(tar, vec3f(.60, .59, .56), mid * scuff); tar = mix(tar, vec3f(.58, .38, .065), sat(side + bars) * scuff); let ends = step(2.5, kind) * smoothstep(-70, 4, s); let dust = sat(smoothstep(.56, .80, creep * .75 + (grit - .5) * .35 + .28 * smoothstep(-1.3, 0, e) + .42 * ends * ends) * mix(.55, .25, zone.r) + smoothstep(-6, 0, s) * step(2.5, kind)); tar = mix(tar, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - .6 * dust)); tar = mix(tar, soil * .92, dust);
   // المطر: لمعة وبرك صغيرة تعكس السماء
   let pool = smoothstep(.54, .66, ripples(p / 23.0).b * .7 + ripples(p / 6.1).b * .3 + worn * .06) * damp * black; tar *= 1 - .42 * damp; var base = mix(gravel, tar, black); var n = normalize(i.n + vec3f((vec2f(grit, creep) - .5) * .12 * smoothstep(50, 10, far) * (1 - pool), 0)); n = normalize(mix(n + vec3f(r3.xy * .25 * (1 - black) * smoothstep(26, 5, far), 0), i.n, pool)); let rough = mix(.88, mix(mix(.48, .72, dust), .10, max(damp * .55, pool)), black);
-  let q = textureSampleLevel(sunGround, linearRepeat, p / 1024.0, 1); let lit = mix(1.0, q.b, sat(amp * 1.15)) * shade_at(p) * sun_car(i.rel + V.cam + i.n * .01, i.pos.xy); let nl = max(dot(n, F.sunDir), 0); let E = F.sunColor * F.sun * lit; var c = base * (ambient_eval(ambient_fetch(vec2f(0), .2), n) * beside_sky(i.rel) + E * nl * .31831) + E * nl * shine(n, v, rough) * mix(.4, 1.0, black);
-  let g = sat(1 - dot(v, n)); let f = black * (1 - dust * .8) * mix(.03 + .45 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)) ; let r = reflect(-v, n); var m = sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))); m = mix(m, vec3f(.030, .034, .022) * (.4 + F.sky), zone.g * exp(-abs(r.z) * 7) * .55); c = mix(c, m, sat(f)); return vec4f(select(c, side_, kind > 9.5), 1);
+  let uc = under_car(i.rel + V.cam); let q = textureSampleLevel(sunGround, linearRepeat, p / 1024.0, 1); let lit = mix(1.0, q.b, sat(amp * 1.15)) * shade_at(p) * mix(1.0, uc, .6) * sun_car(i.rel + V.cam + i.n * .01, i.pos.xy); let nl = max(dot(n, F.sunDir), 0); let E = F.sunColor * F.sun * lit; var c = base * (ambient_eval(ambient_fetch(vec2f(0), .2), n) * beside_sky(i.rel) * uc + E * nl * .31831) + E * nl * shine(n, v, rough) * mix(.4, 1.0, black);
+  let g = sat(1 - dot(v, n)); let f = black * (1 - dust * .8) * mix(.03 + .45 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)) ; let r = reflect(-v, n); var m = sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))); m = mix(m, vec3f(.030, .034, .022) * (.4 + F.sky), zone.g * exp(-abs(r.z) * 7) * .55); c = mix(c, m * uc, sat(f)); return vec4f(select(c, side_, kind > 9.5), 1);
 }
 const EDGE_ = 2.6;
 

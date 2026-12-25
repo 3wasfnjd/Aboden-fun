@@ -1,4 +1,4 @@
-import{N as e,_ as t,a as n,c as r,l as i,r as a,s as o,t as s,y as c}from"./index-TEEDnqrZ.js";import{GROUND_CODE as l,n as u}from"./ground-CPAo83mO.js";var d=`// Passes of src/render/outside.ts: the shade of the car on ground and plants around it.
+import{N as e,_ as t,a as n,c as r,l as i,r as a,s as o,t as s,y as c}from"./index-JOPxxT1L.js";import{GROUND_CODE as l,n as u}from"./ground-BBPVoc2I.js";var d=`// Passes of src/render/outside.ts: the shade of the car on ground and plants around it.
 struct FsOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
 @vertex fn fs_vertex(@builtin(vertex_index) i: u32) -> FsOut { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); var o: FsOut; o.pos = vec4f(p.x * 2 - 1, 1 - p.y * 2, 0, 1); o.uv = p; return o; }
 @group(1) @binding(0) var depth: texture_depth_2d;
