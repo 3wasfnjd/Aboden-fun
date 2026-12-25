@@ -9,6 +9,7 @@ import { Grip, mixGrip, tyreForce } from './tyre.ts';
 import { Powertrain } from './powertrain.ts';
 import { Collider } from './collide.ts';
 import { DESERT, WORLD } from '../map.ts';
+import { VEHICLE } from '../vehicle.ts';
 import { asin, atan2, cos, exp, pow, sin } from './num.ts';
 
 /** What reaches the car after the driving help. */
@@ -23,6 +24,8 @@ export interface Controls {
 }
 export const newControls = (): Controls => ({ steer: 0, throttle: 0, brake: 0, handbrake: 0, rear: 1, clutch: 0 });
 
+/** لكل سيارة: أقصى سرعة م/ث، وقوة الانطلاق */
+const PACE: Record<string, [number, number]> = { shas: [60, 1], lexus: [65, 1.08], landcruiser: [63, 1.04], gmc: [64, 1.08], haval: [59, .96] };
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 const sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const F4 = () => new Float64Array(4);
@@ -54,6 +57,9 @@ export class Car {
   events: CarEvent[] = [];
   /** ٠ … ١: درفت متعمد، الكفرات الخلفية تفلت أسهل. من driver.ts */ loose = 0; /** ومساعدة تمنع اللف حول النفس فوق زاوية معينة */ hold = 0; /** الزاوية المطلوبة */ angle = 0;
   /** بعد الحوادث: قوة المكينة الباقية، وسحب الدركسون لجهة بالراديان */ fit = 1; pull = 0;
+  /** القيادة بقانون كساب وهجولة: الدركسون يتحكم بسرعة لف السيارة، والجنب يتلاشى بمعدل ثابت، وزر التفحيط يرخيه. النوابض والأرض تبقى حقيقية. من driver.ts:
+   *  turn = الدركسون، gas/stop = الدواسات، hand = زر التفحيط، back = رجوع */
+  readonly wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false }; /** أقصى سرعة م/ث، وقوة الانطلاق */ top = 60; kick = 1;
   /** لف حر والسيارة ماشية ٠ … ١، وسرعته بالراديان */ twirl = 0; rate = 0;
   /** التفحيط: دوران الكفرات بالمكان ٠ … ١، ولفّة حول المقدمة −١ … ١، ودفع مع الحركة */ burn = 0; whirl = 0; push = 0; /** نهاية الدوران: يهدأ بدل ما يكمل لف */ settle = 0;
   /** seconds in the air; seconds since the last hit; hardest hit and scrape of the last step in m/s and the side of it */
@@ -67,7 +73,7 @@ export class Car {
   }
   /** مقاسات السيارة تغيرت: نحسب ما يعتمد عليها */
   refit() {
-    const p = this.p; this.drive.refit(); const a = p.yFront - p.cgY, b = p.cgY - p.yRear, W = p.bodyMass * G; for (let i = 0; i < 4; i++) { this.wx[i] = i & 1 ? p.trackHalf : -p.trackHalf; this.wy[i] = i < 2 ? p.yFront : p.yRear; this.rest[i] = W * (i < 2 ? b : a) / (a + b) / 2; this.free[i] = p.tyreR + (this.rest[i] + p.cornerMass * G) / p.tyreRate; }
+    const p = this.p; this.drive.refit(); [this.top, this.kick] = PACE[VEHICLE.id] ?? [60, 1]; const a = p.yFront - p.cgY, b = p.cgY - p.yRear, W = p.bodyMass * G; for (let i = 0; i < 4; i++) { this.wx[i] = i & 1 ? p.trackHalf : -p.trackHalf; this.wy[i] = i < 2 ? p.yFront : p.yRear; this.rest[i] = W * (i < 2 ? b : a) / (a + b) / 2; this.free[i] = p.tyreR + (this.rest[i] + p.cornerMass * G) / p.tyreRate; }
   }
 
   /** Put the car on the road, standing (or rolling with speed v). */
@@ -131,9 +137,9 @@ export class Car {
         const X = this.bendX[i] = (this.bendX[i] + DT * slipX) / (1 + DT * Vt / p.relaxX), Y = this.bendY[i] = (this.bendY[i] - DT * Vy) / (1 + DT * Vt / p.relaxY), sx = X / p.relaxX, sy = Y / p.relaxY;
         tyreForce(p, this.grip, sx, sy, N, this.f2); let F1 = this.f2[0], F2 = this.f2[1]; const ax_ = this.useX[i] = sx / this.grip.peakX, ay_ = this.useY[i] = sy / this.grip.peakY; this.use[i] = Math.sqrt(ax_ * ax_ + ay_ * ay_);
         if (Vt < 4) { const k = 1 - Vt / 4, lim = this.grip.mu * N; F1 = clamp(F1 + 1500 * slipX * k, -lim, lim); F2 = clamp(F2 - 5000 * Vy * k, -lim, lim); }                  // inner friction of the rubber, matters only when standing
-        this.roadT[i] = -F1 * p.tyreR;
+        F1 = F2 = 0; this.roadT[i] = 0;   // القوة الأفقية كلها من ride()
         // rolling through mud and water: a push against the movement at the contact
-        const V2 = Math.sqrt(Vx * Vx + Vy * Vy); if (V2 > .05) { const wash = 62 * G_.water * Vx * Vx + G_.soft * N * DRAG * Math.min(1, V2 * .5) + G_.soft * G_.soft * (p.brush * V2 + 260 * Math.abs(Vy)), k = -Math.min(wash, N * .8 + 1200 * G_.soft) / V2; F1 += k * Vx; F2 += k * Vy; }
+        const V2 = Math.sqrt(Vx * Vx + Vy * Vy); if (V2 > .05) { const wash = 62 * G_.water * Vx * Vx + G_.soft * N * DRAG * Math.min(1, V2 * .5) + G_.soft * G_.soft * (p.brush * V2 + 260 * Math.abs(Vy)), k = -Math.min(wash, N * .8 + 1200 * G_.soft) / V2; F1 += k * Vx * .25; F2 += k * Vy * .25; }
         this.brakeT[i] = this.grip.roll * N * p.tyreR + 3;
         const Tx = N * nx + F1 * tx + F2 * bx, Ty = N * ny + F1 * ty + F2 * by, Tz = N * nz + F1 * tz + F2 * bz, px = Tx * rx0 + Ty * ry0 + Tz * rz0, py = Tx * fx0 + Ty * fy0 + Tz * fz0, kx = qx * rx0 + qy * ry0 + qz * rz0, ky = qx * fx0 + qy * fy0 + qz * fz0, kz = qx * ux + qy * uy + qz * uz;
         Fx += px; Fy += py; Mx -= kz * py; My += kz * px; Mz += kx * py - ky * px; this.fz[i] = Tx * ux + Ty * uy + Tz * uz;
@@ -149,21 +155,15 @@ export class Car {
     for (let i = 0; i < 4; i++) { const S = this.fs[i]; Fz += S; Mx += (this.wy[i] - p.cgY) * S; My -= this.wx[i] * S; }
     // ---- air
     { const k = p.drag * speed, X = -k * 1.6 * (vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0), Y = -k * vfwd, Z = -k * 2 * (vel[0] * ux + vel[1] * uy + vel[2] * uz), q = vfwd * vfwd; Fx += X; Fy += Y; Fz += Z - (p.liftFront + p.liftRear) * q; Mx += (p.airY - p.cgY) * Z - (p.airZ - p.cgZ) * Y - p.liftFront * q * (p.yFront - p.cgY) - p.liftRear * q * (p.yRear - p.cgY); My += (p.airZ - p.cgZ) * X; Mz -= 180 * rot[2] * Math.min(1, speed / 20);
-      // مساعدة الدرفت: زاوية تتبع زر الاتجاه بدل ما تلف السيارة أو ترجع سيده
-      if (this.hold > .01 && vfwd > 3) { const b = atan2(vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, vfwd), e = clamp(b - this.angle, -.5, .5), turn = rot[2] + clamp(this.acc[0] / Math.max(vfwd, 6), -1.2, 1.2); Mz -= this.hold * p.Iyaw * (e * 17 + turn * 5.5); } }
-    // التفحيط: على سرعة ندفع مع اتجاه الحركة حتى ما تموت السيارة وهي جانب؛ ومن الوقوف نلف حول المقدمة
-    if (this.push > .01 && speed > 3 && sumLoad > 2000) { const m = p.bodyMass * (3.6 + 4.6 * clamp((23 - speed) / 14, 0, 1)) * this.push * c.throttle / speed; Fx += m * (vel[0] * rx0 + vel[1] * ry0); Fy += m * (vel[0] * fx0 + vel[1] * fy0); }
-    if (this.twirl > .01 && sumLoad > 2000) Mz -= this.twirl * p.Iyaw * clamp(rot[2] + this.rate, -3, 3) * 11;
-    if (this.settle > .01 && this.burn < .3 && sumLoad > 2000 && speed < 12) { Mz -= this.settle * p.Iyaw * rot[2] * 9; const s = vel[0] * rx0 + vel[1] * ry0; Fx -= this.settle * p.bodyMass * s * 4; }
-    if (this.burn > .01 && sumLoad > 2000) {
-      const b = this.burn, w = this.whirl, sideV = vel[0] * rx0 + vel[1] * ry0, W = 2.7 * w, m = p.bodyMass * b, turns = Math.abs(w); Mz -= b * p.Iyaw * (rot[2] + W) * 9 * (.25 + .75 * Math.min(1, turns * 4)) ; Fx += m * clamp((-W * (p.yFront - p.cgY) * .8 - sideV) * 5 * turns, -9, 9); Fy += m * clamp((1.7 * turns - vfwd) * 5, -7, 7);
     }
+    if (sumLoad > 2000) { const m = p.bodyMass + 4 * p.cornerMass, A = this.ride(vfwd, vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, Fx / m + gx, Fy / m + gy), h = p.cgZ * m; Fx += A.x * m; Fy += A.y * m; Mz += p.Iyaw * A.w; My -= clamp(A.x, -9, 9) * h * .42; Mx += clamp(A.y, -9, 9) * h * .5; }
     // ---- far over to one side: the car falls back on its wheels, unless it is already on its roof
     if (uz < .82 && uz > -.35) { const k = sst(.82, .62, uz) * sst(-.35, -.10, uz); My -= k * ((rz0 < 0 ? 1 : -1) * RIGHT * p.bodyMass * G + 700 * rot[1]); }
 
     // ---- clutch, gears, differentials, brakes; the wheels push back on the body when they speed up or are stopped (nose up or down in the air)
     const v4 = this.spinV, before = v4[0] + v4[1] + v4[2] + v4[3]; this.drive.step(c.throttle * this.fit, c.clutch, v4, this.roadT, this.brakeT, c.handbrake, clamp(1 - sumLoad / 5000, 0, 1)); Mx += p.wheelInertia * (v4[0] + v4[1] + v4[2] + v4[3] - before) / DT;
-    if (this.burn > .01) { const b = this.burn, U = 17 / p.tyreR, stand = 1 - Math.min(1, Math.abs(this.whirl) * 3); for (let i = 2; i < 4; i++) v4[i] += (U - v4[i]) * b * .02; for (let i = 0; i < 2; i++) v4[i] += (vfwd / p.tyreR - v4[i]) * b * .05 * (1 + stand); }
+    // الكفرات تتبع السيارة، والخلفية تدور زيادة وقت التفحيط والانطلاق
+    { const W = this.wheel, side = Math.abs(vel[0] * rx0 + vel[1] * ry0), base = vfwd / p.tyreR, more = W.hand > .5 ? Math.max(0, 15 - Math.abs(vfwd) * .3) + side * .35 : W.gas > .8 && vfwd > -1 && vfwd < 6 ? (6 - vfwd) * .8 : 0; for (let i = 0; i < 4; i++) { const goal = i < 2 ? base : base + more / p.tyreR * (W.back ? -1 : 1); if (this.load[i] > 0) v4[i] = goal + (v4[i] - goal) * .97; } }
     if (this.drive.pop > 0) { this.emit('backfire', this.drive.pop); this.drive.pop = 0; }
 
     // ---- accelerations of the body
@@ -190,6 +190,23 @@ export class Car {
 
     // ---- in the air?
     if (sumLoad < 400) { this.air += DT; if (this.air > .06 && !this.lifted) { this.lifted = true; this.emit('liftOff', speed / 30); } this.fall = Math.min(this.fall, vel[2]); } else { if (this.lifted) this.emit('land', -this.fall / 3.5); this.air = 0; this.lifted = false; this.fall = vel[2]; }
+  }
+
+  private A = { x: 0, y: 0, w: 0 };
+  /** قانون الحركة: vF للأمام، vS لليمين، nx/ny = ما تعطيه الأرض من ميلانها. يرجع التسارع الأفقي وتسارع اللف */
+  private ride(vF: number, vS: number, nx: number, ny: number) {
+    const W = this.wheel, A = this.A, v = Math.hypot(vF, vS), av = Math.abs(vF), hand = W.hand > .5 && !W.back, soft = (this.soft[2] + this.soft[3]) * .5; let ay = 0;
+    if (W.gas > .02) { const k = W.gas * this.fit; ay += W.back ? (vF > -11 ? -7 * k : 0) : k * this.kick * (11.4 * exp(-Math.max(vF, 0) / 14) + 3.6 * (1 - (vF / (this.top * (.55 + .45 * this.fit))) ** 2)) * (hand && v < 9 ? .10 + .45 * Math.abs(W.turn) : 1); } else ay -= Math.sign(vF) * (.18 * av / (1 + av / 40) + 1.4) * Math.min(1, av * 2);
+    if (W.stop > .02) ay -= Math.sign(vF) * 21 * W.stop * Math.min(1, av * .8); ay += this.p.drag * v * vF / (this.p.bodyMass + 4 * this.p.cornerMass) - soft * vF * .05;
+    const grip = hand ? 1.1 : Math.abs(vS) > 3.5 ? 2.6 : 5.5; let ax = -vS * grip;
+    // الاحتكاك يلف مسار السيارة أكثر مما يوقفها: التفحيطة تطول وما تموت
+    if (v > 4 && W.stop < .1) { const along = (ax * vS + ay * vF) / v, least = hand ? -2.6 : W.gas > .1 ? -5 : -9; if (along < least) { ax += (least - along) * vS / v; ay += (least - along) * vF / v; } }
+    // واقفة: تثبت حتى على الميلان
+    if (v < 1.2 && W.gas < .05 && Math.abs(nx) + Math.abs(ny) < 5) { const q = 1 - v / 1.2; ax -= nx * q + vS * 6 * q; ay -= ny * q + vF * 6 * q; }
+    const s = Math.min(av, 28); let w = (W.turn + this.pull * 4 * Math.min(1, av / 15)) * (hand ? 1 : Math.min(1, av / 5)) * (2.1 - Math.min(1.1, s * .03)) * Math.min(1, 28 / Math.max(v, 1)) * (vF < -.6 && !hand && W.gas < .05 || W.back ? -1 : 1); if (hand) w *= 1.55;
+    // زاوية كبيرة وثابتة على السرعة؛ وعلى البطيء تلف كاملة
+    if (v > 5) { const out = -atan2(vS, vF) * Math.sign(w || 1), t = Math.abs(W.turn), k = sst(hand ? .28 + .44 * t : .32, hand ? .66 + .54 * t : .74, out) * sst(6, 10, v); w *= 1 - k; const b = atan2(vS, vF); if (vF > 0) w += b * 1.1 * (1 - t) * (hand ? .5 : 1) * sst(5, 9, v); }
+    A.x = ax; A.y = ay; A.w = -(w + this.rot[2]) * 8; return A;
   }
 
   /** Fill the shared state. */
