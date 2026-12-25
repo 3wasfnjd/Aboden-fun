@@ -25,7 +25,7 @@ fn outside_mirror(r: vec3f, rough: f32) -> vec3f { return textureSampleLevel(env
 
 /** Shadow of the car's own parts on itself; the sun is a disc, so the edge gets softer with distance. */
 fn own_shadow(p: vec3f, g: vec3f, pix: vec2f) -> f32 {
-  let q = (C.shadow * vec4f(p + g * .004, 1)).xyz; let uv = vec2f(q.x * .5 + .5, .5 - q.y * .5); if (any(uv < vec2f(0)) || any(uv > vec2f(1))) { return 1; }
+  let q = (C.shadow * vec4f(p + g * .012, 1)).xyz; let uv = vec2f(q.x * .5 + .5, .5 - q.y * .5); if (any(uv < vec2f(0)) || any(uv > vec2f(1))) { return 1; }
   let size = vec2f(textureDimensions(carShadow)); let nz = noise4(pix, F.frame); let a = nz.x * 2 * PI; let cs = vec2f(cos(a), sin(a)); var block = 0.0; var cnt = 0.0;
   for (var i = 0; i < 6; i++) { let r = sqrt((f32(i) + nz.y) / 6) * .02; let b = f32(i) * 2.399963; let o = vec2f(cos(b) * cs.x - sin(b) * cs.y, cos(b) * cs.y + sin(b) * cs.x) * r; let z = textureLoad(carShadow, clamp(vec2i((uv + o) * size), vec2i(0), vec2i(size) - 1), 0); if (z > q.z) { block += z; cnt += 1; } }
   if (cnt == 0) { return 1; } let gap = (block / cnt - q.z) * 6.0; let w = clamp(gap * .028 / 5.0, .0008, .02); var s = 0.0;

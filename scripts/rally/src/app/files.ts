@@ -4,7 +4,7 @@
  *
  * Without a list (development) this is the plain Loader: a file is fetched when somebody asks for it.
  */
-import { UNUSED } from '../vehicle';
+import { NOT_HERE } from '../map';
 import { Loader } from '../core/loader';
 
 interface Item { path: string; bytes: number; hash: string; /** cut into so many pieces: path.0, path.1 … */ parts?: number }
@@ -13,7 +13,7 @@ interface List { /** size of a piece */ part: number; files: Item[] }
 const STORE = 'aboden-rally', LANES = 6;
 /** The film look, the rain and the pages of the interface fetch their few files by themselves. */
 const OWN = /^(grade|rain|ui)\//;
-const ORDER = [/^stage\/(track|run)\./, /^sky\//, /^stage\/(light|ground_light)/, /^(car|shas)\//, /^veg\/|^stage\/(scatter|litter)/, /^stage\//, /./], rank = (p: string) => ORDER.findIndex(r => r.test(p));
+const ORDER = [/^stage\/(track|run)\./, /^sky\//, /^stage\/(light|ground_light)/, /^(car|shas|desert)\//, /^veg\/|^stage\/(scatter|litter)/, /^stage\//, /./], rank = (p: string) => ORDER.findIndex(r => r.test(p));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export class Files extends Loader {
@@ -25,7 +25,7 @@ export class Files extends Loader {
 
   override async init() {
     let list: List; try { const r = await fetch(this.base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) return; list = await r.json() as List; } catch { return; }
-    this.part = list.part; this.every = list.files; this.items = list.files.filter(q => !OWN.test(q.path) && !UNUSED.test(q.path)); for (const q of this.items) { this.byPath.set(q.path, q); this.all += q.bytes; } await this.open();
+    this.part = list.part; this.every = list.files; this.items = list.files.filter(q => !OWN.test(q.path) && !NOT_HERE.test(q.path)); for (const q of this.items) { this.byPath.set(q.path, q); this.all += q.bytes; } await this.open();
     this.queue = [...this.items].sort((a, b) => rank(a.path) - rank(b.path)); for (const q of this.queue) { const p = new Promise<void>(ok => this.go.set(q.path, ok)).then(() => this.load(q)); p.catch(() => { /* whoever asks for the file hears of it */ }); this.here.set(q.path, p); } for (let i = 0; i < LANES; i++) this.next();
   }
   override get total() { return this.all; }

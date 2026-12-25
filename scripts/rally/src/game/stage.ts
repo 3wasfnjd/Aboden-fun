@@ -1,12 +1,13 @@
 /** Plan of the stage: start, finish, weather along the road, pace notes. */
 import type { Weather } from '../types.ts';
 import { centrePoint, type Track } from '../world/track.ts';
+import { DESERT, DUNES, MAP } from '../map.ts';
 import { curve } from './mat.ts';
 
 /** Place of the car (its middle) at the start and where the clock stops. Behind the finish 104 m are left to brake. */
-export const START = 10, FINISH = 1500;
+export const START = MAP.start, FINISH = MAP.finish;
 /** Split times are taken at these fractions of the whole stage (s = 401, 802, 1203). */
-export const SPLITS = [.25, .5, .75];
+export const SPLITS = DUNES ? [] : [.25, .5, .75];
 
 // ---------------------------------------------------------------- weather
 /** The film: closed clouds and rain; a first hole in the clouds behind the dark wood (hero shot), a second one, lower and warmer, over the open land at the end, where the rain has stopped. */
@@ -16,7 +17,7 @@ const FOG = [[0, 1], [300, 1.1], [360, 1.35], [420, 1.25], [500, 1], [1604, 1]] 
 const SKY = [[0, 1], [1604, 1]] as const;
 const RAD = Math.PI / 180;
 export const newWeather = (): Weather => ({ rain: .8, sun: 0, sunAzimuth: -41 * RAD, sunElevation: 9 * RAD, fog: 1, sky: 1 });
-export function weatherAt(s: number, o: Weather) { const late = s > 850; o.sun = curve(SUN, s); o.rain = curve(RAIN, s); o.fog = curve(FOG, s); o.sky = curve(SKY, s); o.sunAzimuth = (late ? -76.5 : -41) * RAD; o.sunElevation = (late ? 6.9 : 9) * RAD; }
+export function weatherAt(s: number, o: Weather) { if (DESERT) { o.sun = 1; o.rain = 0; o.fog = 1; o.sky = 1; o.sunAzimuth = MAP.sunAzimuth; o.sunElevation = MAP.sunElevation; return; } const late = s > 850; o.sun = curve(SUN, s); o.rain = curve(RAIN, s); o.fog = curve(FOG, s); o.sky = curve(SKY, s); o.sunAzimuth = (late ? -76.5 : -41) * RAD; o.sunElevation = (late ? 6.9 : 9) * RAD; }
 
 // ---------------------------------------------------------------- pace notes
 export interface Note {

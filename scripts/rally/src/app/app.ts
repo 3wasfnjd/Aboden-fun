@@ -3,12 +3,15 @@
  *
  *   input → Game.update(dt) → cameras, weather → FrameInput → Renderer.render → interface → sound
  */
+import { DESERT, MAP } from '../map';
+import { DesertTrack } from '../world/desert';
 import type { CarState, HudState, Phase, Settings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { initGpu, Unsupported, type Gpu } from '../core/gpu';
 import { mat4 } from '../core/math';
 import { Game } from '../game/game';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
+import { setPaint } from '../paint';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
 import { boot, lite, setSimple, smooth } from '../mobile/settings';
 import { Track } from '../world/track';
@@ -38,7 +41,7 @@ export class App {
   constructor(readonly canvas: HTMLCanvasElement, readonly p: Params) {
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
-    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), info: () => this.info() });
+    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), info: () => this.info(), show: a => { if (a === null) this.room = null; else if (this.room) this.room.want = a; else this.room = { a, want: a, idle: 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } } });
   }
 
   // ---------------------------------------------------------------- start
@@ -54,7 +57,7 @@ export class App {
 
   private async load() {
     const p = this.p, loading = new Loading((x, step, detail) => this.ui?.loading(x, step, detail), () => this.files.note, () => this.files.online); this.times = loading.times; if (!navigator.gpu) throw new Unsupported('This browser has no WebGPU.'); const gpu = this.gpu = await initGpu(r => this.lost(r)), loader = this.files; loader.onProgress = loading.arrived; await loader.init();
-    const track = this.track = await loading.run('Stage', 2, async () => { const [a, b] = await Promise.all([loader.pack('stage/track.pack'), loader.pack('stage/run.pack')]); return Track.from(a, b); });
+    const track = this.track = await loading.run('Stage', 2, async () => { if (DESERT) { await nextFrame(); return new DesertTrack().as; } const [a, b] = await Promise.all([loader.pack('stage/track.pack'), loader.pack('stage/run.pack')]); return Track.from(a, b); });
     const S = this.scene = new Scene(gpu, this.canvas, track, p, { w: p.w, h: p.h }); if (p.car) S.R.car.car.folder = p.car; this.stats = new Stats(S.R, this.pace); this.hooks();
     await Promise.all([S.load(loader, loading, p.no), p.audio ? loading.tryRun('Sound', 1, () => this.sound.load(loader)) : null]);
     if (p.film !== null) { this.film = new FilmMoment(track, p.shot); await this.settleSize(); return; }
@@ -63,7 +66,7 @@ export class App {
 
   /** Everything that will be drawn is drawn once behind the loading screen: shaders are compiled, textures arrive, buffers get their size. */
   private async warmUp(tell: (done: number) => void) {
-    const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: [number, Settings['quality'] | null, typeof G.camera][] = this.p.test ? [[Math.max(this.p.s ?? 20, 11), null, 'chase']] : [[20, null, 'chase'], [520, null, 'chase'], [560, null, 'chase'], [900, null, 'trackside'], [1200, null, 'chase'], [1200, null, 'trackside'], [60, null, 'trackside']];
+    const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: [number, Settings['quality'] | null, typeof G.camera][] = this.p.test ? [[Math.max(this.p.s ?? 20, 11), null, 'chase']] : DESERT ? [[MAP.start + 30, null, 'chase'], [MAP.start + 160, null, 'chase']] : [[20, null, 'chase'], [520, null, 'chase'], [560, null, 'chase'], [900, null, 'trackside'], [1200, null, 'chase'], [1200, null, 'trackside'], [60, null, 'trackside']];
     let n = 0; const steps = places.length + 4; for (const [s, , cam] of places) { tell(n++ / steps); G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
     // تأكد أن الانعكاسات الحية سليمة على هذا الجوال؛ وإلا نعيد الفتح بالبسيطة (الملفات محفوظة فالفتح الثاني سريع)
     const probes = S.parts.get('probes'), wrong = probes ? await probes.check().catch(() => '') : ''; if (wrong) { console.warn(wrong); if (setSimple(true)) { boot(null); location.reload(); await new Promise(() => {}); } }
@@ -109,7 +112,7 @@ export class App {
     if (G) {
       G.input.attach(window, this.canvas); const unlock = () => this.sound.unlock(); for (const e of ['keydown', 'pointerdown', 'touchend']) addEventListener(e, unlock, true); if (p.test) unlock();
       addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !this.ui?.modal) this.fullscreen(); }); document.addEventListener('visibilitychange', () => { this.sound.hide(document.hidden); this.pace.fresh(); this.last = 0; this.keepAwake(); }); addEventListener('blur', () => { if (!this.p.test && !G.input.analogSteer && !G.input.analogPedals) G.pause(); }); addEventListener('pointermove', () => { this.idleMouse = 0; });
-      if (p.auto) G.demo(p.s ?? undefined); else if (p.s !== null) { G.demo(p.s); G.auto = false; if (p.ghost) { this.stand(p.s + p.ghost); const c = new Float32Array(STATE_SIZE); storeCar(G.car, c, 0); loadCar(c, 0, this.parked = newCarState()); } this.stand(p.s); if (p.dmg) G.strike(p.dmg); } else if (p.keys) G.start(); if (p.keys) this.robot = new Robot(p.keys); this.ui?.ready(); this.damaged = this.scene.R.car.loadDamage(this.files).catch(e => console.warn('damage will not be seen:', String(e)));
+      if (p.auto) G.demo(p.s ?? undefined); else if (p.s !== null) { G.demo(p.s); G.auto = false; if (p.ghost) { this.stand(p.s + p.ghost); const c = new Float32Array(STATE_SIZE); storeCar(G.car, c, 0); loadCar(c, 0, this.parked = newCarState()); } this.stand(p.s); if (p.dmg) G.strike(p.dmg); } else if (p.keys) G.start(); if (p.keys) this.robot = new Robot(p.keys); this.ui?.ready(); document.fonts.load('800 100px Changa', 'شاص 79').then(() => setPaint({}), () => {}); this.damaged = this.scene.R.car.loadDamage(this.files).catch(e => console.warn('damage will not be seen:', String(e)));
     }
     this.raf = requestAnimationFrame(this.tick);
   }
@@ -136,9 +139,10 @@ export class App {
   }
 
   /** ?ghost=12: it stands there and does not move */
-  private parked: CarState | null = null;
+  private parked: CarState | null = null; /** الورشة: الكاميرا تدور حول السيارة */ private room: { a: number; want: number; idle: number } | null = null;
   /** ?out=200&dist=6&up=1.6: another camera, degrees around the car (0 = in front of it) */
   private moment(g: Moment): Moment {
+    const r = this.room; if (r) { const dt = 1 / 60; r.idle += dt; if (r.idle > 0) r.want += 9 * dt; let e = r.want - r.a; e -= Math.round(e / 360) * 360; r.a += e * .08; const c = g.car, a = r.a * Math.PI / 180 + c.yaw, D = 6.4, sx = Math.cos(a) * -1.25, sy = Math.sin(a) * 1.25, x = c.x + Math.sin(a) * D + sx, y = c.y + Math.cos(a) * D + sy, z = c.z + 1.75; mat4.lookAlong(this.outside, [x, y, z], [c.x + sx - x, c.y + sy - y, c.z + .85 - z], [0, 0, 1]); return { car: c, events: g.events, weather: g.weather, damage: g.damage, ghost: null, ghostShow: 0, view: { mode: 'free', matrix: this.outside, fov: 46, inCar: null, car: g.view.car, cut: g.view.cut } }; }
     const p = this.p, ghost = this.parked ?? g.ghost, ghostShow = this.parked ? 1 : g.ghostShow; if (p.out === null) return this.parked ? { car: g.car, events: g.events, weather: g.weather, damage: g.damage, ghost, ghostShow, view: g.view } : g; const c = g.car, a = p.out * Math.PI / 180 + c.yaw, x = c.x + Math.sin(a) * p.dist, y = c.y + Math.cos(a) * p.dist, z = c.z + p.up; mat4.lookAlong(this.outside, [x, y, z], [c.x - x, c.y - y, c.z + .6 - z], [0, 0, 1]); return { car: g.car, events: g.events, weather: g.weather, damage: g.damage, ghost, ghostShow, view: { mode: 'free', matrix: this.outside, fov: g.view.fov, inCar: null, car: g.view.car, cut: g.view.cut } };
   }
 

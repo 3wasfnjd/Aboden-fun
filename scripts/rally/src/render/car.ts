@@ -1,5 +1,6 @@
 /** The car: cabin, driver, steering wheel, outside. Baked materials, light from 24 directions measured in the live surroundings, sun with shadows. */
 import { VEHICLE } from '../vehicle';
+import { DECAL, drawDecals, paintColor, paintVersion } from '../paint';
 import type { Gpu } from '../core/gpu';
 import { bufferOf, shader, target } from '../core/gpu';
 import type { Loader } from '../core/loader';
@@ -17,7 +18,7 @@ export interface Draw { kind: DrawKind; first: number; count: number; hero?: num
 interface NodeMeta { name: string; parent: string | null; lo: number[]; size: number[]; pivot?: number[]; axes?: number[][]; draws: Draw[] }
 interface SetMeta { nodes: NodeMeta[]; /** skeleton of the driver: the 4th value of the place of a vertex says which bone moves it */ body?: BodyMeta; morph?: { nodes: string[]; angles: number[]; scale: number; first?: number; count?: number; /** right glove: three more shapes */ grip?: { first: number; count: number } }; /** no light maps: every point is lit by the lobes it faces */ plain?: boolean; prtScale: number[]; indScale?: number[]; fillScale?: number; emitScale?: number; [k: string]: any }
 
-export const SETS = ['cabin', 'driver', 'wheel', 'exterior'] as const; export type SetName = typeof SETS[number];
+export const SETS = ['driver', 'wheel', 'shemagh', 'exterior'] as const; export type SetName = typeof SETS[number];
 /** numbers of the nodes: those of the sets, the bones of the driver, the parts of the damaged car (hurt.ts) */
 const NODE_FLOATS = 32, MAX_NODES = 64, BONES = 40, ALL_NODES = 170; export const HURT_NODES = MAX_NODES + BONES;
 
@@ -40,25 +41,32 @@ export class Car {
   }
 
   async load(loader: Loader, textures: Textures, name: string) {
-    const dir = name === 'exterior' ? VEHICLE.folder : this.folder, d = this.gpu.device, p = await loader.pack<SetMeta>(`${dir}/${name}.pack`), m = p.meta, U = GPUBufferUsage, f = (x: string) => `${dir}/${name}_${x}.avif`;
+    const dir = name === 'exterior' || name === 'shemagh' ? VEHICLE.folder : this.folder, d = this.gpu.device, p = await loader.pack<SetMeta>(`${dir}/${name}.pack`), m = p.meta, U = GPUBufferUsage, f = (x: string) => `${dir}/${name}_${x}.avif`;
     const tiny = (c: number[], srgb = false, layers = 1) => { const t = d.createTexture({ size: [1, 1, layers], format: srgb ? 'rgba8unorm-srgb' : 'rgba8unorm', usage: 6 }); for (let l = 0; l < layers; l++) d.queue.writeTexture({ texture: t, origin: [0, 0, l] }, new Uint8Array(c), { bytesPerRow: 256 }, [1, 1]); return t; };
     const one = async (x: string, kind: 'color' | 'data' | 'normal', fallback: () => GPUTexture) => { try { return await textures.image(await loader.bytes(f(x)), { kind, label: `${name} ${x}` }); } catch (e) { console.warn(`${name}: no ${x}`); return fallback(); } };
     const many = async (x: string, fallback: () => GPUTexture) => { try { return await textures.array(await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(k => loader.bytes(f(x + k)))), { kind: 'data', label: `${name} ${x}` }); } catch (e) { console.warn(`${name}: no ${x}`); return fallback(); } };
-    const [vb, ib, base, nrm, orm, prt, ind, emit, fill, mp, mn] = await Promise.all([p.bytes('vb'), p.bytes('ib'), one('base', 'color', () => tiny([128, 128, 128, 255], true)), one('nrm', 'data', () => tiny([128, 128, 255, 255])), one('orm', 'data', () => tiny([0, 150, 0, 255])), m.plain ? Promise.resolve(tiny([90, 90, 90, 255], false, 8)) : many('prt', () => tiny([90, 90, 90, 255], false, 8)), m.indScale ? many('ind', () => tiny([0, 0, 0, 255], false, 8)) : Promise.resolve(tiny([0, 0, 0, 255], false, 8)), m.emitScale ? one('emit', 'color', () => tiny([0, 0, 0, 255], true)) : Promise.resolve(tiny([0, 0, 0, 255], true)), m.fillScale ? one('fill', 'data', () => tiny([0, 0, 0, 255])) : Promise.resolve(tiny([0, 0, 0, 255])), m.morph ? p.bytes('morph_pos') : Promise.resolve(null), m.morph ? p.bytes('morph_nrm') : Promise.resolve(null)]);
+    const [vb, ib, base, nrm, orm, prt, ind, emit, fill, mp, mn] = await Promise.all([p.bytes('vb'), p.bytes('ib'), one('base', 'color', () => tiny([128, 128, 128, 255], true)), one('nrm', 'data', () => tiny([128, 128, 255, 255])), one('orm', 'data', () => tiny([0, 150, 0, 255])), m.plain ? Promise.resolve(tiny([90, 90, 90, 255], false, 8)) : many('prt', () => tiny([90, 90, 90, 255], false, 8)), name === 'exterior' ? Promise.resolve(this.decals = d.createTexture({ label: 'stickers', size: [DECAL.w, DECAL.h, DECAL.layers], mipLevelCount: DECAL.mips, format: 'rgba8unorm-srgb', usage: 4 | 2 | 16 })) : m.indScale ? many('ind', () => tiny([0, 0, 0, 255], false, 8)) : Promise.resolve(tiny([0, 0, 0, 255], false, 8)), m.emitScale ? one('emit', 'color', () => tiny([0, 0, 0, 255], true)) : Promise.resolve(tiny([0, 0, 0, 255], true)), m.fillScale || name === 'exterior' ? one('fill', 'data', () => tiny([0, 0, 0, 255])) : Promise.resolve(tiny([0, 0, 0, 255])), m.morph ? p.bytes('morph_pos') : Promise.resolve(null), m.morph ? p.bytes('morph_nrm') : Promise.resolve(null)]);
     for (const n of m.nodes) if (!n.parent && n.name.startsWith('wheel_') && m.nodes.some(h => h.name === n.name.replace('wheel', 'hub'))) n.parent = n.name.replace('wheel', 'hub');       // a wheel steers and moves with its hub
     for (const n of m.nodes) for (const x of n.draws) { if (x.kind === 'lamp') x.index = LAMP[x.light ?? ''] ?? 0; if (x.kind === 'glass') x.index = (x as { tint?: number[] }).tint?.every(k => k === 1) ? 1 : 0; }
     // light scales, morph table
-    const u = new Float32Array(64), uu = new Uint32Array(u.buffer); for (let i = 0; i < 24; i++) { u[i] = m.prtScale?.[i] ?? 1; u[24 + i] = m.indScale?.[i] ?? 1; } u[48] = m.fillScale ?? 0; u[49] = m.emitScale ?? 0; u[51] = m.plain ? 1 : 0;
+    const u = new Float32Array(72), uu = new Uint32Array(u.buffer); for (let i = 0; i < 24; i++) { u[i] = m.prtScale?.[i] ?? 1; u[24 + i] = m.indScale?.[i] ?? 1; } u[48] = m.fillScale ?? 0; u[49] = m.emitScale ?? 0; u[51] = m.plain ? 1 : 0;
     if (m.morph) { uu[52] = m.morph.first ?? 0; uu[53] = m.morph.count ?? p.shape('morph_pos')[1]; u[54] = m.morph.scale; uu[55] = m.morph.angles.length; uu[56] = m.morph.grip?.first ?? 0; uu[57] = m.morph.grip?.count ?? 0; }
-    if (name === 'driver' || name === 'wheel') u.set(VEHICLE.driver, 60);
+    if (name !== 'exterior') u.set(VEHICLE.driver, 60);
     const nodes: Node[] = m.nodes.map(meta => { const a = meta.axes ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]], c = meta.pivot ?? [0, 0, 0], rest = mat4.create(); for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) rest[k * 4 + i] = a[k][i]; rest[12] = c[0]; rest[13] = c[1]; rest[14] = c[2]; return { meta, id: 0, rest, inv: mat4.invert(mat4.create(), rest), local: mat4.create() }; });
     for (const n of nodes) { n.id = this.nodes.length; this.nodes.push(n); if (n.id >= MAX_NODES) throw new Error('too many car nodes'); }
     const uniform = bufferOf(d, u, U.UNIFORM), pad = (x: Uint8Array | null) => bufferOf(d, x ?? new Uint8Array(16), U.STORAGE), views = [base, nrm, orm].map(t => t.createView());
     const bind = (u: GPUBuffer) => d.createBindGroup({ layout: this.setLayout, label: name, entries: [...views.map((resource, binding) => ({ binding, resource })), { binding: 3, resource: prt.createView({ dimension: '2d-array' }) }, { binding: 4, resource: ind.createView({ dimension: '2d-array' }) }, { binding: 5, resource: emit.createView() }, { binding: 6, resource: fill.createView() }, { binding: 7, resource: { buffer: u } }, { binding: 8, resource: { buffer: pad(mp) } }, { binding: 9, resource: { buffer: pad(mn) } }] });
     const plain = () => { const v = u.slice(); v[51] = 1; return bind(bufferOf(d, v, U.UNIFORM)); };
-    this.sets.set(name, { name, meta: m, vb: bufferOf(d, vb, U.VERTEX | U.STORAGE, name + ' vertices'), ib: bufferOf(d, ib, U.INDEX, name + ' indices'), group: bind(uniform), nodes, morph: !!m.morph, uniform, plain, ...(name === 'exterior' ? { raw: vb } : name === 'cabin' ? { raw: vb, rawIndex: ib } : {}) });
+    this.sets.set(name, { name, meta: m, vb: bufferOf(d, vb, U.VERTEX | U.STORAGE, name + ' vertices'), ib: bufferOf(d, ib, U.INDEX, name + ' indices'), group: bind(uniform), nodes, morph: !!m.morph, uniform, plain,  });
   }
 
+  private decals: GPUTexture | null = null; private painted = 0;
+  /** اللون والملصقات المختارة إلى معالج الرسوم، فقط إذا تغيرت */
+  repaint() {
+    const s = this.sets.get('exterior'), t = this.decals, q = this.gpu.queue; if (!s || !t || this.painted === paintVersion()) return; this.painted = paintVersion(); q.writeBuffer(s.uniform, 256, new Float32Array([...paintColor(), 1]));
+    const none = new Uint8Array(DECAL.w * DECAL.h * 4);   // نسخ لوحة لم يُرسم عليها لا يمسح شيئًا، فنكتب أصفارًا
+    drawDecals().forEach((e, layer) => { if (layer > 4) return; let w = DECAL.w, h = DECAL.h; if (!e) { for (let m = 0; m < DECAL.mips; m++, w >>= 1, h >>= 1) q.writeTexture({ texture: t, mipLevel: m, origin: [0, 0, layer] }, none, { bytesPerRow: w * 4 }, [w, h]); return; } let from = e; for (let m = 0; m < DECAL.mips; m++) { q.copyExternalImageToTexture({ source: from }, { texture: t, mipLevel: m, origin: [0, 0, layer], premultipliedAlpha: true }, [w, h]); w >>= 1; h >>= 1; const n = document.createElement('canvas'); n.width = w; n.height = h; const c = n.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(from, 0, 0, w, h); from = n; } });
+  }
   node(name: string): Node | undefined { return this.nodes.find(n => n.meta.name === name); }
 
   /** Set the turn of a node about the axes of its own frame: rotation vector in radians, and a shift. */
@@ -90,7 +98,7 @@ export class Car {
   draw(pass: GPURenderPassEncoder | GPURenderBundleEncoder, frame: GPUBindGroup, offsets: number[], group: GPUBindGroup, v: CarView, formats: GPUTextureFormat[], o: { depthOnly?: boolean; frontFace?: GPUFrontFace } = {}) {
     pass.setBindGroup(0, frame, offsets); pass.setBindGroup(1, group);
     for (const name of v.sets) {
-      const s = this.sets.get(name), hurt = this.hurt?.on ? this.hurt : null, bent = name === 'exterior' ? hurt : null, walls = name === 'cabin' ? hurt?.cabin : null; if (!s) continue; pass.setBindGroup(2, s.group); pass.setVertexBuffer(0, walls?.vb ?? s.vb); pass.setIndexBuffer(walls?.ib ?? s.ib, 'uint32'); const has = s.nodes.some(n => n.meta.draws.some(x => (x.lod ?? 0) === v.lod)), lod = has ? v.lod : 0;
+      const s = this.sets.get(name), hurt = this.hurt?.on ? this.hurt : null, bent = name === 'exterior' ? hurt : null, walls = null as null | NonNullable<typeof hurt>['cabin']; if (!s) continue; pass.setBindGroup(2, s.group); pass.setVertexBuffer(0, walls?.vb ?? s.vb); pass.setIndexBuffer(walls?.ib ?? s.ib, 'uint32'); const has = s.nodes.some(n => n.meta.draws.some(x => (x.lod ?? 0) === v.lod)), lod = has ? v.lod : 0;
       for (const kind of v.kinds) { let set = false; for (const n of s.nodes) if (!bent || n.meta.name !== 'body' && !bent.lost.has(n.meta.name)) for (const x of n.meta.draws) { if ((kind === 'print' ? x.kind !== 'glass' : x.kind !== kind) || (x.lod ?? 0) !== lod || (v.hero && x.hero === 0) || v.without?.some(w => x.name?.startsWith(w))) continue; if (!set) { pass.setPipeline(this.pipe(kind, formats, { ...o, blend: kind === 'glass' })); set = true; } const id = n.id | (((x.index ?? 0) & 255) << 8), more = x.name && walls?.more.get(x.name); pass.drawIndexed(x.count, 1, x.first, 0, id); if (more) pass.drawIndexed(more[1], 1, more[0], 0, id); } }
       bent?.draw(pass, v, lod, formats, o);
     }

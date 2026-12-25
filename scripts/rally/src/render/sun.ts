@@ -5,6 +5,8 @@
  *
  * Nothing in the renderer changes before the data are there and all pipelines work. When something fails, load() throws, the sun has no shadows and the haze is that of the film.
  */
+import { DESERT } from '../map';
+import { fieldTexture } from './desert';
 import type { Loader } from '../core/loader';
 import { shader, target } from '../core/gpu';
 import { mat4, type Mat4 } from '../core/math';
@@ -20,9 +22,9 @@ interface Box { box: Four; vol: Four; height: Four; ground?: Four }
 interface BakedSun { name: string; azimuth: number; elevation: number; dir: number[]; right: number[]; ahead: number[]; fine: Box; wide: Box; mean: Box }
 interface SunMeta { layers: number; step: number; look: number; volume: { size: [number, number, number]; file: string; columns: number }; ground: { size: [number, number]; file: string }; height: [number, number]; suns: BakedSun[] }
 
-const AIR: GPUTextureFormat = 'rg16float', GRAY: GPUTextureFormat = 'r8unorm', RAD = Math.PI / 180, CAR_MAP = 1024;
+const AIR: GPUTextureFormat = 'rg16float', GRAY: GPUTextureFormat = 'r8unorm', RAD = Math.PI / 180, CAR_MAP = 512;
 /** Light camera of CarLayer.prepare (cabin.ts): looks at this point of the car (metres in car space) from 6 m away, picture 5.2 m wide, depth from 3 to 9 m. */
-const CAR = { at: [0, .1, .75], from: 6, half: 2.6, near: 3, far: 9 };
+const CAR = { at: [0, .1, .75], from: 6, half: 3.1, near: 2.6, far: 9.4 };
 
 const TRIANGLE = `struct O { @builtin(position) p: vec4f, @location(0) @interpolate(flat) k: u32 }
 @vertex fn v(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> O { var o: O; o.p = vec4f(f32((i << 1u) & 2u) * 2 - 1, f32(i & 2u) * 2 - 1, 0, 1); o.k = k; return o; }`;
@@ -42,6 +44,7 @@ export class Sun {
   constructor(private R: Renderer) { this.uniform = R.gpu.device.createBuffer({ size: 256, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'sun' }); }
 
   async load(loader: Loader) {
+    if (DESERT) { const R = this.R, d = R.gpu.device, volume = d.createTexture({ size: [1, 1, 1], dimension: '3d', format: 'r8unorm', usage: 6 }); d.queue.writeTexture({ texture: volume }, new Uint8Array([255]), { bytesPerRow: 256 }, [1, 1]); await this.car(); this.ready = true; R.setSun(this.carMap, this.uniform, { volume, ground: fieldTexture(d), height: R.white }); R.before.unshift((enc, i) => { this.prepare(i); this.encodeCar(enc, i); }); return; }
     const R = this.R, d = R.gpu.device, p = await loader.pack<SunMeta>('sun/sun.pack'), m = p.meta;
     const [volume, ground, heights] = await Promise.all([loader.bytes('sun/' + m.volume.file).then(b => this.volume(b, m)), loader.bytes('sun/' + m.ground.file).then(b => this.flat(b, m.ground.size)), p.bytes('height'), this.car(), this.shafts().catch(e => { this.pipes = null; console.error('no beams in the haze:', String(e)); })]);
     const height = d.createTexture({ size: m.height, format: 'r16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST, label: 'sun, height of the ground' }); d.queue.writeTexture({ texture: height }, heights as BufferSource, { bytesPerRow: m.height[0] * 2 }, m.height);

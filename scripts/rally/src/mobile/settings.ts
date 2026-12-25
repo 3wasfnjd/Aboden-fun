@@ -1,4 +1,5 @@
 /** إعدادات نسخة الجوال وحفظها بين الزيارات. */
+import { DESERT } from '../map';
 import { DEFAULT_SETTINGS, type Quality, type Settings } from '../types';
 
 const KEY = 'aboden.rally.settings', BOOT = 'aboden.rally.boot', FAILS = 'aboden.rally.fails';
@@ -14,7 +15,7 @@ export const quality = () => pick;
 export const showInfo = () => info;
 /** الانعكاسات البسيطة هي الأصل: أخف وأضمن. الحية يختارها اللاعب، وترجع بسيطة لو طلعت بقيم خاطئة على هذا الجوال */
 const MIRROR = 'aboden.rally.simple'; let simple = true; try { simple = localStorage.getItem(MIRROR) !== '0'; } catch { /* نافذة خاصة */ }
-export const simpleLight = () => simple;
+export const simpleLight = () => simple || DESERT;
 export function setSimple(v: boolean): boolean { try { localStorage.setItem(MIRROR, v ? '1' : '0'); return localStorage.getItem(MIRROR) === (v ? '1' : '0'); } catch { return false; } }
 
 /** إذا توقفت الصفحة أثناء التحميل في المرة السابقة، نبدأ بالوضع الخفيف. */

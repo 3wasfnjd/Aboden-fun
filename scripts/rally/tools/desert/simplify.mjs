@@ -1,0 +1,2 @@
+import fs from 'fs'; import { MeshoptSimplifier as S } from 'meshoptimizer'; await S.ready;
+for (const j of JSON.parse(fs.readFileSync(process.argv[2]))) { const v = new Float32Array(new Uint8Array(fs.readFileSync(j.v)).buffer), i = new Uint32Array(new Uint8Array(fs.readFileSync(j.i)).buffer); let o = i; if (j.target < i.length) { [o] = S.simplify(i, v, 3, j.target, j.error, j.flags ?? []); if (!j.keep && o.length > j.target * 1.3) [o] = S.simplifySloppy(i, v, 3, null, j.target, j.error * 4); } fs.writeFileSync(j.o, Buffer.from(new Uint32Array(o).buffer)); }

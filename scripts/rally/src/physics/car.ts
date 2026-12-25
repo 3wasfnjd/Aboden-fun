@@ -8,6 +8,7 @@ import { Rim, rimAngle } from './hands.ts';
 import { Grip, mixGrip, tyreForce } from './tyre.ts';
 import { Powertrain } from './powertrain.ts';
 import { Collider } from './collide.ts';
+import { DESERT } from '../map.ts';
 import { asin, atan2, cos, exp, pow, sin } from './num.ts';
 
 /** What reaches the car after the driving help. */
@@ -28,7 +29,9 @@ const F4 = () => new Float64Array(4);
 /** Half size of the footprint over which the ground below a tyre is averaged: a wheel does not fall into every crack. */
 const FOOT_S = .09, FOOT_D = .07;
 /** Slow wheels dig through the wet moss down to something firm: so much more grip in soft ground at walking speed. Gets a car out of a ditch. */
-const DIG = .6;
+const DIG = DESERT ? .12 : .6;
+/** الرمل يتعب السيارة أقل من طين الغابة */
+const DRAG = DESERT ? .028 : .10;
 /** A car that lies on its side is brought back on its wheels: lever arm of its weight, m. */
 const RIGHT = .5;
 
@@ -122,7 +125,7 @@ export class Car {
         if (Vt < 4) { const k = 1 - Vt / 4, lim = this.grip.mu * N; F1 = clamp(F1 + 1500 * slipX * k, -lim, lim); F2 = clamp(F2 - 5000 * Vy * k, -lim, lim); }                  // inner friction of the rubber, matters only when standing
         this.roadT[i] = -F1 * p.tyreR;
         // rolling through mud and water: a push against the movement at the contact
-        const V2 = Math.sqrt(Vx * Vx + Vy * Vy); if (V2 > .05) { const wash = 62 * G_.water * Vx * Vx + G_.soft * N * .10 * Math.min(1, V2 * .5) + G_.soft * G_.soft * (p.brush * V2 + 260 * Math.abs(Vy)), k = -Math.min(wash, N * .8 + 1200 * G_.soft) / V2; F1 += k * Vx; F2 += k * Vy; }
+        const V2 = Math.sqrt(Vx * Vx + Vy * Vy); if (V2 > .05) { const wash = 62 * G_.water * Vx * Vx + G_.soft * N * DRAG * Math.min(1, V2 * .5) + G_.soft * G_.soft * (p.brush * V2 + 260 * Math.abs(Vy)), k = -Math.min(wash, N * .8 + 1200 * G_.soft) / V2; F1 += k * Vx; F2 += k * Vy; }
         this.brakeT[i] = this.grip.roll * N * p.tyreR + 3;
         const Tx = N * nx + F1 * tx + F2 * bx, Ty = N * ny + F1 * ty + F2 * by, Tz = N * nz + F1 * tz + F2 * bz, px = Tx * rx0 + Ty * ry0 + Tz * rz0, py = Tx * fx0 + Ty * fy0 + Tz * fz0, kx = qx * rx0 + qy * ry0 + qz * rz0, ky = qx * fx0 + qy * fy0 + qz * fz0, kz = qx * ux + qy * uy + qz * uz;
         Fx += px; Fy += py; Mx -= kz * py; My += kz * px; Mz += kx * py - ky * px; this.fz[i] = Tx * ux + Ty * uy + Tz * uz;

@@ -1,4 +1,5 @@
 import { VEHICLE } from '../vehicle.ts';
+import { DESERT } from '../map.ts';
 /** Numbers of the car "VARG R4". Mass, springs, dampers, bars, tyre and gear speeds come from the simulation of the film (drive.py, hardpoints.py); what the film did not need (tyre curves, engine, differentials) is chosen to fit them. */
 
 export const G = 9.81;
@@ -95,6 +96,8 @@ if (VEHICLE.id === 'shas') {
   all(['bodyMass', 'cornerMass', 'damperBump', 'damperRebound', 'bar', 'bumpRate', 'bumpDamp', 'droopRate', 'tyreRate', 'tyreDamp', 'rimRate', 'loadMax', 'loadRef', 'brush'], k); all(['spring'], k * .92); all(['torque', 'frictionA', 'frictionB', 'clutchTorque', 'engineInertia'], k * .86); all(['brakeFront', 'brakeRear', 'handbrakeRear'], k * r * .95); all(['wheelInertia'], k * r * r);
   for (const d of [CAR.centre, CAR.front, CAR.rear]) { d.preload *= k * r; d.viscous *= k * r * r; }
   Object.assign(CAR, { Ipitch: 3600, Iroll: 960, Iyaw: 3900, cgY: .08, cgZ: .60, wheelbase: VEHICLE.axle * 2, trackHalf: VEHICLE.half, yFront: VEHICLE.axle, yRear: -VEHICLE.axle, tyreR: VEHICLE.tyre, tyreW: VEHICLE.width, drag: .95, halfW: .93, nose: 2.42, tail: -2.72 });
+  // رمل: كفرات منسّمة، دفع رباعي وعزم للطلعات
+  if (DESERT) { c.brush = 16; c.soft = { mu: .68, peakX: .34, peakY: .36, shape: 1.08, roll: .050 }; c.dirt = { mu: .78, peakX: .20, peakY: .26, shape: 1.15, roll: .025 }; c.frontShare = .42; }
 }
 export type CarParams = typeof CAR;
 

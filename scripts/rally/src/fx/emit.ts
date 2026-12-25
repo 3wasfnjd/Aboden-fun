@@ -2,6 +2,7 @@
  * What leaves the wheels in the time between two pictures: a short list of jobs for the graphics card, which makes the single drops out of them.
  * Works in fixed steps of time and takes all chance from the clock of the car, so a replay throws the same water as the drive.
  */
+import { DESERT } from '../map';
 import { VEHICLE } from '../vehicle';
 import type { FrameInput } from '../render/parts';
 import { CAR } from '../physics/params';
@@ -81,6 +82,10 @@ export class Emitter {
     const v = g(5), U = g(6), speed = Math.max(Math.abs(v), Math.abs(U) * .7), h = g(7), soft = g(9), wet = this.film * (1 - .85 * soft), rear = w > 1 ? 1 : 0; if (speed < 1.5) return;
     const q = Math.min(speed / 30, 1.5) ** 1.6, deep = clamp((h - .0025) / .024, 0, 1.8), film = ((.0011 + h) / .0011) ** .4;
     const put = (kind: number, area: number, count: number, aim?: Aim) => this.job(kind, k, w, area * TICK, count * TICK, e0, e1, a, b, aim), slipL = Math.abs(g(15)), slipQ = Math.abs(g(16)), slide = Math.hypot(slipL, slipQ), dirt = g(8);
+    if (DESERT) {   // غبار ورمل يتطاير، ودخان كفر على الإسفلت
+      const sand = clamp(soft + .25 * dirt), work = clamp(speed / 22) + clamp(slide / 6) * 1.4, puff = sand * work * (rear ? 1.25 : .8); if (puff > .02) { put(KIND.mist, 9 * puff, 1200 * Math.min(puff, 1.5)); this.haze += 5 * puff; put(KIND.mud, .01, 1500 * sand * Math.min(1.6, .1 + slide / 6 + speed / 45)); }
+      if (slide > 1.5) { const sx = g(3) * v - g(13) * U, sy = g(4) * v - g(14) * U, l = Math.hypot(sx, sy) || 1, k = clamp((slide - 1.5) / 9, 0, 1.4); put(KIND.steam, (2.2 + 5 * sand) * k, 520 * Math.min(k, 1), { fx: sx / l, fy: sy / l, spin: .42 * Math.min(l, 18), hx: g(3), hy: g(4), v: v * .38 }); } return;
+    }
     // m² of drops per second and how many of them are drawn
     put(KIND.tread, .30 * (rear ? 1.3 : 1) * q * film * wet * AMOUNT.tread, 2300 * Math.min(q, 1.2) * (1 + .15 * film));
     put(KIND.side, .44 * q * wet * AMOUNT.side, 2000 * Math.min(q, 1.2));
@@ -102,7 +107,7 @@ export class Emitter {
     const c = i.state!, at = (n: number, e: number) => a[n] + (b[n] - a[n]) * e, v = Math.hypot(c.vx, c.vy), dx = v > .5 ? c.vx / v : 0, dy = v > .5 ? c.vy / v : 1, bx = -at(TIP + 6, e1), by = -at(TIP + 7, e1), gas = c.throttle, tip = [0, 1, 2].map(n => at(TIP + n, e0)).concat([0, 1, 2].map(n => at(TIP + n, e1)));
     const kick = Math.max(0, gas - this.gas); this.gas += (gas - this.gas) * TICK * 9; const jet = 1.6 + 5 * gas * clamp(c.rpm / 6000), aim = { p: tip, fx: bx, fy: by, spin: jet, hx: dx, hy: dy, v: v * .85 };
     this.job(KIND.haze, k, 4, (.10 + .20 * gas) * TICK * AMOUNT.haze, (46 + 90 * gas) * TICK, e0, e1, a, b, aim); if (kick > .25 && c.rpm > 1500) this.job(KIND.soot, k, 4, 1.1 * kick * TICK * AMOUNT.soot, 150 * kick * TICK, e0, e1, a, b, aim);
-    if (v > 9) { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, 11 * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }
+    if (v > 9 && !DESERT) { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, 11 * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }
   }
 
   private job(kind: number, k: number, w: number, area: number, want: number, e0: number, e1: number, a: Float64Array, b: Float64Array, aim?: Aim) {

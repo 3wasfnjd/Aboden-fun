@@ -11,7 +11,7 @@ fn air_lit(p: vec3f, rel: vec3f, height: f32, g: f32, sun: f32) -> vec3f {
   if (q.y < CAR_REAR.y + .2 && q.y > -9 && F.lamps.z + F.lamps.w > 0) { for (var s = -1.0; s < 2; s += 2) { let to = q - vec3f(s * CAR_REAR.x, CAR_REAR.y + .06, CAR_REAR.z); let d2 = dot(to, to) + .45; let back = max(-to.y / sqrt(d2), 0.0); c += vec3f(1, .035, .012) * (((.040 * F.lamps.w + .10 * F.lamps.z) * select(1.0, .45, g > .6)) * back * (.3 + .7 * back) * .16 * (1 + dot(to, vec3f(dot(dir, F.carX), dot(dir, F.carY), dot(dir, F.carZ))) * -.6 / sqrt(d2)) / d2); } }
   if (q.y > CAR_LAMP.y + .05 && F.lamps.x + F.lamps.y > 0) { let to = q - vec3f(clamp(q.x, -.5, .5), CAR_LAMP.y, CAR_LAMP.z); let d2 = dot(to, to) + .3; let cone = to.y / sqrt(d2); c += vec3f(1, .86, .66) * ((F.lamps.x + 1.5 * F.lamps.y) * 5 * exp(-(1 - cone) * 60) / d2); }
   if (X.lens.w > 0) { let to = q - CAR_EXHAUST; let d2 = dot(to, to); let reach = max(1 - d2 / 1.44, 0.0); c += vec3f(1, .40, .10) * (X.lens.w * reach * reach / (d2 + .25)); }
-  return c * vec3f(.985, .983, .975);
+  return c * AIR_TINT;
 }
 fn in_fog(c: vec3f, p: vec3f) -> vec3f { let f = fog_between(V.cam, p); return mix(c, f.sky + f.sun, f.amount); }
 struct Seen { now: vec4f, old: vec4f, ok: bool }

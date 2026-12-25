@@ -127,6 +127,10 @@ export interface RunResult { time: number; splits: number[]; penalties: number; 
 
 /** What the interface shows; passed every frame. */
 export interface HudState {
+  /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
+  target?: { n: number; of: number; distance: number; angle: number } | null;
+  /** الخط السريع: كم سيارة تجاوزنا */
+  passed?: number;
   phase: Phase;
   /** 3, 2, 1, 0 = go; only in the countdown */
   countdown: number;

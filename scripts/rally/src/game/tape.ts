@@ -1,4 +1,5 @@
 /** Memory of a run: the tape for the replay and the ghost of the best run in the browser. */
+import { DESERT, MAP } from '../map.ts';
 import { VEHICLE } from '../vehicle.ts';
 import type { CarEvent, CarState } from '../types.ts';
 import { lerpCar, loadCar, newCarState, storeCar, STATE_SIZE, turn } from '../physics/state.ts';
@@ -26,7 +27,7 @@ export class Tape {
 }
 
 // ---------------------------------------------------------------- best run
-const KEY = 'trollvei84.best' + (VEHICLE.id === 'rally' ? '' : '.' + VEHICLE.id), HZ = 15, N = 9;
+const KEY = 'trollvei84.best' + ('.' + VEHICLE.id) + (DESERT ? '.' + MAP.id : ''), HZ = 15, N = 9;
 export interface Best { time: number; splits: number[]; ghost: Ghost | null }
 
 /** Place and attitude of the best run, 15 times a second. */

@@ -1,4 +1,5 @@
 /** Cameras. The main one is the camera of the film: on the roll cage behind the driver's right shoulder, with the same small tremble. */
+import { DESERT, DUNES } from '../map.ts';
 import { VEHICLE } from '../vehicle.ts';
 import type { CameraMode, CarState, Settings } from '../types.ts';
 import { centrePoint, type Solid, type StagePoint, type Track } from '../world/track.ts';
@@ -43,7 +44,7 @@ const base = (c: { p: number[]; t: number[] }) => lookAt(c.p[0], c.p[1], c.p[2],
 /** One camera beside the road or on another vehicle, valid while the car is between from and to. */
 export interface Shot { name: string; from: number; to: number; kind: 'stand' | 'ride' | 'track' | 'drone' | 'clamp' | 'cockpit' | 'chase' | 'line' | 'poster'; s?: number; d?: number; h?: number; d2?: number; h2?: number; lead?: number; lead2?: number; x?: number; y?: number; z?: number; fov: number; fov2?: number; near?: number; lag?: number; aim?: [number, number, number] }
 /** The cuts of the replay along the stage. Most places are those of the film (ext_a.py, ext_b.py). */
-export const SHOTS: Shot[] = [
+export const SHOTS: Shot[] = DESERT ? [{ name: 'chase', kind: 'chase', from: -1e9, to: 1e9, fov: 60 }] : [
   { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
   { name: 'chase', kind: 'ride', from: 46, to: 122, lead: -7.6, x: -.5, z: .95, fov: 46 },
   { name: 'bend', kind: 'stand', from: 122, to: 214, s: 190, d: -3.4, h: 1.2, fov: 22, fov2: 44, near: 12 },
@@ -71,9 +72,9 @@ export const stopFor = (v: number): Shot => ({ ...STOP, s: clamp(FINISH + 18 + v
 export const CHASE: Shot = { name: 'chase', kind: 'chase', from: 0, to: 0, fov: 60 }, CABIN: Shot = { name: 'chase', kind: 'ride', from: 0, to: 0, lead: -7.6, x: -.5, z: .95, fov: 46 }, LINE: Shot = { name: 'line', kind: 'line', from: 0, to: 0, x: 2.5, y: -5.0, z: .58, d2: -.5, h2: .18, lead2: 1.5, fov: 46, aim: [-.15, 1.0, .72] };
 
 /** Behind the menu: the car stands in the dark wood, its lamps shine on the wet road and into the mist. Place of the car (s, d) and how far its front wheels are turned (-1 ... 1). */
-export const MENU = { s: 388, d: .25, steer: -.45 };
+export const MENU = DUNES ? { s: 500, d: 0, steer: -.35 } : DESERT ? { s: 60, d: 6.9, steer: 0 } : { s: 388, d: .25, steer: -.45 };
 /** The camera of the menu: x, y, z = middle of its slow way, and aim, in car space. */
-export const POSTER: Shot = { name: 'poster', kind: 'poster', from: 0, to: 0, x: -3.6, y: 8.4, z: .62, fov: 40, aim: [0, .4, .66] };
+export const POSTER: Shot = { name: 'poster', kind: 'poster', from: 0, to: 0, ...(DESERT ? { x: 5.6, y: 6.2, z: 1.35, fov: 44, aim: [0, .2, 1.0] as [number, number, number] } : { x: -3.6, y: 8.4, z: .62, fov: 40, aim: [0, .4, .66] as [number, number, number] }) };
 
 /** Place of the camera of a shot while the car is at s, d. Shots that are fixed to the car are not meant. The director of the replay uses it to look ahead. */
 export function shotPlace(T: Track, q: Shot, s: number, d: number, o: { x: number; y: number; z: number }) {
@@ -126,7 +127,7 @@ export class Cameras {
     const V = this.view, k = st.cameraShake; this.time += dt; V.mode = mode; V.cut = false; carMatrix(c.x, c.y, c.z, c.yaw, c.pitch, c.roll, V.car); this.zoom += (look.zoom - this.zoom) * (1 - Math.exp(-dt * 8)); let shot: Shot | null = null;
     if (mode === 'trackside') { shot = this.shot ?? SHOTS.find(q => c.s >= q.from && c.s < q.to) ?? STOP; if (shot.kind === 'cockpit' && this.outside) shot = CHASE; if (shot.kind === 'cockpit' || shot.kind === 'chase') mode = shot.kind; }
     const name = shot ? shot.kind + shot.name + shot.from + '/' + (shot.s ?? 0) : mode, fresh = name !== this.last; if (fresh) { this.last = name; V.cut = true; this.shotTime = 0; } this.hit(); this.shotTime += dt; V.shot = shot?.name ?? ''; V.inCar = null;
-    if (mode === 'cockpit' || mode === 'bonnet') this.onCar(c, mode, st, look, dt, fresh, k); else if (mode === 'chase') this.chase(c, st, look, dt, fresh, k); else if (mode === 'free') this.orbit(c, st, look, dt, fresh); else if (shot) this.trackside(c, shot, dt * Math.abs(rate), fresh, k, still, Math.sign(rate));
+    if (mode === 'cockpit' || mode === 'bonnet') this.onCar(c, mode, st, look, dt, fresh, k); else if (mode === 'chase' && DESERT) this.sand(c, st, look, dt, fresh, k); else if (mode === 'chase') this.chase(c, st, look, dt, fresh, k); else if (mode === 'free') this.orbit(c, st, look, dt, fresh); else if (shot) this.trackside(c, shot, dt * Math.abs(rate), fresh, k, still, Math.sign(rate));
     if (fresh) this.sideNow = this.side; this.sideNow += (this.side - this.sideNow) * (1 - Math.exp(-dt * 3)); if (this.sideNow && shot && !V.inCar) nudge(V.matrix, 0, 0, 0, 0, Math.atan(this.sideNow * Math.tan(V.fov * Math.PI / 360)), 0);
     V.distance = Math.hypot(V.matrix[12] - c.x, V.matrix[13] - c.y, V.matrix[14] - c.z);
   }
@@ -167,6 +168,20 @@ export class Cameras {
     const [hx, hy, hz] = this.thrown, wx = hx * Math.cos(c.yaw) + hy * Math.sin(c.yaw), wy = hy * Math.cos(c.yaw) - hx * Math.sin(c.yaw), on = (wx * Math.sin(yaw) + wy * Math.cos(yaw)) * k, side = (wx * Math.cos(yaw) - wy * Math.sin(yaw)) * k;      // what goes on after a hit, seen by this camera
     nudge(V.matrix, .3 * side, .12 * hz * k, -.6 * on, q(7, 41) - .032 * on + .012 * hz * k, q(6, 42) + .014 * side, .03 * side); V.fov = (st.fov - 7 - 2 * far + 6.5 * sst(10, 40, sp)) * this.zoom;
   }
+  /** في الرمل المفتوح: خلف السيارة بدون خط طريق. الكاميرا ترتفع مع الأرض تحتها، وتميل مع الطلعة حتى تشوف وش بعد الطعس. */
+  private tilt = new Follow();
+  private sand(c: CarState, st: Settings, look: Look, dt: number, fresh: boolean, k: number) {
+    const V = this.view, T = this.track, sp = Math.hypot(c.vx, c.vy), moves = sp > 2 && c.speed > 0, slip = moves || (sp > 2 && c.gear > 0) ? turn(c.yaw, Math.atan2(c.vx, c.vy)) : 0, back = 3 * sst(1.2, 1.9, Math.abs(slip)), want = c.yaw + slip * .90 * sst(2 + back, 9 + back, sp), rise = clamp(sp > 3 ? Math.atan2(c.vz, sp) : c.pitch, -.6, .6);
+    if (fresh) { this.dir.set(want); this.dist.set(0); this.cz.set(0); this.farther.set(this.far ? 1 : 0); this.rise.set(0); this.tilt.set(rise); this.lastZ = c.z; } if (look.back !== this.wasBack) { this.wasBack = look.back; V.cut = true; }
+    // الارتفاع يتبع السيارة بنعومة: قفزة السيارة تظهر في الصورة
+    const lag = this.cz.x + (this.lastZ - c.z); this.lastZ = c.z; this.cz.x = clamp(lag, -2.2, 2.2); const soft = this.cz.x = this.cz.x * Math.exp(-dt * 7);
+    const far = this.farther.step(this.far ? 1 : 0, .9, 1, dt), turned = look.back || Math.abs(look.yaw) > .01 ? 1 - sst(.15, .8, look.back ? 9 : Math.abs(look.yaw)) : 1, dir = this.dir.step(this.dir.x + turn(this.dir.x, want), 1.15, .95, dt), a = dir + look.yaw + (look.back ? Math.PI : 0), up = this.tilt.step(rise, .9, 1, dt) * (look.back ? -1 : 1) * Math.cos(look.yaw);
+    const r = 7.6 * VEHICLE.chase + 4 * far + .025 * sp + this.dist.step(.085 * clamp(c.ax, -9, 7), 1, .8, dt), e = clamp(.20 + .05 * far - look.pitch - up * .55, -.25, 1.35), px = c.x - Math.sin(a) * r * Math.cos(e), py = c.y - Math.cos(a) * r * Math.cos(e); let need = 0; const z0 = c.z + 1.25 + soft + r * Math.sin(e);
+    for (let i = 0; i < 4; i++) { const t = i / 4, q = T.project(px + (c.x - px) * t, py + (c.y - py) * t, c.s, this.sd), h = T.height(q.s, q.d) + (i ? .5 : 1.0); need = Math.max(need, (h - (z0 + (c.z + 1.2 - z0) * t)) / (1 - t)); }
+    const pz = z0 + this.rise.step(need, need > this.rise.x ? 3.2 : 1.1, 1, dt), flat = Math.max(Math.hypot(c.x - px, c.y - py), 1), E = Math.atan2(c.z + 1.35 + soft * .4 - pz, flat) + .055 * turned + up * .25, yaw = Math.atan2(c.x - px, c.y - py), q = (f: number, n: number) => vnoise(this.time * f, n * 3.1, n) * k * (.0012 + .0028 * Math.min(Math.abs(c.az), 14) / 14) * sst(3, 25, sp);
+    lookAt(px, py, pz, px + Math.sin(yaw) * Math.cos(E), py + Math.cos(yaw) * Math.cos(E), pz + Math.sin(E), clamp(-c.yawRate * .020, -.032, .032) * k * turned, V.matrix); const [hx, hy, hz] = this.thrown; nudge(V.matrix, .3 * hx * k, .12 * hz * k, -.6 * hy * k, q(7, 41) - .032 * hy * k, q(6, 42), 0); V.fov = (st.fov - 6 - 2 * far + 7 * sst(10, 40, sp)) * this.zoom;
+  }
+  private lastZ = 0;
   private farther = new Follow(); private into = new Follow(); private rise = new Follow(); private pushX = 0; private pushY = 0; private wasBack = false;
 
   /** Free camera around the car (photo mode): look.yaw / pitch turn it, zoom changes the distance. */
@@ -201,7 +216,7 @@ export class Cameras {
     if (q.kind === 'clamp') { const o = this.inCar; lookAt(q.x!, q.y!, q.z!, q.aim![0], q.aim![1], q.aim![2], 0, o); const h = 1 + 1.6 * Math.min(Math.abs(c.az), 16) / 16; nudge(o, .0012 * n(9, 1) * h, .0010 * n(8, 2) * h, .0022 * n(11, 3) * h, .0030 * n(12, 4) * h, .0022 * n(10, 6) * h + .025 * this.thrown[0] * k, .0030 * n(9, 7) * h - .05 * this.thrown[1] * k); mul(C, o, V.matrix); V.inCar = o; V.fov = q.fov; return; }
     if (q.kind === 'poster') {
       // to and fro on an arc around the car, never the same way twice, so slowly that one hardly sees it move
-      const t = this.shotTime, a = Math.atan2(q.x!, q.y!) + .10 * Math.sin(t * .097), r = Math.hypot(q.x!, q.y!) + .55 * Math.sin(t * .071 + 1.3), h = q.z! + .14 * Math.sin(t * .083 + .6); on(Math.sin(a) * r, Math.cos(a) * r, h); const { x, y } = this.w; T.project(x, y, c.s, this.sd); const z = Math.max(this.w.z, T.height(this.sd.s, this.sd.d) + .35);
+      const t = this.shotTime, a = Math.atan2(q.x!, q.y!) + .10 * Math.sin(t * .097), r = Math.hypot(q.x!, q.y!) + .55 * Math.sin(t * .071 + 1.3), h = q.z! + .14 * Math.sin(t * .083 + .6); on(Math.sin(a) * r, Math.cos(a) * r, h); const { x, y } = this.w; T.project(x, y, c.s, this.sd); const z = Math.max(this.w.z, T.height(this.sd.s, this.sd.d) + (DESERT ? .8 : .35));
       on(q.aim![0], q.aim![1], q.aim![2]); lookAt(x, y, z, this.w.x, this.w.y, this.w.z, 0, V.matrix); nudge(V.matrix, 0, 0, 0, .0010 * n(.31, 1), .0010 * n(.27, 4), 0); V.fov = q.fov; return;
     }
     if (q.kind === 'line') { const e = this.shotTime / 2; on(q.x! + q.d2! * e, q.y! + q.lead2! * e, q.z! + q.h2! * e); const { x, y, z } = this.w; on(q.aim![0], q.aim![1], q.aim![2]); lookAt(x, y, z, this.w.x, this.w.y, this.w.z, 0, V.matrix); nudge(V.matrix, 0, 0, 0, .0012 * n(.9, 1), .0012 * n(.8, 4), 0); V.fov = q.fov; return; }

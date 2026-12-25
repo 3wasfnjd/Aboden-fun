@@ -1,4 +1,5 @@
 /** The picture side of the game: canvas, renderer and everything that hangs on it. The game and the still pictures of the film both draw through here. */
+import { DESERT } from '../map';
 import type { HudState, Settings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import type { Gpu } from '../core/gpu';
@@ -17,7 +18,9 @@ import { simpleLight } from '../mobile/settings';
 
 /** A part of the picture that hooks itself into the renderer: `new C(renderer)`, `await load(loader)`. */
 interface Part { name: string; title: string; load: () => Promise<any>; cls: string; weight: number; /** the test picture is taken with sun */ sun?: boolean }
-const PARTS: Part[] = [
+const DESERT_PARTS = ['desert', 'sun', 'outside', 'bits', 'fx'];
+const ALL: Part[] = [
+  { name: 'desert', title: 'Sand', load: () => import('../render/desert'), cls: 'Desert', weight: 3 },
   { name: 'ground', title: 'Road', load: () => import('../render/ground'), cls: 'Ground', weight: 3 },
   { name: 'props', title: 'Land', load: () => import('../render/props'), cls: 'Props', weight: 1 },
   { name: 'sun', title: 'Sun', load: () => import('../render/sun'), cls: 'Sun', weight: 2, sun: true },
@@ -27,6 +30,7 @@ const PARTS: Part[] = [
   { name: 'fx', title: 'Water and smoke', load: () => import('../render/fx'), cls: 'Effects', weight: 1 },
   { name: 'ghost', title: 'Car', load: () => import('../render/ghost'), cls: 'Ghost', weight: 1 },
 ];
+const PARTS = ALL.filter(p => DESERT ? DESERT_PARTS.includes(p.name) : p.name !== 'desert');
 
 /** Pixels of all pictures of the car, the plants and the light, for the progress. */
 const LIGHT = 370e6;

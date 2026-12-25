@@ -5,6 +5,8 @@ import { VEHICLE } from '../vehicle.ts';
 import type { Solid, StagePoint } from '../world/track.ts';
 import { newTouch, type Touch } from '../damage/types.ts';
 import type { Car } from './car.ts';
+import type { Traffic } from '../game/traffic.ts';
+import { ROAD, WALL } from '../map.ts';
 import { DT } from './params.ts';
 import { turn as turnTo } from './state.ts';
 import { cos, exp, hypot, sin } from './num.ts';
@@ -59,7 +61,25 @@ export class Collider {
     const q = this.told, f = this.onTouch; if (!f || q.dv <= 0) return; const p = this.car.p, R = this.car.R; q.solid = solid; q.r = r; q.top = top; q.x = rx; q.y = ry + p.cgY; q.z = rz + p.cgZ; q.nx = nx; q.ny = ny; q.nz = nz; q.ux = R[2]; q.uy = R[5]; q.uz = R[8]; f(q);
   }
 
-  step() { this.before.set(this.car.vel); this.solids(); this.at = -1; this.ground(); }
+  step() { this.before.set(this.car.vel); this.solids(); this.at = -1; this.ground(); if (ROAD) { this.wall(); this.cars(); } }
+
+  /** الحاجز الخرساني بين الاتجاهين */
+  private wall() {
+    const c = this.car, R = c.R, p = c.p, side = c.d > WALL ? 1 : -1; if (Math.abs(c.d - WALL) > 3.4 || c.pos[2] > c.road.z + 1.9) return; const h = c.road.heading, rx = cos(h), ry = -sin(h);
+    for (let k = 0; k < 4; k++) { const lx = k & 1 ? p.halfW : -p.halfW, ly = (k & 2 ? p.nose : p.tail) - p.cgY, d = c.d + (R[0] * lx + R[3] * ly) * rx + (R[1] * lx + R[4] * ly) * ry, deep = .32 - (d - WALL) * side; if (deep <= 0) continue; const wx = rx * side, wy = ry * side; this.push(lx, ly, -.05, R[0] * wx + R[1] * wy, R[3] * wx + R[4] * wy, 0, .12, .12, 1e9, .8); const m = Math.min(deep * .2, .03); c.pos[0] += wx * m; c.pos[1] += wy * m; }
+  }
+  /** سيارات الخط: كل سيارة ثلاث دوائر، والدفعة تنقسم بين السيارتين */
+  traffic: Traffic | null = null;
+  private cars() {
+    const T = this.traffic, c = this.car, R = c.R, v = c.vel; if (!T) return;
+    for (const o of T.cars) {
+      const dx = o.x - c.pos[0], dy = o.y - c.pos[1], big = o.model === 4 ? 5 : 0, reach = 6 + big * 2; if (dx * dx + dy * dy > reach * reach || Math.abs(o.z - c.road.z) > 3 || c.pos[2] > o.z + 2.4) continue; const oh = o.side + o.yaw, fx = sin(oh), fy = cos(oh); let best = 0, bx = 0, by = 0, px = 0, py = 0;
+      for (const a of [-1.75, 0, 1.6]) for (const b of big ? [-8.3, -6.4, -4.5, -2.6, -.7, 1.2, 3.3] : [-1.6, 0, 1.6]) { const lx = 0, ly = a, ax = c.pos[0] + R[3] * ly, ay = c.pos[1] + R[4] * ly, ex = ax - (o.x + fx * b), ey = ay - (o.y + fy * b), l = Math.sqrt(ex * ex + ey * ey) || 1, deep = (big ? 2.15 : 1.86) - l; if (deep > best) { best = deep; bx = ex / l; by = ey / l; px = lx - (R[0] * bx + R[1] * by) * .9; py = ly - (R[3] * bx + R[4] * by) * .9; } }
+      if (best <= 0) continue; const h = o.side, ovx = sin(h) * o.v + cos(h) * o.dv, ovy = cos(h) * o.v - sin(h) * o.dv; v[0] -= ovx; v[1] -= ovy; const into = -(v[0] * bx + v[1] * by), n0 = v[0], n1 = v[1]; let took = 0; if (into > 0) { const share = big ? .82 : .52; took = this.push(px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0, .1, .2, into * share * 1700, .7); } const gx = v[0] - n0, gy = v[1] - n1; v[0] += ovx; v[1] += ovy;
+      if (took > .4) { const k = big ? .25 : .95; o.v = Math.max(0, o.v - (gx * sin(h) + gy * cos(h)) * k); o.dv -= (gx * cos(h) - gy * sin(h)) * k; if (took > 2.5 && o.ours) { o.hit = Math.max(o.hit, .01); o.spin += clamp((px > 0 ? 1 : -1) * took * .10, -1.6, 1.6) * (big ? .1 : 1); } }
+      const m = Math.min(best * .25, .05); c.pos[0] += bx * m; c.pos[1] += by * m;
+    }
+  }
 
   private solids() {
     const c = this.car, R = c.R, pos = c.pos, p = c.p; this.brush *= exp(-DT * 9);

@@ -1,5 +1,5 @@
 // The car: vertices, light, materials. Needs car_common in front of it.
-struct SetU { prt: array<vec4f, 6>, ind: array<vec4f, 6>, fill: f32, emit: f32, inside: f32, plain: f32, morphFirst: u32, morphCount: u32, morphScale: f32, morphAngles: u32, gripFirst: u32, gripCount: u32, shift: vec4f }
+struct SetU { prt: array<vec4f, 6>, ind: array<vec4f, 6>, fill: f32, emit: f32, inside: f32, plain: f32, morphFirst: u32, morphCount: u32, morphScale: f32, morphAngles: u32, gripFirst: u32, gripCount: u32, shift: vec4f, paint: vec4f, paint2: vec4f }
 @group(2) @binding(0) var tBase: texture_2d<f32>;
 @group(2) @binding(1) var tNrm: texture_2d<f32>;
 @group(2) @binding(2) var tOrm: texture_2d<f32>;
@@ -82,17 +82,26 @@ fn lobe_light(uv: vec2f, n: vec3f, g: vec3f, v: vec3f, rough: f32, NoV: f32) -> 
 }
 fn indirect_sun(uv: vec2f) -> vec3f { var s = vec3f(0); for (var k = 0u; k < 8u; k++) { let q = textureSample(tInd, linearClamp, uv, k).rgb; let t = q * q; s += lobes[48u + k * 3u].rgb * (t.r * U.ind[(k * 3u) >> 2u][(k * 3u) & 3u]) + lobes[49u + k * 3u].rgb * (t.g * U.ind[(k * 3u + 1u) >> 2u][(k * 3u + 1u) & 3u]) + lobes[50u + k * 3u].rgb * (t.b * U.ind[(k * 3u + 2u) >> 2u][(k * 3u + 2u) & 3u]); } return s; }
 
+/** ملصق في فضاء السيارة: الجوانب والكبوت والباب الخلفي. tInd يحمل الطبقات، والقناع في tFill. */
+fn decal_at(p: vec3f, n: vec3f, dx: vec3f, dy: vec3f) -> vec4f {
+  var uv: vec2f; var gx: vec2f; var gy: vec2f; var l = -1; let S = vec2f(1 / 5.1, -1 / .92);
+  if (abs(n.x) > .55 && p.z < 1.42) { let s = select(-1.0, 1.0, n.x > 0); uv = vec2f(select(1 - (p.y + 2.7) / 5.1, (p.y + 2.7) / 5.1, n.x > 0), (1.42 - p.z) / .92); gx = dx.yz * vec2f(s, 1) * S; gy = dy.yz * vec2f(s, 1) * S; l = select(1, 0, n.x > 0); }
+  else if (n.z > .6 && p.y > .95 && p.y < 2.3 && p.z < 1.6) { uv = vec2f((.75 - p.x) / 1.5, (p.y - .95) / 1.35); gx = dx.xy * vec2f(-1 / 1.5, 1 / 1.35); gy = dy.xy * vec2f(-1 / 1.5, 1 / 1.35); l = 2; }
+  else if (n.y < -.6 && p.y < -2.4) { uv = vec2f((p.x + .8) / 1.6, (1.3 - p.z) / .55); gx = dx.xz * vec2f(1 / 1.6, -1 / .55); gy = dy.xz * vec2f(1 / 1.6, -1 / .55); l = 3; }
+  if (l < 0 || any(uv < vec2f(0)) || any(uv > vec2f(1))) { return vec4f(0); } return textureSampleGrad(tInd, linearClamp, uv, l, gx, gy);
+}
 /** n = normal with bump, g = without, r = the one for which the light maps were baked (differs from g only where the metal is bent) */
 struct Mat { base: vec3f, coat: f32, n: vec3f, rough: f32, g: vec3f, metal: f32, cavity: f32, r: vec3f }
 fn material(i: CarOut) -> Mat {
   var m: Mat; let b = textureSampleBias(tBase, linearClamp, i.uv, -.5); let q = textureSampleBias(tNrm, linearClamp, i.uv, -.5); let o = textureSampleBias(tOrm, linearClamp, i.uv, -.5); m.base = b.rgb; m.coat = o.r; m.rough = clamp(o.g, .03, 1); m.metal = o.b; m.cavity = q.b;
+  if (U.paint.w > .5) { let k = textureSampleBias(tFill, linearClamp, i.uv, -.5).r; let d = decal_at(i.p, normalize(i.normal), dpdx(i.p), dpdy(i.p)); m.base = max(m.base + (U.paint.rgb * (1 - d.a) + d.rgb - vec3f(.60, .585, .54)) * k, vec3f(.002)); }
   m.g = normalize(i.normal); m.r = m.g; let t = normalize(i.tangent.xyz - m.g * dot(m.g, i.tangent.xyz)); let bt = cross(m.g, t) * i.tangent.w; let k = q.rg * 2 - 1; let z = sqrt(max(1 - dot(k, k), .02)); m.n = normalize(t * k.x + bt * k.y + m.g * z); return m;
 }
 /** Everything that reaches the eye from a point of the car. */
 fn car_shade(i: CarOut, m: Mat) -> vec3f {
   let v = normalize(to_car(-i.rel)); var n = m.n; if (dot(n, v) < .02) { n = normalize(n + v * (.02 - dot(n, v)) * 1.02); } let NoV = max(dot(n, v), .02); let F0 = mix(vec3f(.04), m.base, m.metal); let body = m.base * (1 - m.metal);
   var L: Lit; if (U.plain > .5) { L = plain_light(n, m.g, v, m.rough, NoV, m.cavity); } else { L = lobe_light(i.uv, n, m.r, v, m.rough, NoV); } var soft = L.diffuse; let inside = U.inside > .5; let fq = textureSample(tFill, linearClamp, i.uv).rgb; soft += fq * fq * U.fill * C.fill;
-  if (C.sun > 0) { soft += indirect_sun(i.uv) * C.sun; }
+  if (C.sun > 0 && U.paint.w < .5) { soft += indirect_sun(i.uv) * C.sun; }
   let r = reflect(-v, n); let hor = sat(1 + 1.2 * dot(r, m.g)); let eb = env_brdf(m.rough, NoV); var mirror: vec3f; let occ = m.cavity * hor * hor;
   if (inside) { mirror = inside_mirror(i.p, r, m.rough) * occ; } else { mirror = outside_mirror(r, m.rough) * occ * sat(L.open * 1.15 + .05); }
   let film = select(.04 + .65 * (1 - m.coat), .06, inside);                                                      // outside the clear coat gets dull where mud lies on it
@@ -128,9 +137,9 @@ fn shade_visor(i: CarOut) -> vec4f {
 fn shade_glass(i: CarOut) -> vec4f {
   let v = normalize(C.cam - i.p); var n = normalize(i.normal); if (dot(n, v) < 0) { n = -n; } let NoV = max(dot(n, v), .02); let t = textureSample(tBase, linearClamp, i.uv); let r = reflect(-v, n);
   if (U.inside > .5) { let f = fresnel1(.04, NoV) * 1.8; var c: vec3f; if (dot(C.cam - C.panoPos, C.cam - C.panoPos) < 1.4) { c = inside_mirror(i.p, r, .04); } else { c = outside_mirror(r, .02); } return vec4f(c * f, sat(f + .08)); }
-  let print = ((i.id >> 8u) & 255u) == 1u; let cover = textureSample(tOrm, linearClamp, i.uv).r; let f = fresnel1(.04, NoV) * select(1.8, 1.0, print); let L = lobe_light(i.uv, n, n, v, .6, NoV);
-  var c = t.rgb * L.diffuse * cover + outside_mirror(r, .02 + .5 * cover) * f * sat(L.open * 1.3 + .1);
-  if (C.sun > 0) { let l = C.sunDir; let NoL = dot(n, l); if (NoL > 0) { let e = C.sunColor * C.sun * NoL * sun_visible(i.rel, vec3f(0), i.pos.xy); let h = normalize(l + v); c += e * (t.rgb * cover / PI + f * ggx(sat(dot(n, h)), NoL, NoV, .06 + .4 * cover)); } }
+  let print = ((i.id >> 8u) & 255u) == 1u; var cover = textureSample(tOrm, linearClamp, i.uv).r; var under = t.rgb; if (U.paint.w > .5) { let g = vec2f((i.p.x + .6) / 1.2, (1.86 - i.p.z) / .45); let d = textureSampleGrad(tInd, linearClamp, g, 4, dpdx(i.p.xz) * vec2f(1 / 1.2, -1 / .45), dpdy(i.p.xz) * vec2f(1 / 1.2, -1 / .45)); let k = d.a * select(0.0, 1.0, i.p.y < 0 && all(abs(g - .5) < vec2f(.5))) ; under = mix(under, d.rgb / max(d.a, .01) * .75, k); cover = max(cover, k * .96); } let f = fresnel1(.04, NoV) * select(1.8, 1.0, print); let L = lobe_light(i.uv, n, n, v, .6, NoV);
+  var c = under * L.diffuse * cover + outside_mirror(r, .02 + .5 * cover) * f * sat(L.open * 1.3 + .1);
+  if (C.sun > 0) { let l = C.sunDir; let NoL = dot(n, l); if (NoL > 0) { let e = C.sunColor * C.sun * NoL * sun_visible(i.rel, vec3f(0), i.pos.xy); let h = normalize(l + v); c += e * (under * cover / PI + f * ggx(sat(dot(n, h)), NoL, NoV, .06 + .4 * cover)); } }
   return vec4f(c, 1 - (1 - cover) * (1 - sat(f)) * select(.91, 1.0, print));
 }
 

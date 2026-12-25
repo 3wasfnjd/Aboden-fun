@@ -157,7 +157,16 @@ def pack():
     j = json.dumps(dict(meta=meta, arrays=H)).encode(); j += b' ' * (-(8 + len(j)) % 8); os.makedirs(f'{W}/raw/car', exist_ok=True); open(f'{W}/raw/exterior.pack', 'wb').write(b'VPK1' + struct.pack('<I', len(j)) + j + b''.join(blobs)); log('pack', os.path.getsize(f'{W}/raw/exterior.pack') / 1e6, 'MB')
 
 
+def paint():
+    """exterior_fill: share of clean paint per texel, so that the game can change the colour."""
+    z = dict(np.load(f'{W}/mesh.npz')); names = [str(n) for n in z['names']]; S = 2048; idt, _ = texels(z, S, 2.5); on = idt >= 0; ok = np.array([n.split('|')[1] == 'opaque' and n.split('|')[3] in ('body', 'carpaint') for n in names]); m = np.zeros((S, S), bool); m[on] = ok[z['gid'][idt[on]]]
+    orm = np.asarray(Image.open(f'{OUT}/exterior_orm.avif').convert('RGB').resize((S, S), Image.BOX)).astype(np.float32) / 255; b = np.asarray(Image.open(f'{OUT}/exterior_base.avif').convert('RGB').resize((S, S), Image.BOX)).astype(np.float32) / 255; b = np.where(b <= .04045, b / 12.92, ((b + .055) / 1.055) ** 2.4)
+    a, c = np.array(PAINT), np.array([.092, .070, .048]) * .95; k = np.clip(((b - c) * (a - c)).sum(-1) / ((a - c) ** 2).sum(), 0, 1); k = np.where(m, k, 0); full = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); k = k[full[0], full[1]]
+    Image.fromarray(np.repeat(np.round(k * 255).astype(np.uint8)[..., None], 3, 2)).save(f'{OUT}/exterior_fill.avif', quality=72, speed=5); log('paint', round(float(k[m].mean()), 3))
+
+
 if 'geo' in STEP: geometry()
 if 'light' in STEP: light()
 if 'pictures' in STEP: pictures()
 if 'light' in STEP or 'pack' in STEP: pack()
+if 'paint' in STEP: paint()

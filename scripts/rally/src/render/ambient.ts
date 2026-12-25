@@ -1,4 +1,5 @@
 /** Textures and numbers for ambient.wgsl: light volume of the forest, light on the ground, sky, openness; the same once more for the evening of the last part of the stage. Made by pipeline/light. */
+import { DESERT } from '../map';
 import type { Gpu } from '../core/gpu';
 import type { Loader } from '../core/loader';
 import type { Textures } from '../core/textures';
@@ -23,7 +24,11 @@ function dimmed(amb: Uint32Array, [z, y, x]: readonly number[], from: number, n:
 function join(a: Uint32Array, b: Uint32Array, na: number, nb: number): Uint32Array { const n = na + nb, rows = a.length / na, out = new Uint32Array(rows * n); for (let r = 0; r < rows; r++) { out.set(a.subarray(r * na, (r + 1) * na), r * n); out.set(b.subarray(r * nb, (r + 1) * nb), r * n + na); } return out; }
 const BACK = 160;
 
+/** خرائط الرمل تحسب الضوء في البرنامج نفسه؛ هنا أماكن فارغة لنفس الأرقام */
+function noAmbient(d: GPUDevice): Ambient { const t = (dimension: GPUTextureDimension) => { const x = d.createTexture({ size: [1, 1, 1], dimension, format: 'rgba8unorm', usage: 6, label: 'no light map' }); d.queue.writeTexture({ texture: x }, new Uint8Array([255, 255, 255, 255]), { bytesPerRow: 256 }, [1, 1]); return x; }, numbers = new Float32Array(44).fill(1); const params = d.createBuffer({ size: 176, usage: 72, label: 'ambient' }); d.queue.writeBuffer(params, 0, numbers); const flat = t('2d'); return { params, numbers, meta: {}, haze: 0, openAt: () => 1, volume: t('3d'), open: flat, sky: flat, ground: flat }; }
+
 export async function loadAmbient(gpu: Gpu, loader: Loader, textures: Textures): Promise<Ambient> {
+  if (DESERT) return noAmbient(gpu.device);
   const d = gpu.device, [p, s, q, g] = await Promise.all([loader.pack('stage/light.pack'), loader.pack('sky/sky.pack'), loader.pack('sky/evening.pack'), loader.bytes('stage/ground_light.avif').then(b => textures.image(b, { kind: 'data', label: 'ground light' }))]);
   const [z, y, x] = p.shape('amb'), [h, w] = p.shape('open'), [sh, sw] = s.shape('rgb9e5'), late = q.shape('amb')[2] + BACK, open = await p.get<Uint8Array>('open'), banks = await q.get<Uint8Array>('banks'), clouds = await q.get<Uint8Array>('clouds'), o = p.meta.open, e = q.meta;
   // ---- numbers: those of the pack for the closed sky, three more rows for the evening (AmbientParams in ambient.wgsl)
