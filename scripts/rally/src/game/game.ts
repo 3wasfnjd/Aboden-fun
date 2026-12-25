@@ -120,6 +120,7 @@ export class Game {
   private told: { text: string; good: boolean } | null = null;
   /** يرجّع السيارة سليمة. الضرر القديم يبقى للإعادة */
   private past: { until: number; state: Damage }[] = [];
+  private parked = 0;
   repair() { const B = this.body; B.fit = 1; B.pull = 0; if (!this.hurt.any) return; const old = this.hurt; this.past.push({ until: this.tick / 480, state: old }); if (this.past.length > 6) this.past.shift(); this.fresh(); }
   private fresh() { const h = this.hurt = new Damage(this.track); h.onEvent = e => { this.events.push(e); }; this.damage.state = h; }
   /** الحادث يأثر: المكينة تضعف والدركسون يسحب */
@@ -160,6 +161,8 @@ export class Game {
     const c = this.car, o = this.weather, W = this.world!; this.mood += (W.mood(c.x, c.y) - this.mood) * (1 - Math.exp(-dt * .9)); const m = this.mood, t = this.tick / 480, gap = .5 + .5 * Math.sin(t * .11 + 1) * Math.cos(t * .043), e = (1 - m) * 27 + m * 14; o.wet = m; o.rain = sst(.45, .85, m) * (.35 + .5 * sst(.2, .8, .5 + .5 * Math.sin(t * .05))); o.sun = 1 - m * .42 * (1 - gap); o.fog = 1; o.sky = 1 - .22 * m; o.sunElevation = e * Math.PI / 180;
     if (this.quests && this.phase === 'drive' && !this.auto) { this.quests.step(dt, c, this.events, this.traffic, this.body.air, this.drift.points, this.police); this.drift.step(dt, c, this.events); }
     { const v = Math.hypot(c.vx, c.vy), side = c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw), w = c.wheels; this.sliding = w[2].contact && w[2].soft < .5 && (v > 5 && Math.abs(side) > v * .22 || this.body.burn > .5 && c.throttle > .3); }
+    // وقفة في محطة البنزين تصلح السيارة
+    this.parked = this.phase === 'drive' && this.hurt.any && !this.police?.chase && Math.hypot(c.vx, c.vy) < .6 && W.near(c.x, c.y).way?.name === 'stop' ? this.parked + dt : 0; if (this.parked > 1.2) { this.parked = 0; this.repair(); this.told = { text: 'تصلّحت السيارة', good: true }; }
     // المسك: لحظة تشوف فيها الدوريات حولك، وبعدها ترجع للساحة
     if (this.jailed > 0 && this.phase === 'drive') { const was = this.jailed; this.jailed += dt; if (was < .01) this.told = { text: 'مسكتك الدورية', good: false }; if (this.jailed > 2.4) { this.jailed = 0; if (this.quests?.active) this.quests.stop(); this.drift.clear(); this.spawn('yard'); } }
   }

@@ -9,7 +9,7 @@ export class MiniMap {
   /** العالم يجهز بعد الواجهة */
   private trace() {
     if (this.W) return; const W = this.W = this.world(), R = W.road, H = this.high = new Path2D(), n = R.length / 4; for (let t = -1; t < 2; t++) for (let i = 0; i < n; i += 3) { const x = R[i * 4] - 13.6, y = -(i * 4 + t * PERIOD); if (t === -1 && !i) H.moveTo(x, y); else H.lineTo(x, y); }
-    this.roads = new Path2D(); this.yard = new Path2D(); for (const w of W.ways) { const P = w.name === 'yard' ? this.yard : this.roads; for (const t of [-1, 0, 1]) for (let i = 0; i < w.n; i += w.name === 'yard' ? 1 : 4) { const x = w.x[i], y = -(w.y[i] + t * PERIOD); if (i) P.lineTo(x, y); else P.moveTo(x, y); } }
+    this.roads = new Path2D(); this.yard = new Path2D(); for (const w of W.ways) { const P = w.lanes === 4 ? this.yard : this.roads; for (const t of [-1, 0, 1]) for (let i = 0; i < w.n; i += w.lanes === 4 ? 1 : 4) { const x = w.x[i], y = -(w.y[i] + t * PERIOD); if (i) P.lineTo(x, y); else P.moveTo(x, y); } }
   }
   /** m = متر من الوسط للحافة */
   draw(d: Dot, goal: { x: number; y: number } | null, now: number, cops: { x: number; y: number; siren: boolean }[] = [], m = 230) {

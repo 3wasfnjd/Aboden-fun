@@ -24,7 +24,13 @@ fn grid4(p: vec2f) -> vec2f {
 }
 fn zone_at(p: vec2f) -> vec4f { return textureSampleLevel(zoneTex, linearRepeat, vec2f(clamp((p.x + 1536) / 3072, .002, .998), p.y / PERIOD), 0); }
 fn amp_at(p: vec2f) -> f32 { return textureSampleLevel(baseTex, linearRepeat, vec2f(clamp((p.x + 1536 + 2) / 3072, .002, .998), (p.y + 2) / PERIOD), 0).g; }
-fn shade_at(p: vec2f) -> f32 { let q = vec2f((p.x - 120) / 768, (p.y - floor(p.y / PERIOD) * PERIOD - 1500) / 3072); if (any(q < vec2f(0)) || any(q > vec2f(1))) { return 1.0; } return textureSampleLevel(shadeTex, linearClamp, q, 0).r; }
+fn station_sun(p: vec2f) -> f32 {
+  var e = p - STOP_AT.xy; e.y -= round(e.y / PERIOD) * PERIOD; if (dot(e, e) > 8100) { return 1.0; } let s = sin(STOP_AT.z); let c = cos(STOP_AT.z); let q = vec2f(e.x * s + e.y * c, e.x * c - e.y * s); let v = vec2f(F.sunDir.x * s + F.sunDir.y * c, F.sunDir.x * c - F.sunDir.y * s) / max(F.sunDir.z, .05) + 1e-4; var lit = 1.0;
+  var at = array<vec4f, 5>(vec4f(0, -8, 18, 8.5), vec4f(0, 21.5, 13.6, 4.7), vec4f(25, 19, 4, 4), vec4f(29.6, 15.2, .65, .65), vec4f(-40, -21, .3, 1.55)); var hz = array<vec2f, 5>(vec2f(5.5, 6.7), vec2f(0, 5), vec2f(0, 4.2), vec2f(0, 9.4), vec2f(0, 9.2));
+  for (var k = 0; k < 5; k++) { let t0 = (-at[k].zw - (q - at[k].xy)) / v; let t1 = (at[k].zw - (q - at[k].xy)) / v; let lo = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), hz[k].x); let hi = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), hz[k].y); lit = min(lit, 1 - .88 * clamp((hi - lo) / .3, 0.0, 1.0)); } return lit;
+}
+fn shade_at(p: vec2f) -> f32 { return tree_shade(p) * station_sun(p); }
+fn tree_shade(p: vec2f) -> f32 { let q = vec2f((p.x - 120) / 768, (p.y - floor(p.y / PERIOD) * PERIOD - 1500) / 3072); if (any(q < vec2f(0)) || any(q > vec2f(1))) { return 1.0; } return textureSampleLevel(shadeTex, linearClamp, q, 0).r; }
 struct Foot { d: f32, s: f32, z: f32, h: f32 }
 fn loop_at(y: f32) -> vec4f { let f = y / LINE_STEP; let i = i32(floor(f)); var a = line[(i + 2048) & 2047]; var b = line[(i + 2049) & 2047]; if (b.w < a.w) { b.w += line[2047].w - line[2046].w + a.w; b.w = a.w + 4.0; } return mix(a, b, fract(f)); }
 fn foot_loop(p: vec2f) -> Foot { let q0 = p.y - floor(p.y / PERIOD) * PERIOD; var q = q0; var l = loop_at(q); var d = 0.0; for (var k = 0; k < 4; k++) { let c = cos(l.z); let n = sin(l.z); let ex = p.x - l.x; let ey = q0 - q; d = ex * c - ey * n; if (k < 3) { q += (ex * n + ey * c) * c; l = loop_at(q); } } return Foot(d, l.w, l.y, l.z); }

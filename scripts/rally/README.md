@@ -20,6 +20,7 @@
 - العالم خريطة واحدة (`world`) وفيها ساحة التفحيط (`yard`). ملفات الغابة القديمة (stage, sky, veg, rain) لا تُنشر.
 - الإعادة بلقطات مرحلة الغابة الأصلية: `Director.planFree`. الخريطة الصغيرة: `src/mobile/minimap.ts`.
 - الدوريات: `src/game/police.ts` (المراقبة، المطاردة، المسك والهروب)، والصفارة في `src/audio/siren.ts`. الفحص: `test/police.ts`.
+- محطة البنزين: الأرض والمسارات في `src/world/world.ts` (`stop` و`in` و`out`)، والمباني في `signs_mesh.ts`، والظل في `src/render/station.ts`. الفحص: `test/stop.ts`.
 - الحوادث: `src/damage/model.ts` يحسب الضربات، و`src/render/crumple.ts` يحولها لشبكة انبعاج يقرؤها شيدر السيارة. سيارات الخط والدوريات: `crushed` في `desert.wgsl`. التأثير على القيادة: `limp` في `src/game/game.ts`.
 - القيادة: `src/physics/law.ts` (نفسه لسيارتك وللدوريات). القانون مأخوذ من `stepCar` في مستودع كساب (سرعة لف من الدركسون، وانزلاق يتلاشى بمعدل ثابت)، والتفحيط من هجولة. النوابض وتضاريس الأرض من المحرك الأصلي.
 - عرض الطرق: الخط السريع في `src/map.ts` (`LANES` و`OURS`)، والفرعية لكل نقطة في `Way.ww`.
