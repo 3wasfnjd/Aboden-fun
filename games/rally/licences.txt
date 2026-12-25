@@ -57,3 +57,19 @@ SOFTWARE.
 https://sketchfab.com/3d-models/194b33a136f947b8aec574936aa8681e
 Licence: https://creativecommons.org/licenses/by/4.0/
 Changes: triangles reduced, surfaces unwrapped again, textures and light maps baked for this game, steering wheel removed.
+
+--- Driver's head with shemagh, CC BY 4.0 ---
+"Arab man wearing arab clothes" by ASYKIN
+https://sketchfab.com/3d-models/188561c25f1d4a9b9b90124c0b3c75d7
+Licence: https://creativecommons.org/licenses/by/4.0/
+Changes: only the head and shemagh are used, triangles reduced, recoloured, fitted to the driver.
+
+--- Cars on the highway and at the camp, CC BY 4.0 ---
+Land Cruiser J200 by David_Holiday, https://sketchfab.com/3d-models/374e85a6e18743429f6d9c0e7bbffb3c
+Hilux 2007 by David_Holiday, https://sketchfab.com/3d-models/0234ebed01ee4b87affed0e58673247e
+Patrol VTC 2019 by DR1KING100K, https://sketchfab.com/3d-models/d36a29d57bba4eb1a09077030e7dafa3
+Licence: https://creativecommons.org/licenses/by/4.0/
+Changes: triangles strongly reduced, textures replaced by plain colours.
+
+--- Sand ripples, CC0 ---
+Normal map from Poly Haven, https://polyhaven.com
