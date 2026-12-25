@@ -126,7 +126,7 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
     // u = على طول السيارة، مقروء من الجهتين
     let run = select(q.y, -q.y, q.x < 0); let lod = log2(wide);
     let d1 = vec2f((run - select(.07, -.07, q.x < 0)) / 1.36 + .5, (1.13 - q.z) / .54); if (flank > .5 && all(d1 > vec2f(.01)) && all(d1 < vec2f(.99))) { base = min(base, textureSampleLevel(signs, linearClamp, vec2f(.75 + d1.x * .25, .375 + d1.y * .0449), lod).rgb * .85); }
-    let mid = select(-1.72, 1.72, q.x < 0); let d2 = vec2f((run - mid) / .50 + .5, (1.28 - q.z) / .21); if (flank > .5 && all(d2 > vec2f(.02)) && all(d2 < vec2f(.98))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f(.758 + d2.x * .109, .4709 + d2.y * .0275), lod).rgb * .85); }
+    let mid = select(-1.84, 1.84, q.x < 0); let d2 = vec2f((run - mid) / .42 + .5, (1.28 - q.z) / .21); if (flank > .5 && all(d2 > vec2f(.02)) && all(d2 < vec2f(.98))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f(.758 + d2.x * .109, .4709 + d2.y * .0275), lod).rgb * .85); }
     let d3 = vec2f(-q.x / 1.0 + .5, (q.y - 1.28) / .42); if (q.z > .95 && q.z < 1.45 && flank < .5 && all(d3 > vec2f(.01)) && all(d3 < vec2f(.99))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f(.75 + d3.x * .25, .4204 + d3.y * .046), lod).rgb * .85); }
   }
   if (kind == 9u && base.z > .5 && base.x < .2) { let time = F.time * 2.6; let turn_ = fract(time + select(0.0, .5, i.at.x > 0)); let on = step(turn_, .5) * step(.32, fract(turn_ * 6)); gloss = .8; glow = base * (.10 + 26 * on * t.b.z); base *= .5; }
