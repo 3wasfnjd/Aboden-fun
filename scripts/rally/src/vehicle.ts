@@ -1,4 +1,4 @@
-import { otherHead } from './driver_look';
+import { otherHead } from './driver_look.ts';
 /** السيارات ومقاساتها. كل ما يعتمد على شكل السيارة (العجلات، الظل، الرذاذ، المصابيح، التصادم، الكاميرا) يقرأ من هنا. */
 export interface Vehicle {
   id: string; title: string; folder: string;
