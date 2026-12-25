@@ -5,7 +5,7 @@ import { onVehicle, VEHICLE } from '../vehicle.ts';
 import type { Solid, StagePoint } from '../world/track.ts';
 import { newTouch, type Touch } from '../damage/types.ts';
 import type { Car } from './car.ts';
-import type { Traffic } from '../game/traffic.ts';
+import type { Traffic, Vehicle } from '../game/traffic.ts';
 import { ROAD, WALL, WORLD } from '../map.ts';
 import type { World } from '../world/world.ts';
 import { DT } from './params.ts';
@@ -21,6 +21,8 @@ const ROUND = .42;
  * Middle: the car stops, is thrown back (`back` + `spring` · speed, m/s) and swings its nose to the free side (`swing` + `swingV` · speed, rad/s), so that it stands beside the tree and one can drive on.
  * Slow car that pushes against something: it slides off to the free side, `wedge` = tangent of that push, `creep` = how fast the nose goes past (m/s) and with how much force (`shove`, N). `out` = how quickly it is moved out of the wood, m per step. */
 const TREE = { crush: 12, lead: 1.2, turn: .25, back: 1.0, spring: .10, swing: 1.0, swingV: .09, swingMax: 3, wedge: 1.1, creep: 1.1, shove: 9e3, out: .008, middle: .5, stun: .55 };
+/** أرقام لأشياء ليست في قائمة الطريق: حاجز خرسانة، وسيارات */
+const STONE = 2e6, METAL = 1e6;
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 
 /** Bushes and young trees: the car goes through. Bending the stems takes a constant push, throwing them aside grows with the square of the speed: m/s², times thin + thick · radius; and how much a bush at one side turns the car, rad per metre. */
@@ -70,17 +72,17 @@ export class Collider {
   /** الحاجز الخرساني بين الاتجاهين */
   private wall(off: number, h: number, z: number) {
     const c = this.car, R = c.R, p = c.p, side = off > 0 ? 1 : -1; if (Math.abs(off) > 3.4 || c.pos[2] > z + 1.9 || c.pos[2] < z - 1) return; const rx = cos(h), ry = -sin(h);
-    for (let k = 0; k < 4; k++) { const lx = k & 1 ? p.halfW : -p.halfW, ly = (k & 2 ? p.nose : p.tail) - p.cgY, d = off + (R[0] * lx + R[3] * ly) * rx + (R[1] * lx + R[4] * ly) * ry, deep = .32 - d * side; if (deep <= 0) continue; const wx = rx * side, wy = ry * side; this.push(lx, ly, -.05, R[0] * wx + R[1] * wy, R[3] * wx + R[4] * wy, 0, .12, .12, 1e9, .8); const m = Math.min(deep * .2, .03); c.pos[0] += wx * m; c.pos[1] += wy * m; }
+    for (let k = 0; k < 4; k++) { const lx = k & 1 ? p.halfW : -p.halfW, ly = (k & 2 ? p.nose : p.tail) - p.cgY, d = off + (R[0] * lx + R[3] * ly) * rx + (R[1] * lx + R[4] * ly) * ry, deep = .32 - d * side; if (deep <= 0) continue; const wx = rx * side, wy = ry * side; { const nx = R[0] * wx + R[1] * wy, ny = R[3] * wx + R[4] * wy; this.push(lx, ly, -.05, nx, ny, 0, .12, .12, 1e9, .8); this.tell(STONE, .5, .95, lx, ly, -.05, nx, ny, 0); } const m = Math.min(deep * .2, .03); c.pos[0] += wx * m; c.pos[1] += wy * m; }
   }
   /** سيارات الخط: كل سيارة ثلاث دوائر، والدفعة تنقسم بين السيارتين */
-  traffic: Traffic | null = null;
+  traffic: Traffic | null = null; /** الدوريات */ chasers: Vehicle[] | null = null;
   private cars() {
     const T = this.traffic, c = this.car, R = c.R, v = c.vel; if (!T) return;
-    for (const o of T.cars) {
-      const dx = o.x - c.pos[0], dy = o.y - c.pos[1], big = o.model === 4 ? 5 : 0, reach = 6 + big * 2; if (dx * dx + dy * dy > reach * reach || Math.abs(o.z - (WORLD ? c.pos[2] - .6 : c.road.z)) > 3 || c.pos[2] > o.z + 2.4) continue; const oh = o.side + o.yaw, fx = sin(oh), fy = cos(oh); let best = 0, bx = 0, by = 0, px = 0, py = 0;
-      for (const a of [-1.75, 0, 1.6]) for (const b of big ? [-8.3, -6.4, -4.5, -2.6, -.7, 1.2, 3.3] : [-1.6, 0, 1.6]) { const lx = 0, ly = a, ax = c.pos[0] + R[3] * ly, ay = c.pos[1] + R[4] * ly, ex = ax - (o.x + fx * b), ey = ay - (o.y + fy * b), l = Math.sqrt(ex * ex + ey * ey) || 1, deep = (big ? 2.15 : 1.86) - l; if (deep > best) { best = deep; bx = ex / l; by = ey / l; px = lx - (R[0] * bx + R[1] * by) * .9; py = ly - (R[3] * bx + R[4] * by) * .9; } }
-      if (best <= 0) continue; const h = o.side, ovx = sin(h) * o.v + cos(h) * o.dv, ovy = cos(h) * o.v - sin(h) * o.dv; v[0] -= ovx; v[1] -= ovy; const into = -(v[0] * bx + v[1] * by), n0 = v[0], n1 = v[1]; let took = 0; if (into > 0) { const share = big ? .82 : .52; took = this.push(px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0, .1, .2, into * share * 1700, .7); } const gx = v[0] - n0, gy = v[1] - n1; v[0] += ovx; v[1] += ovy;
-      if (took > .4) { const k = big ? .25 : .95; o.v = Math.max(0, o.v - (gx * sin(h) + gy * cos(h)) * k); o.dv -= (gx * cos(h) - gy * sin(h)) * k; if (took > 2.5 && o.ours) { o.hit = Math.max(o.hit, .01); o.spin += clamp((px > 0 ? 1 : -1) * took * .10, -1.6, 1.6) * (big ? .1 : 1); } }
+    for (const o of this.chasers ? [...T.cars, ...this.chasers] : T.cars) {
+      const dx = o.x - c.pos[0], dy = o.y - c.pos[1], big = o.model === 4 ? 5 : 0, reach = 6 + big * 2; if (dx * dx + dy * dy > reach * reach || Math.abs(o.z - (WORLD ? c.pos[2] - .6 : c.road.z)) > 3 || c.pos[2] > o.z + 2.4) continue; const oh = o.side + o.yaw, fx = sin(oh), fy = cos(oh); let best = 0, bx = 0, by = 0, px = 0, py = 0, bb = 0;
+      for (const a of [-1.75, 0, 1.6]) for (const b of big ? [-8.3, -6.4, -4.5, -2.6, -.7, 1.2, 3.3] : [-1.6, 0, 1.6]) { const lx = 0, ly = a, ax = c.pos[0] + R[3] * ly, ay = c.pos[1] + R[4] * ly, ex = ax - (o.x + fx * b), ey = ay - (o.y + fy * b), l = Math.sqrt(ex * ex + ey * ey) || 1, deep = (big ? 2.15 : 1.86) - l; if (deep > best) { best = deep; bb = b; bx = ex / l; by = ey / l; px = lx - (R[0] * bx + R[1] * by) * .9; py = ly - (R[3] * bx + R[4] * by) * .9; } }
+      if (best <= 0) continue; const h = o.side, ovx = sin(h) * o.v + cos(h) * o.dv, ovy = cos(h) * o.v - sin(h) * o.dv; v[0] -= ovx; v[1] -= ovy; const into = -(v[0] * bx + v[1] * by), n0 = v[0], n1 = v[1]; let took = 0; if (into > 0) { const share = big ? .82 : .52; took = this.push(px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0, .1, .2, into * share * 1700, .7); this.tell(METAL + T.cars.indexOf(o), .55, 1.05, px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0); } const gx = v[0] - n0, gy = v[1] - n1; v[0] += ovx; v[1] += ovy;
+      if (took > .4) { const k = big ? .25 : .95; o.v = Math.max(0, o.v - (gx * sin(h) + gy * cos(h)) * k); o.dv -= (gx * cos(h) - gy * sin(h)) * k; const lf = bx * fx + by * fy, lr = bx * fy - by * fx; if (took > 1.2 && !big) { const q = Math.abs(bb) > 1.5 && lf * bb > .5 ? bb > 0 ? 0 : 1 : lr < 0 ? 2 : 3; o.crush[q] = Math.min(1, o.crush[q] + took / 13); o.jolt += took; } if (took > 2.5 && o.ours) { o.hit = Math.max(o.hit, .01); o.spin += clamp((px > 0 ? 1 : -1) * took * .10, -1.6, 1.6) * (big ? .1 : 1); } }
       const m = Math.min(best * .25, .05); c.pos[0] += bx * m; c.pos[1] += by * m;
     }
   }

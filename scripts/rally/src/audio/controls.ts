@@ -44,7 +44,7 @@ export const MADE = { earth: 0, wood: 1, stone: 2, metal: 3, thin: 4, tree: 5, s
 const MADE_OF: Record<string, number> = { stump: MADE.wood, log: MADE.wood, stack: MADE.wood, boulder: MADE.stone, culvert: MADE.stone, sign: MADE.metal, post: MADE.thin, pole: MADE.thin, fence: MADE.thin, board: MADE.thin, bush: MADE.soft, tape: MADE.soft };
 
 /** What a blow lands on. Without a solid it is the ground: tarmac up to 3 m from the middle of the road, soil beside it (a car on its roof has no wheel that could tell). */
-const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null) => e.solid === undefined ? (Math.abs(d) < 3 ? MADE.road : MADE.earth) : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
+const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null) => e.solid === undefined ? (Math.abs(d) < 3 ? MADE.road : MADE.earth) : e.solid >= 2e6 ? MADE.stone : e.solid >= 1e6 ? MADE.metal : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
 
 /** Load of a wheel at rest, N; half track and axles, m; sweep of the wiper, rad, and its highest speed, rad/s. */
 const STATIC = 1090 * 9.81 / 4, HALF = .78, AXLE = 1.23, SWEEP = 2.4664, FASTEST = 1.272 * SWEEP / .54;

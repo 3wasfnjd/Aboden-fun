@@ -12,7 +12,7 @@ struct SetU { prt: array<vec4f, 6>, ind: array<vec4f, 6>, fill: f32, emit: f32, 
 @group(2) @binding(9) var<storage, read> morphNrm: array<u32>;
 
 struct CarIn { @builtin(vertex_index) vi: u32, @builtin(instance_index) id: u32, @location(0) pos: vec4f, @location(1) nrm: vec2f, @location(2) tan: vec4f, @location(3) uv: vec2f }
-struct CarOut { @builtin(position) pos: vec4f, @location(0) p: vec3f, @location(1) normal: vec3f, @location(2) tangent: vec4f, @location(3) uv: vec2f, @location(4) @interpolate(flat) id: u32, @location(5) rel: vec3f, @location(6) was: vec3f }   // was: where this point has been one frame ago, car space of then
+struct CarOut { @builtin(position) pos: vec4f, @location(0) p: vec3f, @location(1) normal: vec3f, @location(2) tangent: vec4f, @location(3) uv: vec2f, @location(4) @interpolate(flat) id: u32, @location(5) rel: vec3f, @location(6) was: vec3f, @location(7) hurt: vec2f }   // was: where this point has been one frame ago, car space of then
 
 fn apply(n: Node, p: vec3f) -> vec3f { let q = vec4f(p, 1); return vec3f(dot(n.m0, q), dot(n.m1, q), dot(n.m2, q)); }
 fn turn(n: Node, v: vec3f) -> vec3f { return vec3f(dot(n.m0.xyz, v), dot(n.m1.xyz, v), dot(n.m2.xyz, v)); }
@@ -45,14 +45,18 @@ fn was(v: CarIn, N: Node, p: vec3f) -> vec3f {
   var a = p; if (morphs(v) && (C.steerPrev != C.steer || C.armPrev != C.arm || any(C.gripPrev != C.grip))) { a = posed(v, N, C.steerPrev, C.armPrev, C.gripPrev); }
   let b = bone(v); if (b.x == 0) { return back(N, apply(N, a)) + U.shift.xyz; } let i = u32(b.x); return mix(back(nodes[i], a), back(nodes[i + 1u], a), b.y) + U.shift.xyz;
 }
+fn bends(N: Node) -> bool { return C.spare > .5 && U.paint.w > .5 && N.lo.w < .5; }
+fn dent(p: vec3f) -> vec4f { return textureSampleLevel(crumple, linearClamp, (p - GRID_LO) / GRID_SIZE, 0); }
 @vertex fn car_vertex(v: CarIn) -> CarOut {
-  let N = nodes[v.id & 255u]; let l = local(v, N); var o: CarOut; o.p = placed(v, N, l.p); o.normal = turned(v, N, l.n); o.tangent = vec4f(turned(v, N, oct_decode(v.tan.xy)), sign(v.tan.z)); o.uv = v.uv; o.id = v.id; o.rel = to_world(o.p - C.cam); if (V.kind == 1) { o.rel = to_world(o.p) + (F.carPos - V.cam); } o.pos = V.viewProj * vec4f(o.rel, 1);
-  o.was = was(v, N, l.p); return o;
+  let N = nodes[v.id & 255u]; let l = local(v, N); var o: CarOut; o.p = placed(v, N, l.p); o.normal = turned(v, N, l.n); o.tangent = vec4f(turned(v, N, oct_decode(v.tan.xy)), sign(v.tan.z)); o.uv = v.uv; o.id = v.id; var push = vec3f(0);
+  if (bends(N)) { let q = o.p; let d = dent(q); o.hurt = vec2f(length(d.xyz), d.w); if (o.hurt.x > .002) { let e = .11; let dx = (dent(q + vec3f(e, 0, 0)).xyz - d.xyz) / e; let dy = (dent(q + vec3f(0, e, 0)).xyz - d.xyz) / e; let dz = (dent(q + vec3f(0, 0, e)).xyz - d.xyz) / e; let n = o.normal; o.normal = normalize(n - vec3f(dot(dx, n), dot(dy, n), dot(dz, n)) * .8); push = d.xyz; o.p += push; } }
+  o.rel = to_world(o.p - C.cam); if (V.kind == 1) { o.rel = to_world(o.p) + (F.carPos - V.cam); } o.pos = V.viewProj * vec4f(o.rel, 1);
+  o.was = was(v, N, l.p) + push; return o;
 }
 /** Second target of the cabin: how far the point has moved in the picture since the last frame, without the jitter. */
 struct Two { @location(0) color: vec4f, @location(1) step: vec2f }
 fn moved(i: CarOut) -> vec2f { let a = V.viewProjStill * vec4f(i.rel, 1); let b = C.prevClip * vec4f(i.was, 1); if (b.w <= 0) { return vec2f(0); } return vec2f(a.x / a.w - b.x / b.w, b.y / b.w - a.y / a.w) * .5; }
-@vertex fn car_depth(v: CarIn) -> @builtin(position) vec4f { let N = nodes[v.id & 255u]; return C.shadow * vec4f(placed(v, N, local(v, N).p), 1); }
+@vertex fn car_depth(v: CarIn) -> @builtin(position) vec4f { let N = nodes[v.id & 255u]; var p = placed(v, N, local(v, N).p); if (bends(N)) { p += dent(p).xyz; } return C.shadow * vec4f(p, 1); }
 
 // ---------------------------------------------------------------- light
 struct Lit { diffuse: vec3f, spec: vec3f, open: f32 }
@@ -91,11 +95,16 @@ fn decal_at(p: vec3f, n: vec3f, dx: vec3f, dy: vec3f) -> vec4f {
   if (l < 0 || any(uv < vec2f(0)) || any(uv > vec2f(1))) { return vec4f(0); } return textureSampleGrad(tInd, linearClamp, uv, l, gx, gy);
 }
 /** n = normal with bump, g = without, r = the one for which the light maps were baked (differs from g only where the metal is bent) */
+fn grain(p: vec3f) -> f32 { let i = floor(p); let f = fract(p); let u = f * f * (3 - 2 * f); var s = 0.0; for (var k = 0u; k < 8u; k++) { let o = vec3f(f32(k & 1u), f32((k >> 1u) & 1u), f32(k >> 2u)); let w = mix(1 - u, u, o); let c = vec3i(i + o); s += w.x * w.y * w.z * hash1((u32(c.x) * 1597334677u) ^ (u32(c.y) * 3812015801u) ^ (u32(c.z) * 2798796415u)); } return s; }
 struct Mat { base: vec3f, coat: f32, n: vec3f, rough: f32, g: vec3f, metal: f32, cavity: f32, r: vec3f }
 fn material(i: CarOut) -> Mat {
   var m: Mat; let b = textureSampleBias(tBase, linearClamp, i.uv, -.5); let q = textureSampleBias(tNrm, linearClamp, i.uv, -.5); let o = textureSampleBias(tOrm, linearClamp, i.uv, -.5); m.base = b.rgb; m.coat = o.r; m.rough = clamp(o.g, .03, 1); m.metal = o.b; m.cavity = q.b;
   if (U.paint.w > .5) { let k = textureSampleBias(tFill, linearClamp, i.uv, -.5).r; let d = decal_at(i.p, normalize(i.normal), dpdx(i.p), dpdy(i.p)); m.base = max(m.base + (U.paint.rgb * (1 - d.a) + d.rgb - vec3f(.60, .585, .54)) * k, vec3f(.002)); }
-  m.g = normalize(i.normal); m.r = m.g; let t = normalize(i.tangent.xyz - m.g * dot(m.g, i.tangent.xyz)); let bt = cross(m.g, t) * i.tangent.w; let k = q.rg * 2 - 1; let z = sqrt(max(1 - dot(k, k), .02)); m.n = normalize(t * k.x + bt * k.y + m.g * z); return m;
+  m.g = normalize(i.normal); m.r = m.g; let t = normalize(i.tangent.xyz - m.g * dot(m.g, i.tangent.xyz)); let bt = cross(m.g, t) * i.tangent.w; let k = q.rg * 2 - 1; let z = sqrt(max(1 - dot(k, k), .02)); m.n = normalize(t * k.x + bt * k.y + m.g * z);
+  if (i.hurt.x + i.hurt.y > .012) {   // معدن متجعد، ودهان مقشر، وأطراف مغبرة
+    let p = i.p - 0; let fold = sat(i.hurt.x * 5) ; let a = grain(p * 9); let b_ = vec3f(grain(p * 9 + vec3f(.45, 0, 0)), grain(p * 9 + vec3f(0, .45, 0)), grain(p * 9 + vec3f(0, 0, .45))) - a; let c_ = grain(p * 23); let bump = (b_ * 1.5) * fold; m.n = normalize(m.n - (bump - m.n * dot(bump, m.n))); m.g = normalize(m.g - (bump - m.g * dot(bump, m.g)) * .6);
+    let line = grain(vec3f(p.x * 30, p.y * 3.2, p.z * 46)); let worn = smoothstep(.62, .50, line - (i.hurt.y - .5) * .62) * smoothstep(.05, .35, i.hurt.y); let deep = smoothstep(.10, .30, i.hurt.x) * smoothstep(.62, .42, a); let bare = sat(worn * .85 + deep * .7); m.base = mix(m.base, mix(vec3f(.16, .155, .15), vec3f(.045, .042, .04), c_), bare); m.coat *= (1 - bare) * (1 - .45 * fold); m.rough = mix(m.rough, .55, bare); m.cavity *= 1 - .35 * fold * (1 - a);
+  } return m;
 }
 /** Everything that reaches the eye from a point of the car. */
 fn car_shade(i: CarOut, m: Mat) -> vec3f {

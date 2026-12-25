@@ -50,8 +50,8 @@ fn drift(m: Puff, a: f32) -> vec3f {
 
 @compute @workgroup_size(64) fn move_puffs(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= X.puffs.w) { return; } let slot = (X.puffs.z + id.x) & (PUFFS - 1u); let m = puffs[slot]; let a = X.now - m.t0; if (a < 0 || a >= m.life) { return; }
-  let p = drift(m, a); var r = .050 + .19 * sqrt(a); if (m.kind == 11u || m.kind == 12u) { r = .055 + .22 * sqrt(a); } else if (m.kind >= 15u) { r = .022 + .16 * sqrt(a); } else if (m.kind == 14u) { r = .09 + .46 * sqrt(a); }
-  put_blob(p, (p - drift(m, max(a - .012, 0))) / .012, r, m.w * exp(-a / select(1.1, 2.6, m.kind == 14u)) * smoothstep(0, .05, a) * (1 - smoothstep(m.life * .75, m.life, a)), vec2f(.5 + r, 2.8 + 2 * r), p.z - m.p.z, select(select(vec3f(1), vec3f(1.02, 1.0, .98) / AIR_TINT, m.kind == 14u), vec3f(.10, .095, .09), m.kind == 16u), hash1(slot * 31u + 7u));
+  let p = drift(m, a); var r = .050 + .19 * sqrt(a); if (m.kind == 11u || m.kind == 12u) { r = .055 + .22 * sqrt(a); } else if (m.kind == 17u) { r = .10 + .50 * sqrt(a); } else if (m.kind >= 15u) { r = .022 + .16 * sqrt(a); } else if (m.kind == 14u) { r = .09 + .46 * sqrt(a); }
+  put_blob(p, (p - drift(m, max(a - .012, 0))) / .012, r, m.w * exp(-a / select(1.1, 2.6, m.kind == 14u || m.kind == 17u)) * smoothstep(0, .05, a) * (1 - smoothstep(m.life * .75, m.life, a)), vec2f(.5 + r, 2.8 + 2 * r), p.z - m.p.z, select(select(vec3f(1), vec3f(1.02, 1.0, .98) / AIR_TINT, m.kind == 14u), vec3f(.10, .095, .09), m.kind >= 16u), hash1(slot * 31u + 7u));
 }
 /** A parcel of mist for the drawing. r = its size, area = what its drops cover together, near = distances between which it fades in before the lens, chance = its own pattern, + 1: hardly torn. */
 fn put_blob(p: vec3f, vel: vec3f, r: f32, area: f32, near: vec2f, height: f32, tint: vec3f, chance: f32) { put_long(p, vel, vec3f(0), r, area, near, height, tint, chance); }

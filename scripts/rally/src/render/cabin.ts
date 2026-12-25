@@ -1,4 +1,5 @@
 /** The car in the picture. From the driver's seat it is a layer of its own over the finished world: bonnet, then the wet glass, then cabin and driver. From outside it stands in the world like everything else. */
+import { Crumple } from './crumple';
 import { MAP } from '../map';
 import { half } from '../world/desert';
 import { VEHICLE } from '../vehicle';
@@ -32,7 +33,9 @@ export class CarLayer {
   /** camera in car space, set in prepare() */ readonly eye = [0, 0, 0]; /** the hull is made for looking forward: turned further away than this (rad, to the right) it would hang in the side windows */ private hullFits = false; /** where the view goes, rad to the right of the car's nose */ yaw = 0; private static readonly AHEAD = [-.46, -.03]; /** the player looks around, or through a very wide lens: then the parts are drawn too that the camera of the film never sees (`_rest`), else the cabin would have holes there */ private around = false; private static readonly FILM = { yaw: -.244, up: -.153, side: .33, down: .12, above: .2, open: .45 }; /** wet windscreen and wiper, when they are loaded */ wet: Windscreen | null = null; private cubeView: GPUTextureView; private behindView!: GPUTextureView; private worldView: { t: GPUTexture; v: GPUTextureView } | null = null;
   readonly options = { hull: true, screenGain: 1.3, shadowLod: 0 };
 
+  readonly crumple: Crumple;
   constructor(private R: Renderer) {
+    this.crumple = new Crumple(R.gpu.device);
     const gpu = R.gpu, d = gpu.device, { tex, uni, sto } = entry, U = GPUBufferUsage; this.car = new Car(gpu, R.frameLayout, SHARED); this.uniform = d.createBuffer({ size: this.data.byteLength, usage: U.UNIFORM | U.COPY_DST, label: 'car' }); this.shadow = target(d, { w: SHADOW, h: SHADOW, format: DEPTH, label: 'car shadow' }); this.noShadow = target(d, { w: 4, h: 4, format: DEPTH, label: 'no shadow' });
     this.cube = target(d, { w: 1, h: 1, layers: 6, format: HDR }); this.cubeView = this.cube.createView({ dimension: 'cube' }); this.pano = target(d, { w: 1, h: 1, format: HDR }); this.spare = target(d, { w: 1, h: 1, format: HDR }); this.screen = target(d, { w: 1024, h: 518, mips: 6, format: 'rgba8unorm-srgb', usage: 4 | 2 | 16, label: 'display' });
     const f = new Float32Array(96 * 4); for (let i = 0; i < 24; i++) { const az = (i % 8) * Math.PI / 4, el = [-.436, .14, .785][i >> 3], v = [.05, .3, .5][i >> 3]; f.set([v, v, v, v], i * 4); f.set([v, v, v, v], (72 + i) * 4); f.set([Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el), 0], (24 + i) * 4); } this.lobes = bufferOf(d, f, U.STORAGE, 'lobes stand-in');
@@ -100,11 +103,11 @@ export class CarLayer {
       const n = R.frame % 16 + 1, v = this.view.data; v.set(i.camera, { tanX: i.tanX, tanY: i.tanY, near: .04 }, this.W, this.H, halton(n, 2) - .5, halton(n, 3) - .5, 0, 1); R.writeView(this.view.slot);
       const pc = this.prevCar, back = mat4.create(), rot = mat4.copy(mat4.create(), pc); rot[12] = rot[13] = rot[14] = 0; mat4.mul(back, rot, mat4.translation(mat4.create(), -this.prevCam[0], -this.prevCam[1], -this.prevCam[2])); f.set(mat4.mul(back, this.prevProj, back), 40); q.writeBuffer(this.taaBuf, 0, new Float32Array([this.fresh || i.cut ? 1 : 0, 0, 0, 0])); this.fresh = false; mat4.copy(this.prevProj, v.still);
     } else this.fresh = true;
-    f[56] = this.steerWas; f[57] = arm; f[58] = this.armWas; f.set(grip, 60); f.set(this.gripWas, 64); this.steerWas = at; this.armWas = arm; this.gripWas = grip; q.writeBuffer(this.uniform, 0, f);
+    f[56] = this.steerWas; f[57] = arm; f[58] = this.armWas; this.crumple.update(i.damage); f[59] = this.crumple.on; f.set(grip, 60); f.set(this.gripWas, 64); this.steerWas = at; this.armWas = arm; this.gripWas = grip; q.writeBuffer(this.uniform, 0, f);
     mat4.copy(this.prevCar, i.car); this.prevCam = [...eye]; if (this.stale) this.bind();
   }
   private bind() {
-    const d = this.R.gpu.device, g = (label: string, shadow: GPUTexture, behind: GPUTexture) => d.createBindGroup({ label, layout: this.car.layout, entries: [{ binding: 0, resource: { buffer: this.car.nodeBuf } }, { binding: 1, resource: { buffer: this.lobes } }, { binding: 2, resource: this.cubeView }, { binding: 3, resource: this.pano.createView() }, { binding: 4, resource: shadow.createView() }, { binding: 5, resource: { buffer: this.uniform } }, { binding: 6, resource: this.screen.createView() }, { binding: 7, resource: behind.createView() }, { binding: 8, resource: this.spare.createView() }] });
+    const d = this.R.gpu.device, g = (label: string, shadow: GPUTexture, behind: GPUTexture) => d.createBindGroup({ label, layout: this.car.layout, entries: [{ binding: 0, resource: { buffer: this.car.nodeBuf } }, { binding: 1, resource: { buffer: this.lobes } }, { binding: 2, resource: this.cubeView }, { binding: 3, resource: this.pano.createView() }, { binding: 4, resource: shadow.createView() }, { binding: 5, resource: { buffer: this.uniform } }, { binding: 6, resource: this.screen.createView() }, { binding: 7, resource: behind.createView() }, { binding: 8, resource: this.spare.createView() }, { binding: 9, resource: this.crumple.texture.createView({ dimension: '3d' }) }] });
     this.group = g('car', this.shadow, this.behind); this.groupBack = g('car, world behind', this.shadow, this.spare); this.groupShadow = g('car shadow', this.noShadow, this.spare); this.stale = false;
   }
 

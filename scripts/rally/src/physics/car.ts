@@ -53,6 +53,8 @@ export class Car {
   t = 0; steerNow = 0; /** the steering wheel as one sees it */ readonly rim = new Rim(); private inp: Controls = newControls();
   events: CarEvent[] = [];
   /** ٠ … ١: درفت متعمد، الكفرات الخلفية تفلت أسهل. من driver.ts */ loose = 0; /** ومساعدة تمنع اللف حول النفس فوق زاوية معينة */ hold = 0; /** الزاوية المطلوبة */ angle = 0;
+  /** بعد الحوادث: قوة المكينة الباقية، وسحب الدركسون لجهة بالراديان */ fit = 1; pull = 0;
+  /** لف حر والسيارة ماشية ٠ … ١، وسرعته بالراديان */ twirl = 0; rate = 0;
   /** التفحيط: دوران الكفرات بالمكان ٠ … ١، ولفّة حول المقدمة −١ … ١، ودفع مع الحركة */ burn = 0; whirl = 0; push = 0; /** نهاية الدوران: يهدأ بدل ما يكمل لف */ settle = 0;
   /** seconds in the air; seconds since the last hit; hardest hit and scrape of the last step in m/s and the side of it */
   air = 0; sinceHit = 9; hit = 0; hitSide = 0; hitSolid = -1; scrape = 0; scrapeSolid = -1; /** change of speed by the contacts of this step, car space, m/s */ readonly jolt = new Float64Array(3);
@@ -104,7 +106,7 @@ export class Car {
     const vfwd = vel[0] * fx0 + vel[1] * fy0 + vel[2] * fz0, speed = Math.sqrt(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
     if (WORLD) (g as unknown as { zq: number }).zq = pos[2]; g.sample(this.s, this.road); const head = this.road.heading, curv = this.road.curvature;
     // ---- steering: the wheel inside the bend turns further
-    { const st = this.steerNow = clamp(c.steer, -p.steerMax, p.steerMax), k = p.ackermann * st * st * p.trackHalf / p.wheelbase; this.steer[0] = st - k; this.steer[1] = st + k; }
+    { const st = this.steerNow = clamp(c.steer + this.pull, -p.steerMax, p.steerMax), k = p.ackermann * st * st * p.trackHalf / p.wheelbase; this.steer[0] = st - k; this.steer[1] = st + k; }
     this.rim.step(rimAngle(this.steerNow, p.steerMax));
 
     let Fx = 0, Fy = 0, Fz = 0, Mx = 0, My = 0, Mz = 0, sumLoad = 0; const gx = -G * rz0, gy = -G * fz0, gz = -G * uz, rear = (p as { rearGrip?: number }).rearGrip ?? 1;
@@ -120,7 +122,7 @@ export class Car {
       let N = 0; if (press > 0) { N = p.tyreRate * press - p.tyreDamp * vn * Math.min(1, press * 100); if (press > p.rimGap) N += (press - p.rimGap) * p.rimRate * (vn < 0 ? 1 : .15); if (press > .025 && vn > 0) N *= 1 - (1 - p.tyreReturn) * Math.min(1, (press - .025) * 40) * Math.min(1, vn * 5); N = clamp(N, 0, p.loadMax); }
       this.cx[i] = wxp - nx * dist; this.cy[i] = wyp - ny * dist; this.cz[i] = wzp - nz * dist; let slipX = 0, slipY = 0; const U = this.spinV[i] * p.tyreR;
       if (N > 0) {
-        const G_ = g.surface(s, d, this.sf); this.water[i] = G_.water; this.dirt[i] = G_.dirt; this.soft[i] = G_.soft; mixGrip(p, G_.water, G_.dirt, G_.soft, G_.patch, speed, this.grip); if (i > 1) this.grip.mu *= rear * (1 - p.driftCut * this.loose - .5 * this.burn); if (speed < 6 && G_.soft > 0) this.grip.mu *= 1 + DIG * G_.soft * (1 - speed / 6);
+        const G_ = g.surface(s, d, this.sf); this.water[i] = G_.water; this.dirt[i] = G_.dirt; this.soft[i] = G_.soft; mixGrip(p, G_.water, G_.dirt, G_.soft, G_.patch, speed, this.grip); if (i > 1) this.grip.mu *= rear * (1 - p.driftCut * this.loose - .5 * this.burn); if (this.twirl > .01) this.grip.mu *= 1 - .62 * this.twirl; if (speed < 6 && G_.soft > 0) this.grip.mu *= 1 + DIG * G_.soft * (1 - speed / 6);
         // directions in the road plane: forward = normal × axle, side = forward × normal
         let tx = ny * az - nz * ay, ty = nz * ax - nx * az, tz = nx * ay - ny * ax; const tl = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz); tx *= tl; ty *= tl; tz *= tl; const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
         const qx = hx - nx * dist, qy = hy - ny * dist, qz = hz - nz * dist, cvx = vel[0] + oy * qz - oz * qy, cvy = vel[1] + oz * qx - ox * qz, cvz = vel[2] + ox * qy - oy * qx, Vx = cvx * tx + cvy * ty + cvz * tz, Vy = cvx * bx + cvy * by + cvz * bz;
@@ -151,6 +153,7 @@ export class Car {
       if (this.hold > .01 && vfwd > 3) { const b = atan2(vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, vfwd), e = clamp(b - this.angle, -.5, .5), turn = rot[2] + clamp(this.acc[0] / Math.max(vfwd, 6), -1.2, 1.2); Mz -= this.hold * p.Iyaw * (e * 17 + turn * 5.5); } }
     // التفحيط: على سرعة ندفع مع اتجاه الحركة حتى ما تموت السيارة وهي جانب؛ ومن الوقوف نلف حول المقدمة
     if (this.push > .01 && speed > 3 && sumLoad > 2000) { const m = p.bodyMass * (3.6 + 4.6 * clamp((23 - speed) / 14, 0, 1)) * this.push * c.throttle / speed; Fx += m * (vel[0] * rx0 + vel[1] * ry0); Fy += m * (vel[0] * fx0 + vel[1] * fy0); }
+    if (this.twirl > .01 && sumLoad > 2000) Mz -= this.twirl * p.Iyaw * clamp(rot[2] + this.rate, -3, 3) * 11;
     if (this.settle > .01 && this.burn < .3 && sumLoad > 2000 && speed < 12) { Mz -= this.settle * p.Iyaw * rot[2] * 9; const s = vel[0] * rx0 + vel[1] * ry0; Fx -= this.settle * p.bodyMass * s * 4; }
     if (this.burn > .01 && sumLoad > 2000) {
       const b = this.burn, w = this.whirl, sideV = vel[0] * rx0 + vel[1] * ry0, W = 2.7 * w, m = p.bodyMass * b, turns = Math.abs(w); Mz -= b * p.Iyaw * (rot[2] + W) * 9 * (.25 + .75 * Math.min(1, turns * 4)) ; Fx += m * clamp((-W * (p.yFront - p.cgY) * .8 - sideV) * 5 * turns, -9, 9); Fy += m * clamp((1.7 * turns - vfwd) * 5, -7, 7);
@@ -159,7 +162,7 @@ export class Car {
     if (uz < .82 && uz > -.35) { const k = sst(.82, .62, uz) * sst(-.35, -.10, uz); My -= k * ((rz0 < 0 ? 1 : -1) * RIGHT * p.bodyMass * G + 700 * rot[1]); }
 
     // ---- clutch, gears, differentials, brakes; the wheels push back on the body when they speed up or are stopped (nose up or down in the air)
-    const v4 = this.spinV, before = v4[0] + v4[1] + v4[2] + v4[3]; this.drive.step(c.throttle, c.clutch, v4, this.roadT, this.brakeT, c.handbrake, clamp(1 - sumLoad / 5000, 0, 1)); Mx += p.wheelInertia * (v4[0] + v4[1] + v4[2] + v4[3] - before) / DT;
+    const v4 = this.spinV, before = v4[0] + v4[1] + v4[2] + v4[3]; this.drive.step(c.throttle * this.fit, c.clutch, v4, this.roadT, this.brakeT, c.handbrake, clamp(1 - sumLoad / 5000, 0, 1)); Mx += p.wheelInertia * (v4[0] + v4[1] + v4[2] + v4[3] - before) / DT;
     if (this.burn > .01) { const b = this.burn, U = 17 / p.tyreR, stand = 1 - Math.min(1, Math.abs(this.whirl) * 3); for (let i = 2; i < 4; i++) v4[i] += (U - v4[i]) * b * .02; for (let i = 0; i < 2; i++) v4[i] += (vfwd / p.tyreR - v4[i]) * b * .05 * (1 + stand); }
     if (this.drive.pop > 0) { this.emit('backfire', this.drive.pop); this.drive.pop = 0; }
 

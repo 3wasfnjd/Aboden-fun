@@ -12,8 +12,9 @@ function pick(): MapId { try { const q = new URLSearchParams(location.search).ge
 export const MAP = MAPS[pick()], DESERT = MAP.id !== 'forest', WORLD = MAP.id === 'world', DUNES = WORLD || MAP.id === 'nafud', ROAD = MAP.id === 'highway';
 
 /** مقطع الخط السريع، بالمتر من وسط مسارنا: + يمين */
-export const LANE = 3.65, OURS = [-6.6, 8.2] as const, WALL = -11.6, OTHER = -23.2, FLAT = [-37, 12] as const, BLEND = 48;
+/** عرض المسار، وأربعة مسارات في كل اتجاه (اليمين أبطأ) */ export const LANES = [5.475, 1.825, -1.825, -5.475];
+export const LANE = 3.65, OURS = [-8.5, 10.4] as const, WALL = -13.6, OTHER = -27.2, FLAT = [-41.4, 14.2] as const, BLEND = 48;
 const n = (x: number) => x.toFixed(5), v = (a: readonly number[]) => `vec3f(${a.map(n).join(', ')})`;
-export const MAP_WGSL = `const MAP_SAND = ${v(MAP.sand)}; const MAP_ZENITH = ${v(MAP.zenith)}; const MAP_HORIZON = ${v(MAP.horizon)}; const MAP_HAZE = ${n(MAP.haze)}; const MAP_ROAD = ${ROAD || WORLD}; const MAP_WORLD = ${WORLD}; const MAP_WALL = ${n(WALL)}; const MAP_OTHER = ${n(OTHER)}; const MAP_FLAT = vec2f(${n(FLAT[0])}, ${n(FLAT[1])}); const MAP_BLEND = ${n(BLEND)}; const MAP_LANE = ${n(LANE)};\n`;
+export const MAP_WGSL = `const MAP_SAND = ${v(MAP.sand)}; const MAP_ZENITH = ${v(MAP.zenith)}; const MAP_HORIZON = ${v(MAP.horizon)}; const MAP_HAZE = ${n(MAP.haze)}; const MAP_ROAD = ${ROAD || WORLD}; const MAP_WORLD = ${WORLD}; const MAP_WALL = ${n(WALL)}; const MAP_OTHER = ${n(OTHER)}; const MAP_FLAT = vec2f(${n(FLAT[0])}, ${n(FLAT[1])}); const MAP_BLEND = ${n(BLEND)}; const MAP_LANE = ${n(LANE)}; const OUR_L = ${n(OURS[0])}; const OUR_R = ${n(OURS[1])};\n`;
 /** ما لا تحتاجه هذه الخريطة لا يُحمّل */
 export const NOT_HERE = DESERT ? /^(stage|sky|sun|veg|rain)\// : /^desert\//;

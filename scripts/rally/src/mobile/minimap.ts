@@ -8,16 +8,16 @@ export class MiniMap {
   constructor(private world: () => World) { this.el.className = 'mini'; }
   /** العالم يجهز بعد الواجهة */
   private trace() {
-    if (this.W) return; const W = this.W = this.world(), R = W.road, H = this.high = new Path2D(), n = R.length / 4; for (let t = -1; t < 2; t++) for (let i = 0; i < n; i += 3) { const x = R[i * 4] - 7.5, y = -(i * 4 + t * PERIOD); if (t === -1 && !i) H.moveTo(x, y); else H.lineTo(x, y); }
+    if (this.W) return; const W = this.W = this.world(), R = W.road, H = this.high = new Path2D(), n = R.length / 4; for (let t = -1; t < 2; t++) for (let i = 0; i < n; i += 3) { const x = R[i * 4] - 13.6, y = -(i * 4 + t * PERIOD); if (t === -1 && !i) H.moveTo(x, y); else H.lineTo(x, y); }
     this.roads = new Path2D(); this.yard = new Path2D(); for (const w of W.ways) { const P = w.name === 'yard' ? this.yard : this.roads; for (const t of [-1, 0, 1]) for (let i = 0; i < w.n; i += w.name === 'yard' ? 1 : 4) { const x = w.x[i], y = -(w.y[i] + t * PERIOD); if (i) P.lineTo(x, y); else P.moveTo(x, y); } }
   }
   /** m = متر من الوسط للحافة */
-  draw(d: Dot, goal: { x: number; y: number } | null, now: number, m = 230) {
+  draw(d: Dot, goal: { x: number; y: number } | null, now: number, cops: { x: number; y: number; siren: boolean }[] = [], m = 230) {
     if (now - this.last < 66) return; this.trace(); this.last = now; const c = this.c, k = Math.min(devicePixelRatio || 1, 2), s = Math.round(this.el.clientWidth * k); if (!s) return; if (s !== this.size) this.size = this.el.width = this.el.height = s; const z = s / 2 / m; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s, s); c.save(); c.beginPath(); c.arc(s / 2, s / 2, s / 2, 0, 7); c.clip(); c.fillStyle = '#0d1413a6'; c.fillRect(0, 0, s, s);
-    c.translate(s / 2, s * .62); c.rotate(-d.yaw); c.scale(z, z); c.translate(-d.x, d.y); this.lines(c, 1 / z * k); for (const g of this.W.gates ?? []) this.pin(c, g.x, near(g.y, d.y), 3.2 * k / z, '#f3efe4'); if (goal) this.pin(c, goal.x, near(goal.y, d.y), 5 * k / z, '#f0605a'); c.restore();
+    c.translate(s / 2, s * .62); c.rotate(-d.yaw); c.scale(z, z); c.translate(-d.x, d.y); this.lines(c, 1 / z * k); for (const g of this.W.gates ?? []) this.pin(c, g.x, near(g.y, d.y), 3.2 * k / z, '#f3efe4'); if (goal) this.pin(c, goal.x, near(goal.y, d.y), 5 * k / z, '#f0605a'); for (const q of cops) this.pin(c, q.x, q.y, (q.siren ? 4.6 : 3.4) * k / z, !q.siren ? '#8fb4ff' : now % 500 < 250 ? '#ff4a3d' : '#4a86ff'); c.restore();
     c.save(); c.translate(s / 2, s * .62); this.arrow(c, 5.2 * k); c.restore();
   }
-  private lines(c: CanvasRenderingContext2D, px: number) { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#8b8f8a'; c.lineWidth = Math.max(72, px * 3); c.stroke(this.yard); c.strokeStyle = '#c9c4b6'; c.lineWidth = Math.max(9, px * 2.2); c.stroke(this.roads); c.strokeStyle = '#f3efe4'; c.lineWidth = Math.max(24, px * 3.6); c.stroke(this.high); }
+  private lines(c: CanvasRenderingContext2D, px: number) { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#8b8f8a'; c.lineWidth = Math.max(72, px * 3); c.stroke(this.yard); c.strokeStyle = '#c9c4b6'; c.lineWidth = Math.max(12, px * 2.2); c.stroke(this.roads); c.strokeStyle = '#f3efe4'; c.lineWidth = Math.max(40, px * 3.6); c.stroke(this.high); }
   private pin(c: CanvasRenderingContext2D, x: number, y: number, r: number, f: string) { c.fillStyle = f; c.beginPath(); c.arc(x, -y, r, 0, 7); c.fill(); }
   private arrow(c: CanvasRenderingContext2D, r: number) { c.fillStyle = '#f4c02c'; c.strokeStyle = '#0d1413'; c.lineWidth = r * .28; c.beginPath(); c.moveTo(0, -r * 1.25); c.lineTo(r * .9, r); c.lineTo(0, r * .5); c.lineTo(-r * .9, r); c.closePath(); c.stroke(); c.fill(); }
   /** الخريطة الكاملة نايمة على جنبها: الشمال يمين الشاشة */

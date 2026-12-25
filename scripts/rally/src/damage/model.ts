@@ -3,6 +3,7 @@ import { displace, deepest } from './field.ts';
 import { centreOf, HOLDS, INFO, infoOf, SITS_ON } from './parts.ts';
 import { COUNT, FIRST_LAMP, FIRST_PANE, ID, newTouch, type Burst, type DamageState, type Dent, type Fate, type Launch, type Made, type Mover, type Star, type Touch } from './types.ts';
 import type { CarEvent } from '../types.ts';
+import { VEHICLE } from '../vehicle.ts';
 
 /** Speed that a contact takes away in one step without hurting anything: the car leans on something or lies there. */
 const REST = .035;
@@ -41,6 +42,7 @@ export class Damage implements DamageState {
   readonly bent = [0, 1, 2, 3].map(() => ({ t: Infinity, camber: 0, toe: 0, back: 0 }));
   /** what shakes a camera on the car, in order of time */
   readonly jerks: Jerk[] = [];
+  /** كم تلفت السيارة: ٠ سليمة … ١ منتهية */ wear = 0; private bore = 0;
   /** new noises for the ear */
   onEvent: ((e: CarEvent) => void) | null = null;
   private solids: ArrayLike<{ type: string; kind: string }>; private ground: (s: number, d: number) => number;
@@ -52,7 +54,7 @@ export class Damage implements DamageState {
   /** The car is new again. */
   clear() {
     this.dents.length = this.stars.length = this.bursts.length = this.fate.length = this.jerks.length = this.leans.length = 0; for (let i = 0; i < COUNT; i++) this.fate.push(never(hash(i, 3))); this.steam = Infinity; this.leak = 0; for (const b of this.bent) { b.t = Infinity; b.camber = b.toe = b.back = 0; }
-    this.open.clear(); this.blow = this.jerk = null; this.load.fill(0); this.borne.fill(0); this.held.fill(0); this.due.fill(this.next = Infinity); this.by.length = 0; this.dragAt = this.jolt = 0; this.up = NaN; this.crazedBy = null; this.hurt = false; this.version++;
+    this.open.clear(); this.blow = this.jerk = null; this.load.fill(0); this.borne.fill(0); this.held.fill(0); this.due.fill(this.next = Infinity); this.by.length = 0; this.dragAt = this.jolt = 0; this.up = NaN; this.crazedBy = null; this.hurt = false; this.wear = this.bore = 0; this.version++;
   }
   /** Is anything broken at all? */
   get any() { return this.hurt; }
@@ -60,11 +62,11 @@ export class Damage implements DamageState {
   // ---------------------------------------------------------------- the car touches something
   touch(q: Touch, t: number, c: Mover) {
     const ground = q.solid < 0; if (!ground) q = this.edge(q); const key = ground ? -1 - (q.x > .3 ? 2 : q.x < -.3 ? 1 : 0) - 3 * (q.y > .9 ? 3 : q.y > 0 ? 2 : q.y > -.9 ? 1 : 0) - 12 * (q.z > .7 ? 1 : 0) : q.solid; let o = this.open.get(key);
-    if (!o || t - o.last > PAUSE) { o = { solid: q.solid, made: ground ? 'earth' : MADE[this.solids[q.solid]?.type] ?? 'wood', last: t, press: null, at: -1, sum: 0, px: q.x, py: q.y, pz: q.z }; this.open.set(key, o); }
-    let b = this.blow; if (!b || t - b.last > PAUSE || t - b.t0 > LONG) { for (let i = 0; i < this.load.length; i++) this.borne[i] += i === ID.windscreen ? torn(this.load[i]) : this.load[i] ** 2; this.load.fill(0); b = this.blow = { t0: t, last: t, vx: this.wx, vy: this.wy, vz: this.wz, x: 0, y: 0, z: 0 }; }
+    if (!o || t - o.last > PAUSE) { o = { solid: q.solid, made: ground ? 'earth' : q.solid >= 2e6 ? 'stone' : q.solid >= 1e6 ? 'metal' : MADE[this.solids[q.solid]?.type] ?? 'wood', last: t, press: null, at: -1, sum: 0, px: q.x, py: q.y, pz: q.z }; this.open.set(key, o); }
+    let b = this.blow; if (!b || t - b.last > PAUSE || t - b.t0 > LONG) { for (let i = 0; i < this.load.length; i++) this.borne[i] += i === ID.windscreen ? torn(this.load[i]) : this.load[i] ** 2; this.load.fill(0); this.bore = 0; b = this.blow = { t0: t, last: t, vx: this.wx, vy: this.wy, vz: this.wz, x: 0, y: 0, z: 0 }; }
     const R = c.R, nx = R[0] * q.nx + R[3] * q.ny + R[6] * q.nz, ny = R[1] * q.nx + R[4] * q.ny + R[7] * q.nz, nz = R[2] * q.nx + R[5] * q.ny + R[8] * q.nz, dv = Math.max(0, q.dv - REST), slide = Math.hypot(q.sx, q.sy, q.sz), into = Math.max(0, -this.wx * nx - this.wy * ny - this.wz * nz), smash = ground ? 0 : (SMASH[this.solids[q.solid]?.type] ?? 0) * into;
     let j = this.jerk; if (!j || t - j.t > SUDDEN) j = this.jerk = { t, x: 0, y: 0, z: 0 }; const felt = j.x * j.x + j.y * j.y + j.z * j.z > FELT * FELT; j.x += q.nx * dv; j.y += q.ny * dv; j.z += q.nz * dv; if (!felt && j.x * j.x + j.y * j.y + j.z * j.z > FELT * FELT) this.jerks.push(j);
-    o.last = b.last = t; o.sum += dv; b.x += nx * dv; b.y += ny * dv; b.z += nz * dv; this.pulse(o, q, t, c, slide, nx, ny, nz); const old = this.version; this.metal(o, q, t, dv, slide, ground); if (this.version !== old && this.fate[ID.windscreen].gone === Infinity) this.star(q, t, c, this.frame(t)); if (!ground) this.rest(o, t, into); if (dv > 0 || smash > 0) this.parts(o, q, t, c, dv, ground, smash); o.px = q.x; o.py = q.y; o.pz = q.z;
+    o.last = b.last = t; o.sum += dv; b.x += nx * dv; b.y += ny * dv; b.z += nz * dv; { const w = Math.hypot(b.x, b.y, b.z * .4), more = w > 2.5 ? Math.pow((w - 2.5) / 32, 1.25) : 0; if (more > this.bore) { this.wear = Math.min(1, this.wear + more - this.bore); this.bore = more; } } this.pulse(o, q, t, c, slide, nx, ny, nz); const old = this.version; this.metal(o, q, t, dv, slide, ground); if (this.version !== old && this.fate[ID.windscreen].gone === Infinity) this.star(q, t, c, this.frame(t)); if (!ground) this.rest(o, t, into); if (dv > 0 || smash > 0) this.parts(o, q, t, c, dv, ground, smash); o.px = q.x; o.py = q.y; o.pz = q.z;
   }
 
   /** The physics knows the outline of the body half a metre above the ground. A car that hangs on its side or on its nose meets a trunk with another edge first: the one that reaches out farthest where the trunk goes past. */
@@ -87,7 +89,7 @@ export class Damage implements DamageState {
     // the axis of the obstacle, at right angles to the push; the ground has none
     let ux = q.ux, uy = q.uy, uz = q.uz; if (ground) { ux = 0; uy = Math.abs(ny) < .8 ? 1 : 0; uz = 1 - uy; } const k = ux * nx + uy * ny + uz * nz; ux -= nx * k; uy -= ny * k; uz -= nz * k; const m = 1 / Math.max(Math.hypot(ux, uy, uz), 1e-6); D.ux = ux * m; D.uy = uy * m; D.uz = uz * m; D.top = ground ? -1 : clamp(q.top - p.z, .02, 9); if (!ground && Math.abs(ny) > .8 && D.depth > .25) this.draw(p, D);
     this.hurt = true; this.version++;
-    if (this.steam === Infinity || this.leak < 1) { const e = displace(this.dents, t + 9, [0, 1.84, .5], this.tmp), in_ = -e[1]; if (in_ > .13) { if (this.steam === Infinity) this.steam = t; this.leak = Math.max(this.leak, clamp((in_ - .08) / .2, .25, 1)); } }
+    if (this.steam === Infinity || this.leak < 1) { const e = displace(this.dents, t + 9, [0, VEHICLE.nose - .16, .62], this.tmp), in_ = -e[1]; if (in_ > .13) { if (this.steam === Infinity) this.steam = t; this.leak = Math.max(this.leak, clamp((in_ - .08) / .2, .25, 1)); } }
   }
 
   /** The physics stops the car where its body stood when it was new. In the picture it goes on until the bent metal touches the obstacle, see `lean`. */
@@ -113,7 +115,7 @@ export class Damage implements DamageState {
   /** What the parts have to bear. */
   private parts(o: Open, q: Touch, t: number, c: Mover, dv: number, ground: boolean, smash: number) {
     const depth = o.press?.dent?.depth ?? 0, front = Math.max(0, -q.ny), rear = Math.max(0, q.ny), side = Math.abs(q.nx), top = Math.max(0, -q.nz), tall = !ground && Math.max(q.top, q.z) > .8 ? 1 : .6;
-    for (let i = 1; i < COUNT; i++) {
+    for (let i = VEHICLE.damage ? 1 : FIRST_LAMP; i < COUNT; i++) {
       const f = this.fate[i], pane = i >= FIRST_PANE, mirror = i === ID.mirrorL || i === ID.mirrorR; if (f.gone < Infinity || this.by[i]) continue; const I = infoOf(i); let w = this.share(i, q, ground, .6 * depth); if (I.from) w *= I.from === 'front' ? front : I.from === 'rear' ? rear : I.from === 'side' ? side : top;
       // a hard blow shakes the rest of the car as well
       const shock = i === ID.windscreen ? (.6 * front + (q.y > .1 && q.y < 1.1 ? .75 : .3) * side + .2 * rear) * tall : i === ID.rear ? (.55 * rear + .14 * (front + side)) * tall : pane ? .11 : i === ID.spoiler ? .35 * rear + .1 * front : i === ID.bonnet ? .3 * front : mirror ? .02 : 0; w = Math.max(w, shock); if (pane && top > .5) w *= i === ID.windscreen ? 3.4 : 2.4;
@@ -123,7 +125,7 @@ export class Damage implements DamageState {
     }
     // wheels
     if (!ground || q.nz < .5) for (let k = 0; k < 4; k++) {
-      const x = k & 1 ? .78 : -.78, y = k < 2 ? 1.23 : -1.23, w = 1 - sst(.25, .62, Math.hypot(gap(q.x, x - .1, x + .1), gap(q.y, y - .33, y + .33)) - depth); if (w <= .01) continue; const i = COUNT + k, all = Math.sqrt(this.borne[i] + (this.load[i] += dv * w) ** 2), b = this.bent[k]; if (all < 4.5) continue; if (b.t === Infinity) b.t = t; const m = clamp((all - 4) / 10, 0, 1), s = hash(k, 11) - .5;
+      const x = k & 1 ? VEHICLE.half : -VEHICLE.half, y = k < 2 ? VEHICLE.axle : -VEHICLE.axle, w = 1 - sst(.25, .62, Math.hypot(gap(q.x, x - .1, x + .1), gap(q.y, y - .33, y + .33)) - depth); if (w <= .01) continue; const i = COUNT + k, all = Math.sqrt(this.borne[i] + (this.load[i] += dv * w) ** 2), b = this.bent[k]; if (all < 4.5) continue; if (b.t === Infinity) b.t = t; const m = clamp((all - 4) / 10, 0, 1), s = hash(k, 11) - .5;
       b.camber = m * .13; b.toe = m * .09 * (s < 0 ? -1 : 1); b.back = m * .045 * (q.ny < 0 ? -1 : 1) * Math.abs(q.ny); this.version++;
     }
   }

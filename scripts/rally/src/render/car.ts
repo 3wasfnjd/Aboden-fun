@@ -10,6 +10,7 @@ import type { BodyMeta } from './body';
 import { DEPTH, HDR, depthState, entry, layoutOf } from './layouts';
 import { mat4, type Mat4 } from '../core/math';
 import type { Hurt } from './hurt';
+import { LO, SIZE } from './crumple';
 import commonCode from './wgsl/car_common.wgsl?raw';
 import carCode from './wgsl/car.wgsl?raw';
 
@@ -37,9 +38,9 @@ export class Car {
   readonly prev = new Map<number, Mat4>(); /** folder of the sets inside the assets */ folder = 'car';
   constructor(private gpu: Gpu, private frameLayout: GPUBindGroupLayout, private shared: string) {
     const { sto, tex, uni } = entry; const d = gpu.device;
-    this.layout = layoutOf(gpu, 'car', [sto(0), sto(1), tex(2, 'float', 'cube'), tex(3), tex(4, 'depth'), uni(5), tex(6), tex(7), tex(8)]);
+    this.layout = layoutOf(gpu, 'car', [sto(0), sto(1), tex(2, 'float', 'cube'), tex(3), tex(4, 'depth'), uni(5), tex(6), tex(7), tex(8), tex(9, 'float', '3d')]);
     this.setLayout = layoutOf(gpu, 'car set', [tex(0), tex(1), tex(2), tex(3, 'float', '2d-array'), tex(4, 'float', '2d-array'), tex(5), tex(6), uni(7), sto(8), sto(9)]);
-    for (let b = 0; b < BONES; b++) for (let k = 0; k < 3; k++) this.bones[b * 12 + k * 5] = 1; this.nodeBuf = d.createBuffer({ size: NODE_FLOATS * ALL_NODES * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'car nodes' }); this.code = `${shared}\n${commonCode}\n${carCode}`; this.module = shader(d, this.code, 'car');
+    for (let b = 0; b < BONES; b++) for (let k = 0; k < 3; k++) this.bones[b * 12 + k * 5] = 1; this.nodeBuf = d.createBuffer({ size: NODE_FLOATS * ALL_NODES * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'car nodes' }); this.code = `${shared}\n${commonCode}\nconst GRID_LO = vec3f(${LO.join(', ')}); const GRID_SIZE = vec3f(${SIZE.join(', ')});\n${carCode}`; this.module = shader(d, this.code, 'car');
   }
 
   async load(loader: Loader, textures: Textures, name: string) { this.install(await this.make(loader, textures, name)); }
@@ -91,7 +92,7 @@ export class Car {
   upload() {
     const f = this.nodeData; for (const n of this.nodes) {
       const o = n.id * NODE_FLOATS, parent = n.meta.parent ? this.node(n.meta.parent) : undefined, w = parent && parent !== n ? mat4.mul(this.tmp, parent.local, n.local) : n.local, was = this.prev.get(n.id) ?? mat4.copy(mat4.create(), w), st = mat4.mul(this.tmp2, was, mat4.invRigid(this.tmp2, w));
-      f.set([n.meta.lo[0], n.meta.lo[1], n.meta.lo[2], 0, n.meta.size[0], n.meta.size[1], n.meta.size[2], 0, w[0], w[4], w[8], w[12], w[1], w[5], w[9], w[13], w[2], w[6], w[10], w[14]], o);
+      f.set([n.meta.lo[0], n.meta.lo[1], n.meta.lo[2], /^(wheel|hub|arm|flap)_/.test(n.meta.name) ? 1 : 0, n.meta.size[0], n.meta.size[1], n.meta.size[2], 0, w[0], w[4], w[8], w[12], w[1], w[5], w[9], w[13], w[2], w[6], w[10], w[14]], o);
       f.set([st[0], st[4], st[8], st[12], st[1], st[5], st[9], st[13], st[2], st[6], st[10], st[14]], o + 20); this.prev.set(n.id, mat4.copy(was, w));
     }
     const b = this.bones, was = this.bonesWas ?? b; for (let k = 0; k < BONES; k++) { const o = (MAX_NODES + k) * NODE_FLOATS + 8; f.set(b.subarray(k * 12, k * 12 + 12), o); f.set(was.subarray(k * 12, k * 12 + 12), o + 12); } (this.bonesWas ??= new Float32Array(b.length)).set(b); this.gpu.queue.writeBuffer(this.nodeBuf, 0, f);

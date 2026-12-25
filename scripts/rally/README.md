@@ -1,6 +1,6 @@
 # تطعيس الشاص (نسخة الجوال)
 
-مصدر `public/games/rally`. مبنية على Trollvei 84 من @matthewabides: الكود MIT، والأصول CC BY 4.0 (انظر `public/licences.txt`).
+مصدر `public/games/rally`. مبنية على Trollvei 84 من @matthewabides: الكود MIT، والأصول CC BY 4.0 (انظر [CREDITS.txt](CREDITS.txt)، فيه حقوق كل الموديلات والأصوات).
 
 - `src/mobile`: الواجهة العربية وأزرار اللمس والإعدادات.
 - `tools/shrink_textures.py` و`tools/shrink_packs.mjs`: تصغير أصول المستودع الأصلي (`public/assets`).
@@ -19,3 +19,7 @@
 - التفحيط: `stunt` و`slip` في `src/physics/driver.ts`، والدفع واللف في `src/physics/car.ts`، والنقاط في `src/game/drift.ts`. الفحص `test/tafheet.ts`.
 - العالم خريطة واحدة (`world`) وفيها ساحة التفحيط (`yard`). ملفات الغابة القديمة (stage, sky, veg, rain) لا تُنشر.
 - الإعادة بلقطات مرحلة الغابة الأصلية: `Director.planFree`. الخريطة الصغيرة: `src/mobile/minimap.ts`.
+- الدوريات: `src/game/police.ts` (المراقبة، المطاردة، المسك والهروب)، والصفارة في `src/audio/siren.ts`. الفحص: `test/police.ts`.
+- الحوادث: `src/damage/model.ts` يحسب الضربات، و`src/render/crumple.ts` يحولها لشبكة انبعاج يقرؤها شيدر السيارة. سيارات الخط والدوريات: `crushed` في `desert.wgsl`. التأثير على القيادة: `limp` في `src/game/game.ts`.
+- اللف الحر في التفحيط (`twirl` في `src/physics/car.ts`) مأخوذة فكرته من مستودع `3wasfnjd/hajwala`: الدركسون يتحكم بسرعة اللف والسيارة تكمل باتجاهها.
+- عرض الطرق: الخط السريع في `src/map.ts` (`LANES` و`OURS`)، والفرعية لكل نقطة في `Way.ww`.

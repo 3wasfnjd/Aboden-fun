@@ -61,8 +61,8 @@ fn slot_at(J: Job, t: f32, c: vec3f) -> Slot { return Slot(c, t, J.f, J.v, J.wat
   if (J.kind == 10u) { p.u = vec4f(min(-log(max(roll() * roll(), 1e-6)) * .235, 1.2), .52 + .36 * gauss(), .5 + .33 * gauss(), roll()); }
   else if (J.kind >= 13u) { // steam of a sliding or spinning wheel, exhaust: out of one place with a speed
     let e = vec3f(gauss(), gauss(), gauss()); p.p = mix(J.p0, J.p1, u); var vel = vec3f(J.head * J.v, 0); var k = 1.6;
-    if (J.kind <= 14u) { p.p += e * vec3f(.07, .07, .02); p.p.z = max(p.p.z, J.p0.z + .02); vel += vec3f(J.f * J.spin, .9 + 1.6 * roll()) + e * (.35 + .05 * J.spin); } else { p.p += e * .012; vel += vec3f(J.f * J.spin, 0) + e * (.10 + .06 * abs(J.spin)); k = 1.1; }
-    p.u = vec4f(vel, k * exp(.35 * gauss())); p.life = select(select(2.4, 1.9, J.kind == 15u), 3.6, J.kind == 14u); }
+    if (J.kind <= 14u || J.kind == 17u) { p.p += e * vec3f(.07, .07, .02); p.p.z = max(p.p.z, J.p0.z + .02); vel += vec3f(J.f * J.spin, .9 + 1.6 * roll()) + e * (.35 + .05 * J.spin); } else { p.p += e * .012; vel += vec3f(J.f * J.spin, 0) + e * (.10 + .06 * abs(J.spin)); k = 1.1; }
+    p.u = vec4f(vel, k * exp(.35 * gauss())); p.life = select(select(2.4, 1.9, J.kind == 15u), 3.6, J.kind == 14u || J.kind == 17u); }
   else { // torn off the sheets: starts like them and is stopped by the air
     let c = mix(J.p0, J.p1, u); var w: Throw; if (J.kind == 11u) { w = throw_side(slot_at(J, p.t0, c), pow(roll(), .9), select(-1.0, 1.0, roll() < .72) * J.side, floor(roll() * 2), gauss()); } else { w = throw_bow(slot_at(J, p.t0, c), roll(), floor(roll() * 2), gauss()); }
     let vel = w.v * (.92 + .10 * gauss()) + vec3f(gauss(), gauss(), gauss()) * (.02 * J.v); p.p = w.p; p.u = vec4f(vel, select(.9, .3, J.kind == 12u) * exp(.5 * gauss())); p.life = 2.0; }

@@ -103,7 +103,7 @@ export class Cameras {
   /** no pictures out of the car (menu: the cockpit is kept for the drive) */
   outside = false;
   /** the second, farther place behind the car */
-  far = false;
+  /** ٠ قريبة، ١ بعيدة، ٢ أبعد */ far = 0;
   /** what has shaken the car, and the time of this picture on the same clock */
   jerks: readonly Jerk[] = []; now = 0;
   /** where a hit throws a camera at this moment, 1 = as far as it goes: to the right, ahead and up in the car */
@@ -154,8 +154,8 @@ export class Cameras {
     const V = this.view, T = this.track, P = this.P, sp = Math.hypot(c.vx, c.vy), moves = sp > 2 && c.speed > 0, slip = moves || (sp > 2 && c.gear > 0) ? turn(c.yaw, Math.atan2(c.vx, c.vy)) : 0, back = 3 * sst(1.2, 1.9, Math.abs(slip)), want = c.yaw + slip * .94 * sst(2 + back, 9 + back, sp), off = sst(2.9, 5.5, Math.abs(c.d));
     // the profile of the road without its small bumps
     const road = (s: number) => (T.profile(s - 2.5) + 2 * T.profile(s) + T.profile(s + 2.5)) / 4, over = clamp(c.z - road(c.s), -2.5, 2.5);
-    if (fresh) { this.dir.set(want); this.dist.set(0); this.cz.set(over); this.farther.set(this.far ? 1 : 0); this.into.set(0); this.rise.set(0); this.pushX = this.pushY = 0; } if (look.back !== this.wasBack) { this.wasBack = look.back; V.cut = true; }
-    const far = this.farther.step(this.far ? 1 : 0, .9, 1, dt), turned = look.back || Math.abs(look.yaw) > .01 ? 1 - sst(.15, .8, look.back ? 9 : Math.abs(look.yaw)) : 1, dir = this.dir.step(this.dir.x + turn(this.dir.x, want), 1.2, .92, dt), a = dir + look.yaw + (look.back ? Math.PI : 0), lift = this.cz.step(over, 1.9, .8, dt) * .7;
+    if (fresh) { this.dir.set(want); this.dist.set(0); this.cz.set(over); this.farther.set(this.far); this.into.set(0); this.rise.set(0); this.pushX = this.pushY = 0; } if (look.back !== this.wasBack) { this.wasBack = look.back; V.cut = true; }
+    const far = this.farther.step(this.far, .9, 1, dt), turned = look.back || Math.abs(look.yaw) > .01 ? 1 - sst(.15, .8, look.back ? 9 : Math.abs(look.yaw)) : 1, dir = this.dir.step(this.dir.x + turn(this.dir.x, want), 1.2, .92, dt), a = dir + look.yaw + (look.back ? Math.PI : 0), lift = this.cz.step(over, 1.9, .8, dt) * .7;
     const r = 7.0 * VEHICLE.chase + 3.7 * far + .02 * sp + this.dist.step(.085 * clamp(c.ax, -9, 7), 1.0, .8, dt), high = 1.04 + 1.05 * far + VEHICLE.high, e0 = Math.asin(high / 7.0 / VEHICLE.chase / (1 + .5 * far)), e = clamp(e0 - look.pitch, .02, 1.35), over0 = .86 + VEHICLE.high * .8;
     this.clear(c, c.x - Math.sin(a) * r * Math.cos(e), c.y - Math.cos(a) * r * Math.cos(e), dt, fresh, look.back ? 0 : sst(.12, .6, Math.abs(look.yaw))); const px = this.w.x, py = this.w.y, s = this.sd.s, under = road(clamp(s, 1, T.length)), flat = Math.max(Math.hypot(c.x - px, c.y - py), 1);
     // over the ground, over the bushes beside the road, and over a bank that would hide the car
@@ -172,10 +172,10 @@ export class Cameras {
   private tilt = new Follow();
   private sand(c: CarState, st: Settings, look: Look, dt: number, fresh: boolean, k: number) {
     const V = this.view, T = this.track, sp = Math.hypot(c.vx, c.vy), moves = sp > 2 && c.speed > 0, slip = moves || (sp > 2 && c.gear > 0) ? turn(c.yaw, Math.atan2(c.vx, c.vy)) : 0, back = 3 * sst(1.2, 1.9, Math.abs(slip)), want = c.yaw + slip * .90 * sst(2 + back, 9 + back, sp), rise = clamp(sp > 3 ? Math.atan2(c.vz, sp) : c.pitch, -.6, .6);
-    if (fresh) { this.dir.set(want); this.dist.set(0); this.cz.set(0); this.farther.set(this.far ? 1 : 0); this.rise.set(0); this.tilt.set(rise); this.lastZ = c.z; } if (look.back !== this.wasBack) { this.wasBack = look.back; V.cut = true; }
+    if (fresh) { this.dir.set(want); this.dist.set(0); this.cz.set(0); this.farther.set(this.far); this.rise.set(0); this.tilt.set(rise); this.lastZ = c.z; } if (look.back !== this.wasBack) { this.wasBack = look.back; V.cut = true; }
     // الارتفاع يتبع السيارة بنعومة: قفزة السيارة تظهر في الصورة
     const lag = this.cz.x + (this.lastZ - c.z); this.lastZ = c.z; this.cz.x = clamp(lag, -2.2, 2.2); const soft = this.cz.x = this.cz.x * Math.exp(-dt * 7);
-    const far = this.farther.step(this.far ? 1 : 0, .9, 1, dt), turned = look.back || Math.abs(look.yaw) > .01 ? 1 - sst(.15, .8, look.back ? 9 : Math.abs(look.yaw)) : 1, dir = this.dir.step(this.dir.x + turn(this.dir.x, want), 1.15, .95, dt), a = dir + look.yaw + (look.back ? Math.PI : 0), up = this.tilt.step(rise, .9, 1, dt) * (look.back ? -1 : 1) * Math.cos(look.yaw);
+    const far = this.farther.step(this.far, .9, 1, dt), turned = look.back || Math.abs(look.yaw) > .01 ? 1 - sst(.15, .8, look.back ? 9 : Math.abs(look.yaw)) : 1, dir = this.dir.step(this.dir.x + turn(this.dir.x, want), 1.15, .95, dt), a = dir + look.yaw + (look.back ? Math.PI : 0), up = this.tilt.step(rise, .9, 1, dt) * (look.back ? -1 : 1) * Math.cos(look.yaw);
     const r = 7.6 * VEHICLE.chase + 4 * far + .025 * sp + this.dist.step(.085 * clamp(c.ax, -9, 7), 1, .8, dt), e = clamp(.20 + .05 * far - look.pitch - up * .55, -.25, 1.35), px = c.x - Math.sin(a) * r * Math.cos(e), py = c.y - Math.cos(a) * r * Math.cos(e); let need = 0; const z0 = c.z + 1.25 + soft + r * Math.sin(e);
     for (let i = 0; i < 4; i++) { const t = i / 4, q = T.project(px + (c.x - px) * t, py + (c.y - py) * t, c.s, this.sd), h = T.height(q.s, q.d) + (i ? .5 : 1.0); need = Math.max(need, (h - (z0 + (c.z + 1.2 - z0) * t)) / (1 - t)); }
     const pz = z0 + this.rise.step(need, need > this.rise.x ? 3.2 : 1.1, 1, dt), flat = Math.max(Math.hypot(c.x - px, c.y - py), 1), E = Math.atan2(c.z + 1.35 + soft * .4 - pz, flat) + .055 * turned + up * .25, yaw = Math.atan2(c.x - px, c.y - py), q = (f: number, n: number) => vnoise(this.time * f, n * 3.1, n) * k * (.0012 + .0028 * Math.min(Math.abs(c.az), 14) / 14) * sst(3, 25, sp);

@@ -10,7 +10,7 @@ import { surfacePoint, Track } from '../world/track';
 
 export const TICK = 1 / 240, JOB = 24, DROP_JOBS = 640, PUFF_JOBS = 320;
 /** What a job makes. 1 – 5 drops: off the tread, beside the tyre, out of puddles, beside the bonnet, in front of a sliding wheel. 6 and 8 solid bits: dirt, leaves. From 10 on mist: behind the wheels, off the sheets, off the water beside the bonnet, tyre steam, exhaust, dark puff. */
-export const KIND = { tread: 1, side: 2, sheet: 3, bow: 4, plough: 5, mud: 6, leaf: 8, mist: 10, skin: 11, front: 12, steam: 13, /** دخان الكفرات على الأسفلت: أبيض، يكبر ويعلق */ smoke: 14, haze: 15, soot: 16 } as const;
+export const KIND = { tread: 1, side: 2, sheet: 3, bow: 4, plough: 5, mud: 6, leaf: 8, mist: 10, skin: 11, front: 12, steam: 13, /** دخان الكفرات على الأسفلت: أبيض، يكبر ويعلق */ smoke: 14, haze: 15, soot: 16, /** دخان مكينة تحترق: غامق ويكبر */ fume: 17 } as const;
 /** The wheels every 1/120 s, for the sheets: a ring of 256 moments with 4 wheels each, then the wheels right now. */
 export const MOMENTS = 256, SLOT = 16, SLOTS = MOMENTS * 4 + 4, STRIPS = 2048; const SKIN_LIFE = .85;
 
@@ -103,9 +103,11 @@ export class Emitter {
   }
 
   private gas = 0;
+  /** دخان المكاين المضروبة: مكان، سرعة الهواء معها، كثافة، ولون (١ = أسود) */ readonly fumes: { x: number; y: number; z: number; vx: number; vy: number; k: number; dark: number }[] = [];
   /** Exhaust and what the air behind the car lifts from the road. */
   private car(k: number, i: FrameInput, e0: number, e1: number, a: Float64Array, b: Float64Array) {
     const c = i.state!, at = (n: number, e: number) => a[n] + (b[n] - a[n]) * e, v = Math.hypot(c.vx, c.vy), dx = v > .5 ? c.vx / v : 0, dy = v > .5 ? c.vy / v : 1, bx = -at(TIP + 6, e1), by = -at(TIP + 7, e1), gas = c.throttle, tip = [0, 1, 2].map(n => at(TIP + n, e0)).concat([0, 1, 2].map(n => at(TIP + n, e1)));
+    if (k % 3 === 0) for (const q of this.fumes) { const o = Math.hypot(q.vx, q.vy), p = [q.x, q.y, q.z, q.x, q.y, q.z]; this.job(q.dark > hash(k, 5) / 4294967296 ? KIND.fume : KIND.smoke, k, 4, 26 * q.k * TICK * 3, 190 * q.k * TICK * 3, e0, e1, a, b, { p, fx: o > .5 ? q.vx / o : 0, fy: o > .5 ? q.vy / o : 1, spin: o * .55 + .4, hx: 0, hy: 1, v: 0 }); }
     const kick = Math.max(0, gas - this.gas); this.gas += (gas - this.gas) * TICK * 9; const jet = 1.6 + 5 * gas * clamp(c.rpm / 6000), aim = { p: tip, fx: bx, fy: by, spin: jet, hx: dx, hy: dy, v: v * .85 };
     this.job(KIND.haze, k, 4, (.10 + .20 * gas) * TICK * AMOUNT.haze, (46 + 90 * gas) * TICK, e0, e1, a, b, aim); if (kick > .25 && c.rpm > 1500) this.job(KIND.soot, k, 4, 1.1 * kick * TICK * AMOUNT.soot, 150 * kick * TICK, e0, e1, a, b, aim);
     if (v > 9 && !DESERT) { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, 11 * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }

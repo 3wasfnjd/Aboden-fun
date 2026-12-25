@@ -32,7 +32,7 @@ export class Driver {
   reverse = false;
 
   constructor(car: Car) { this.car = car; }
-  reset() { this.key = this.gas = this.pedal = this.tread = this.still = this.wait = this.clutch = 0; this.grip = this.lock = this.lockR = 1; this.reverse = this.down = false; const o = this.out; o.steer = o.throttle = o.brake = o.handbrake = o.clutch = 0; o.rear = 1; this.side = this.beat = this.calmT = this.slide = 0; this.course = NaN; this.car.loose = this.car.hold = this.car.burn = this.car.push = this.car.settle = 0; this.spinK = 0; this.show = false; }
+  reset() { this.key = this.gas = this.pedal = this.tread = this.still = this.wait = this.clutch = 0; this.grip = this.lock = this.lockR = 1; this.reverse = this.down = false; const o = this.out; o.steer = o.throttle = o.brake = o.handbrake = o.clutch = 0; o.rear = 1; this.side = this.beat = this.calmT = this.slide = 0; this.course = NaN; this.car.loose = this.car.hold = this.car.burn = this.car.push = this.car.settle = 0; this.spinK = 0; this.show = false; this.full = 0; this.free = 0; this.car.twirl = 0; this.car.rate = 0; }
 
   /** Angle of the front wheels at which the front tyres roll without slip. */
   freeAngle(): number { const c = this.car, v = c.speed, side = c.sideSpeed - c.rot[2] * (c.p.yFront - c.p.cgY); return atan2(side, Math.max(Math.abs(v), 2.5)) * sst(1.5, 5, v); }
@@ -53,17 +53,21 @@ export class Driver {
     if (!(this.course === this.course)) { this.side = 0; this.calmT += 8 * DT; if (Math.abs(this.key) < .02 && Math.abs(r) < .10 && Math.abs(turn(way - yaw)) < .07 && this.calmT > .08) this.course = way; return; }
     const off = turn(this.course - way); if (Math.abs(off) > (c.soft[2] > .5 ? .95 : .35)) { this.course = NaN; this.calmT = 0; this.side = 0; return; } this.side = (c.soft[2] > .5 ? clamp(off * 2.6, -.55, .55) : clamp(off * 1.9, -.22, .22)) * V;
   }
-  /** زر التفحيط شغال على سرعة: زاوية كبيرة تتبع الاتجاه */ private show = false; private spinK = 0;
+  /** زر التفحيط شغال على سرعة: زاوية كبيرة تتبع الاتجاه */ private show = false; private spinK = 0; /** كم ثانية والدركسون لآخره */ private full = 0; private free = 0;
+  private turnTo = 1;
   /** التفحيط. على سرعة: المؤخرة ترتمي لزاوية كبيرة تتبع إصبع الاتجاه، ومن الاتجاه للاتجاه تتحول. من الوقوف: الكفرات الخلفية تدور بمكانها، ومع الاتجاه تلف السيارة حول مقدمتها. */
   private stunt(v: number, inp: DriveInput, k: number, hard: number) {
     const c = this.car, all = Math.hypot(c.vel[0], c.vel[1]), on = inp.handbrake > .5 && inp.brake < .5 && c.air < .05, slow = on && all < (c.burn > .1 ? 8.5 : 5) && v > -3; c.burn = toward(c.burn, slow ? 1 : 0, DT / .18); if (c.burn > .5) c.settle = 1; else c.settle = toward(c.settle, 0, DT / 1.1); this.spinK += (clamp(k * 1.15, -1, 1) - this.spinK) * (1 - exp(-DT / .25)); c.whirl = c.burn > .05 ? this.spinK : 0;
+    // مثل هجولة: الدركسون لآخره يتحكم بسرعة اللف نفسها لا بزاوية، والسيارة تكمل باتجاهها: نص لفة ولفة كاملة. لو فلّت الإصبع في نصها تكمل لأقرب استقامة وتمسك الأرض
+    const b = all > 3 ? atan2(c.sideSpeed, v) : 0, wide = Math.abs(b); this.full = on && !slow && Math.abs(k) > .9 && all > 6 ? this.full + DT : 0; const go = this.full > .85 && wide > .70 || this.free > .1 && on && Math.abs(k) > .45 && wide > .5, finish = this.free > .1 && wide > .42 && all > 3.5;
+    this.free = toward(this.free, go || finish ? 1 : 0, DT / (go ? .12 : .22)); if (go) this.turnTo = Math.sign(k); const want = go ? k * (2.15 + 1.1 * clamp((26 - all) / 18, 0, 1)) : this.turnTo * clamp(wide * 1.7, .5, 3); c.rate += (want - c.rate) * (1 - exp(-DT / .14)); if (this.free < .02) c.rate = -c.rot[2]; c.twirl = this.free;
     this.show = on && !slow; c.push = toward(c.push, this.show && all < 31 ? hard : 0, DT / .2);
   }
   /** الدرفت: فرامل اليد ترمي المؤخرة، والبنزين مع الاتجاه يثبتها. يرجع كم نحن فيه. */
   private slip(v: number, inp: DriveInput, k: number, soft: number, help: number): number {
     const c = this.car, big = this.show, a = v > 3 ? Math.abs(atan2(c.sideSpeed, Math.max(v, 2.5))) : 0, keep = Math.abs(k) > .1 && inp.throttle > .3 && inp.brake < .3 && v > 6, want = big && (Math.abs(k) > .08 || this.slide > .1) ? 1 : keep && this.slide > .2 ? 1 : 0;
-    const most = big ? .80 + .25 * clamp((28 - v) / 20, 0, 1) - .25 * soft : .34 + .22 * clamp((30 - v) / 20, 0, 1), goal = big && Math.abs(k) < .08 ? Math.sign(this.lean) * .42 * sst(.1, .3, Math.abs(this.lean)) : -k * most; this.lean += (goal - this.lean) * (1 - exp(-DT / (big ? .24 : .16))); c.angle = this.lean;
-    this.slide = toward(this.slide, want, DT / (want ? .12 : .55)); c.hold = this.slide * (1 - .5 * soft) * (big ? 1.35 : .5 + .5 * help); c.loose = this.slide * (1 - .7 * soft) * (big ? 2.5 * (1 - sst(1.05, 1.5, a)) : 1 - 1.6 * sst(.42, .72, a)); return this.slide;
+    const most = big ? .92 + .20 * clamp((28 - v) / 20, 0, 1) - .25 * soft : .34 + .22 * clamp((30 - v) / 20, 0, 1), goal = big && Math.abs(k) < .08 ? Math.sign(this.lean) * .42 * sst(.1, .3, Math.abs(this.lean)) : -k * most; this.lean += (goal - this.lean) * (1 - exp(-DT / (big ? .17 : .16))); c.angle = this.lean;
+    this.slide = toward(this.slide, want, DT / (want ? .12 : .55)); c.hold = this.slide * (1 - .5 * soft) * (big ? 1.5 : .5 + .5 * help) * (1 - this.free); c.loose = this.slide * (1 - .7 * soft) * (big ? 2.5 * (1 - sst(1.05, 1.5, a)) : 1 - 1.6 * sst(.42, .72, a)); return this.slide;
   }
 
   step(inp: DriveInput, m: DriverMode): Controls {
