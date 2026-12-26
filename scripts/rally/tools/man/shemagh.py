@@ -47,6 +47,12 @@ for P, N, U, I, name, mat in M:
         nrm[y0:y0 + h, x0:x0 + w, :2] = np.asarray(pic(mat['normalTexture']).convert('RGB').resize((w, h), Image.BICUBIC))[..., :2]; nrm[y0:y0 + h, x0:x0 + w, 2] = cav; gold = step(38, 70, r[..., 0] - r[..., 2]) * (r[..., 1] > r[..., 0] * .62); rough[y0:y0 + h, x0:x0 + w] = np.round(235 - 105 * gold)
     else: nrm[y0:y0 + h, x0:x0 + w, 2] = 120 if inner else 215
     parts.append((name, P, N, np.stack([(np.clip(U[:, 0] * w, 3, w - 3) + x0) / W_, (np.clip(U[:, 1] * h, 3, h - 3) + y0) / H_], 1), I))
+# ---- مقاس القماش: الموديلات مفصلة على راس أعرض بكثير. نضيّقه على راس السائق مع سنتي فراغ، والطرف النازل على الكتف يبقى أوسع
+BIG, EYE, ROOM = 1.07, 1.600 - DY, .010              # تكبير الرأس، مستوى العين في فضاء القماش، سماكة الشعر والفراغ
+ring = np.concatenate([p[1] for p in parts if 'lining' in p[0]]); inn = ring[np.abs(ring[:, 1] - EYE - .035) < .014]; lo_, hi_ = np.percentile(inn, 2, axis=0), np.percentile(inn, 98, axis=0); mid = (lo_ + hi_) / 2
+WANT = np.array([.152, 0, .1935]) * BIG + 2 * ROOM; sx, sz = min(WANT[0] / (hi_ - lo_)[0], .84), min(WANT[2] / (hi_ - lo_)[2], .90); sy = np.clip((.122 * BIG + ROOM) / (ring[:, 1].max() - EYE), .92, 1.04); print('scale', round(sx, 3), round(sy, 3), round(sz, 3))
+for i, (name, P, N, U, I) in enumerate(parts):
+    k = step(-.10, -.26, P[:, 1] - EYE); ax, az = sx + (max(sx, .92) - sx) * k, sz + (max(sz, .97) - sz) * k; parts[i] = (name, np.stack([(P[:, 0] - mid[0] * (1 - k)) * ax, EYE + (P[:, 1] - EYE) * sy, (P[:, 2] - mid[2] * (1 - k)) * az + .0042 * (1 - k)], 1), unit(N / np.stack([ax, np.full(len(P), sy), az], 1)), U, I)
 # ---- الرأس: منحوت بالمعادلات (جمجمة، أنف، عيون، شفايف، ذقن، أذن، رقبة) وعليه صورة وجه من الأمام. شبكة منتظمة
 S = 1024; TOP, BOT = 1.722, 1.345; FACE = np.asarray(Image.open(MAN).convert('RGB')).astype(np.float64); MM = .0002944; px = lambda x: x / MM + 372; py = lambda y: (1.602 - y) / MM + 392
 Yk = np.array([1.345, 1.40, 1.44, 1.462, 1.476, 1.488, 1.505, 1.526, 1.556, 1.60, 1.63, 1.655, 1.68, 1.70, 1.712, 1.7215]); Wk = np.array([.060, .056, .0545, .054, .053, .0535, .0565, .0630, .0705, .0745, .0760, .0745, .0650, .0480, .030, .002])
@@ -65,7 +71,7 @@ hair = np.clip(step(1.664, 1.672, Y + .002 * grain) + step(1.612, 1.625, Y + .00
 col = photo * m[..., None] + col * (1 - m[..., None]); neck = step(1.487, 1.480, Y)[..., None]; col = col * (1 - neck) + skin * .92 * neck; ear = step(1.10, .92, er)[..., None]; col = col * (1 - ear) + skin * (1.04 - .42 * np.exp(-(((ab - 1.72) / .235 + .15) ** 2 + ((Y - 1.578) / .031 + .08) ** 2) / .18) - .22 * step(.74, .58, er) * step(.32, .5, er))[..., None] * ear
 base[S:, S:] = np.clip(col, 0, 255); rough[S:, S:] = np.round(138 + 75 * np.maximum(hair[..., 0], .5 * beard) - 0 * ear[..., 0])
 NU, NV_ = 97, 89; ui = np.linspace(-1, 1, NU); vi = np.linspace(0, 1, NV_); gu, gv = np.meshgrid(ui, vi); tg, yg = U2A(gu), TOP - gv * (TOP - BOT); hx, hz, _, _ = surface(tg, yg); hx[:, -1] = hx[:, 0]
-HP = np.stack([hx, yg - DY, hz + .0075], -1)
+HP = np.stack([hx * BIG, EYE + (yg - DY - EYE) * BIG, (hz + .0075) * BIG], -1)
 # القماش يحد الرأس: ما يطلع منه شيء
 Q = np.concatenate([p[1][p[4]].mean(1) for p in parts if 'tail' not in p[0] and 'iqal' not in p[0]]); Qa, Qr = np.arctan2(Q[:, 0], Q[:, 2] + .0), np.hypot(Q[:, 0], Q[:, 2]); tree = cKDTree(np.stack([Qa * .12, Q[:, 1]], 1)); H = HP.reshape(-1, 3); ha, hr = np.arctan2(H[:, 0], H[:, 2]), np.hypot(H[:, 0], H[:, 2]); d, k = tree.query(np.stack([ha * .12, H[:, 1]], 1), 16); lim = np.where(d < .011, Qr[k], 9).min(1) - .005; new = np.maximum(np.minimum(hr, lim), 1e-4); H = np.stack([np.sin(ha) * new, H[:, 1], np.cos(ha) * new], 1)
 topc = Q[:, 1].max() - .010; H[:, 1] = np.minimum(H[:, 1], topc); k = np.arange(NU * NV_).reshape(NV_, NU); a, b, c_, d_ = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, :-1].ravel(), k[1:, 1:].ravel(); HI = np.concatenate([np.stack([a, c_, b], 1), np.stack([b, c_, d_], 1)]); fn = np.cross(H[HI[:, 1]] - H[HI[:, 0]], H[HI[:, 2]] - H[HI[:, 0]]); HN = np.zeros_like(H)
@@ -82,7 +88,7 @@ for dd in D:
 ao = (ao / np.maximum(cnt, 1e-6)).reshape(NV_, NU); ao = nd.map_coordinates(nd.gaussian_filter(ao, .7), [vv * (NV_ - 1), (uu + 1) / 2 * (NU - 1)], order=1); nrm[S:, S:, 2] = np.clip(225 * (.22 + .78 * ao ** .7), 0, 235); base[S:, S:] = np.clip(base[S:, S:] * (.55 + .45 * np.clip(ao * 1.25, 0, 1))[..., None], 0, 255)
 parts.append(('head', H, HN, np.stack([(np.clip(HUV[:, 0] * S, 3, S - 3) + S) / W_, (np.clip(HUV[:, 1] * S, 3, S - 3) + S) / H_], 1), HI))
 # ---- إلى فضاء السيارة
-Zo, Yo = DY - .394, -.398; VB, IB, draws, first, o = [], [], [], 0, 0
+Zo, Yo = DY - .394 - (.010 if DY < 1.55 else .020), -.398; VB, IB, draws, first, o = [], [], [], 0, 0
 allV = np.concatenate([np.stack([-p[1][:, 0] - .365, p[1][:, 2] + Yo, p[1][:, 1] + Zo], 1) for p in parts]); lo, hi = allV.min(0), allV.max(0)
 n0 = first
 if 1:
