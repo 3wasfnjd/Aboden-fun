@@ -42,7 +42,30 @@ def paint83(raw, lum, sat, p, n, wheel):
     olive = step(.24, .30, sat) * step(.14, .20, raw[:, 1] - raw[:, 2]) * step(.30, .38, lum) * step(.08, .05, raw[:, 0] - raw[:, 1]); return olive * (~wheel), np.zeros(len(raw))
 def hilux83(c, raw, p, n, wheel):
     col, rough, metal, coat, paint = scan(paint83)(c, raw, p, n, wheel); hi, lo = raw.max(1), raw.min(1); olive = wheel & ((hi - lo) / (hi + 1e-3) > .24) & (raw[:, 1] - raw[:, 2] > .12); col = np.where(olive[:, None], np.array([.62, .61, .58]), col); return col, np.where(olive, .35, rough), np.where(olive, .0, metal), np.where(olive, .6, coat), paint
+# ---- لاندكروزر ربع LJ70: كل قطعة باسمها. الاستبنة ورا تبقى مع الهيكل، والداخلية من الشاص
+def lj70(name, mat, p):
+    if name.startswith(('number_plate', 'back_numberplate.001', 'Plane.004', 'mirror_')) and 'mirror' not in name: return 'drop'
+    if name.startswith('ami'): return 'drop'          # شبك فيه ١٩٠ ألف مثلث: مكانه GRILLE
+    if name.startswith('Text'): return 'letters'
+    if name.startswith('mirror'): return 'mirror'
+    if name.startswith(('rim01.006', 'rim01.008')): return 'tyre'
+    if name.startswith(('rim01.005', 'rim01.007')): return 'rim'
+    if name.startswith(('body.001_', 'side_front_glass', 'back.002_')): return 'windows'
+    if mat == 'Material.001': return 'paint'
+    if name.startswith('head_light.001'): return 'head'
+    if name.startswith('back_light_Material_back_A'): return 'tail'
+    if name.startswith('back_light_Material_back_B') or mat == 'Material.004': return 'clear'
+    if mat in ('Material_back_A', 'Material.005'): return 'red'
+    if mat == 'Material.006': return 'amber'
+    if mat == 'Material.003': return 'iron'
+    if mat in ('None.003', 'Material.010') or name.startswith('rim01.00'): return 'chrome'
+    return 'black'
+GRILLE = tuple(((-.394, 1.672, z), (-.394, 1.672, z + .0045), (.394, 1.672, z + .0045), (.394, 1.672, z), (0, 1, 0), 'bars') for z in np.arange(.866, 1.10, .0155)) + tuple(((x, 1.674, .860), (x, 1.674, 1.104), (x + .0045, 1.674, 1.104), (x + .0045, 1.674, .860), (0, 1, 0), 'bars') for x in np.arange(-.390, .392, .0205))
 CARS = {
+ 'lj70': dict(chart=1400, shell=((('paint', 'black'), (-1, -1.98, 1.2), (1, .5, 1.96)), (('black',), (-1, -1.80, .45), (1, -.45, 1.05))), named=lj70, mid=9.68 * .01634, axle=70.71 * .01634, half=47.8 * .01634, r=26.53 * .01634, wide=.20, scale=.01634, drop=('drop',), glass=('windows',), lamps={'tail': 'tail', 'head': 'head'}, split=.45, body=('paint',), tyres=('tyre',), loss=1.4, wheelLoss=1.4,
+  fine=('chrome',), cabin=(-.54, -.09, -.80),   # cabin.npz: قطع كاملة من مقصورة الشاص
+  slabs=(((-.80, -1.84, .60), (.80, -1.84, .60), (.80, .42, .60), (-.80, .42, .60), (0, 0, 1)), ((-.80, .43, .60), (.80, .43, .60), (.80, .43, 1.26), (-.80, .43, 1.26), (0, -1, 0)), ((-.79, -1.80, .60), (-.79, -.62, .60), (-.79, -.62, 1.26), (-.79, -1.80, 1.26), (1, 0, 0)), ((.79, -.62, .60), (.79, -1.80, .60), (.79, -1.80, 1.26), (.79, -.62, 1.26), (-1, 0, 0)), ((-.795, -.62, .60), (-.795, -1.80, .60), (-.795, -1.80, 1.26), (-.795, -.62, 1.26), (-1, 0, 0)), ((.795, -1.80, .60), (.795, -.62, .60), (.795, -.62, 1.26), (.795, -1.80, 1.26), (1, 0, 0)), ((-.76, -1.70, 1.862), (-.76, -.10, 1.862), (.76, -.10, 1.862), (.76, -1.70, 1.862), (0, 0, -1))) + GRILLE,
+  mat={'bars': ((.045, .045, .047), .45, 0, 0, 0), 'paint': PAINT, 'rim': ((.34, .34, .345), .30, .85, 0, 0), 'tyre': RUBBER, 'black': PLASTIC, 'chrome': CHROME, 'iron': IRON, 'tail': RED, 'red': RED, 'amber': ORANGE, 'clear': CLEAR, 'head': CLEAR, 'letters': ((.62, .62, .60), .4, 0, .3, 0), 'mirror': ((.6, .6, .6), .04, 1, 0, 0), 'plastic_int': inn(DARK), 'interior_fifth': inn(BEIGE, .85), 'interior_sixth': inn(DARK), 'interior_third': inn(BEIGE, .62), 'wood': inn((.10, .045, .02), .35), 'material': inn((.3, .02, .02)), 'blue': inn((.05, .07, .15)), 'white': inn((.5, .5, .5)), 'liner': inn((.09, .075, .055), .9)}),
  'j79': dict(tread=(('Gravel_Tyre_Wall', 'Gravel_Tyre_Tread', 'Gravel_Tyre_Wall2', 'Gravel_Tyre_Tread2'), .215, .405, 1.03), loss=2.0, mid=.256, axle=1.601, half=.772, r=.405, wide=.19, scale=1, skip=('interior_wheel_',), drop=(), glass=('windowglass',), panes=('windows_clear', 'door_l_window_glass', 'door_r_window_glass', 'headlight_glass_clear', 'bumper_f_glass', 'taillight_glass_clear'), lampNodes={'headlight_reflector': 'head', 'taillight_glass_red': 'tail'}, split=.45, body=('carpaint', 'carpaint_second'), tyres=('tyre', 'Gravel_Tyre_Wall', 'Gravel_Tyre_Tread', 'Gravel_Tyre_Wall2', 'Gravel_Tyre_Tread2'),
   mat={'carpaint': PAINT, 'carpaint_second': PAINT, 'metal_int': ((.030, .030, .031), .5, 0, .15, 0), 'chrome': CHROME, 'black_gloss': ((.016, .016, .017), .42, 0, .2, 0), 'orangeglass': ORANGE, 'black': PLASTIC, 'clearglass': CLEAR, 'plastic_int': inn(DARK), 'interior_fifth': inn(BEIGE, .85), 'mirror': ((.6, .6, .6), .04, 1, 0, 0), 'diamont1': ORANGE, 'redglass': RED, 'red_toyota': ((.42, .43, .44), .3, .9, 0, 0), 'interior_sixth': inn(DARK), 'interior_third': inn(BEIGE, .62), 'wood': inn((.10, .045, .02), .35), 'material': inn((.3, .02, .02)), 'blue': inn((.05, .07, .15)), 'white': inn((.5, .5, .5)), 'rim_blur': SATIN, 'material_22': ((.40, .41, .42), .38, .85, 0, 0), 'brakedisk': IRON, 'Gravel_Tyre_Wall': RUBBER, 'Gravel_Tyre_Tread': RUBBER, 'Gravel_Tyre_Wall2': RUBBER, 'Gravel_Tyre_Tread2': RUBBER}),
  'lexus': dict(chart=1400, rearOff=('5__25', '6__26', '7__27', 'material_36'), mid=.112, axle=1.418, half=.835, r=.418, wide=.20, scale=5.10 / 9.963, glass=('glass', 'windows'), drop=('4__04___Default',), still=('material', 'roll'), lamps={'LED_light': 'head', 'red_glass': 'tail', 'red_light': 'tail'}, split=.45, body=('paint', 'car_paint', '4__54', '5__55', '6__56', 'black_001'), tyres=('Material_006', 'Material_007', 'Material_008', 'tire', 'Tire_black', 'Material_003', 'Material_004', 'Material_005'), loss=1.3,
