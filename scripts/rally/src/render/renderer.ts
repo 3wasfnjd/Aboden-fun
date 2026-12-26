@@ -81,7 +81,7 @@ export class Renderer {
   prepare(i: FrameInput) {
     this.input = i; if (i.cut) this.reset = true;
     const f = this.frameData, q = this.gpu.queue, n = this.frame++, j = n % 16 + 1, jx = halton(j, 2) - .5, jy = halton(j, 3) - .5, c = i.car, lit = burning(i.damage, this.lit);
-    f.set([...i.sunDir, i.sun, ...i.sunColor, i.sky, c[12], c[13], c[14], i.time, c[0], c[1], c[2], i.rain, c[4], c[5], c[6], i.wet ?? 1, c[8], c[9], c[10], i.fog, ...i.road, ...i.wind, 0, ...(i.shade ?? i.sd), i.speed, i.dt, (i.lamps?.head ?? 0) * lit[0], (i.lamps?.aux ?? 0) * lit[1], (i.state?.brake ?? 0) > .04 ? lit[2] : 0, (i.lamps?.tail ?? 0) * lit[2]]); this.frameU32[31] = n; vehicleDims(f, 40); q.writeBuffer(this.frameBuf, 0, f);
+    f.set([...i.sunDir, i.sun, ...i.sunColor, i.sky, c[12], c[13], c[14], i.time, c[0], c[1], c[2], i.rain, c[4], c[5], c[6], i.wet ?? 1, c[8], c[9], c[10], i.fog, ...i.road, ...i.wind, 0, ...(i.shade ?? i.sd), i.speed, i.dt, (i.lamps?.head ?? 0) * lit[0], (i.lamps?.aux ?? 0) * lit[1], (i.state?.brake ?? 0) > .04 ? lit[2] : 0, (i.lamps?.tail ?? 0) * lit[2]]); this.frameU32[31] = n; vehicleDims(f, 40); f.set(i.air ?? [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], 68); q.writeBuffer(this.frameBuf, 0, f);
     const v = this.main.data; for (const p of this.parts) p.prepare?.(i); v.set(i.camera, { tanX: i.tanX, tanY: i.tanY, near: i.near ?? .08 }, this.rw, this.rh, jx, jy, 0, i.lodScale); if (v.jumped) this.reset = true; this.writeView(this.main.slot);
     if (this.ambient.haze !== (i.haze ?? .8)) { this.ambient.haze = i.haze ?? .8; q.writeBuffer(this.ambient.params, 7 * 16 + 12, new Float32Array([this.ambient.haze])); }
   }

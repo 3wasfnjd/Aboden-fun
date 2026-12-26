@@ -26,6 +26,7 @@ import { Drift } from './drift.ts';
 import { Director } from './director.ts';
 import { Helmet } from './helmet.ts';
 import { Input } from './input.ts';
+import { Air } from '../weather.ts';
 import { FINISH, newWeather, paceNotes, SPLITS, START, weatherAt, type Note } from './stage.ts';
 import { fingerprint, Recorder, round, type Recorded } from './record.ts';
 import { Ghost, loadBest, saveBest, Tape, TAPE_HZ, type Best } from './tape.ts';
@@ -161,8 +162,9 @@ export class Game {
   }
 
   /** الجو يتغير مع المكان: صحو على الخط والنفود، وعلى الطريق الزراعي غيم ومطر وشمس واطية من بين الشجر */
+  readonly air = new Air();
   private sky(dt: number) {
-    const c = this.car, o = this.weather, W = this.world!; this.mood += (W.mood(c.x, c.y) - this.mood) * (1 - Math.exp(-dt * .9)); const m = this.mood, t = this.tick / 480, gap = .5 + .5 * Math.sin(t * .11 + 1) * Math.cos(t * .043), e = (1 - m) * 27 + m * 14; o.wet = m; o.rain = sst(.45, .85, m) * (.35 + .5 * sst(.2, .8, .5 + .5 * Math.sin(t * .05))); o.sun = 1 - m * .42 * (1 - gap); o.fog = 1; o.sky = 1 - .22 * m; o.sunElevation = e * Math.PI / 180;
+    const c = this.car, o = this.weather, W = this.world!; this.mood += (W.mood(c.x, c.y) - this.mood) * (1 - Math.exp(-dt * .9)); const m = this.mood, t = this.tick / 480, gap = .5 + .5 * Math.sin(t * .11 + 1) * Math.cos(t * .043), e = (1 - m) * 27 + m * 14; o.wet = m; o.rain = sst(.45, .85, m) * (.35 + .5 * sst(.2, .8, .5 + .5 * Math.sin(t * .05))); o.sun = 1 - m * .42 * (1 - gap); o.fog = 1; o.sky = 1 - .22 * m; const A = this.air; A.step(dt, this.phase === 'menu', this.phase === 'pause'); o.air = A; o.rain = Math.max(o.rain, A.rain); o.sunElevation = (e + (A.high - 27) * (e / 27)) * Math.PI / 180; this.body.slick = Math.max(A.wet, m * .8);
     if (this.quests && this.phase === 'drive' && !this.auto) { this.quests.step(dt, c, this.events, this.traffic, this.body.air, this.drift.points, this.police); this.drift.step(dt, c, this.events); }
     { const v = Math.hypot(c.vx, c.vy), side = c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw), w = c.wheels; this.sliding = w[2].contact && w[2].soft < .5 && (v > 5 && Math.abs(side) > v * .22 || this.body.burn > .5 && c.throttle > .3); }
     // وقفة في محطة البنزين تصلح السيارة

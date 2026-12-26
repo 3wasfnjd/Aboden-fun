@@ -66,3 +66,5 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.2em 1em}dt{opacity:.8}dd{fon
 
 .reel .make{gap:calc(var(--u)*2.5)}.reel .make .chips{flex:1;min-width:0;display:flex;gap:calc(var(--u)*1.6);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain}.reel .make .chips::-webkit-scrollbar{display:none}.reel .make .chips button{flex:none;min-height:44px;padding:0 1em;border-radius:99px}.reel .make .big{flex:none;min-height:44px}.reel .make .big.on{background:var(--sign)!important;color:var(--ink)!important}.watch.rolling .make{opacity:.35;pointer-events:none}html.tall body{background:#050706}
 .reel{grid-template-columns:minmax(0,1fr)}.reel .make .chips{-webkit-mask:linear-gradient(90deg,#0000,#000 24px);mask:linear-gradient(90deg,#0000,#000 24px)}
+.settings.skies{background:linear-gradient(#0b100f55,#0b100fa8)}
+.skies .panel.two{grid-template-columns:1fr}.skies .row{grid-column:1/-1}.skies .opts{width:100%}.skies .opts button{flex:1;padding-inline:calc(var(--u)*1.5)}

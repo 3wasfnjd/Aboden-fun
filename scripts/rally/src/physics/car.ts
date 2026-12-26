@@ -57,7 +57,7 @@ export class Car {
   t = 0; steerNow = 0; /** the steering wheel as one sees it */ readonly rim = new Rim(); private inp: Controls = newControls();
   events: CarEvent[] = [];
   /** ٠ … ١: درفت متعمد، الكفرات الخلفية تفلت أسهل. من driver.ts */ loose = 0; /** ومساعدة تمنع اللف حول النفس فوق زاوية معينة */ hold = 0; /** الزاوية المطلوبة */ angle = 0;
-  /** بعد الحوادث: قوة المكينة الباقية، وسحب الدركسون لجهة بالراديان */ fit = 1; pull = 0;
+  /** بعد الحوادث: قوة المكينة الباقية، وسحب الدركسون لجهة بالراديان */ fit = 1; pull = 0; /** زلق الأسفلت وقت المطر ٠ … ١ */ slick = 0;
   /** القيادة بقانون كساب وهجولة: الدركسون يتحكم بسرعة لف السيارة، والجنب يتلاشى بمعدل ثابت، وزر التفحيط يرخيه. النوابض والأرض تبقى حقيقية. من driver.ts:
    *  turn = الدركسون، gas/stop = الدواسات، hand = زر التفحيط، back = رجوع */
   readonly wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false, /** هاند بريك: الخلفية واقفة */ lock: false, round: 0, left: 0 }; /** أقصى سرعة م/ث، وقوة الانطلاق */ top = 60; kick = 1;
@@ -196,7 +196,7 @@ export class Car {
   private A = { x: 0, y: 0, w: 0 }; private pace: Pace = { top: 60, kick: 1, fit: 1, pull: 0, soft: 0 };
   /** قانون الحركة: vF للأمام، vS لليمين، nx/ny = ما تعطيه الأرض من ميلانها. يرجع التسارع الأفقي وتسارع اللف */
   private ride(vF: number, vS: number, nx: number, ny: number) {
-    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.soft = (this.soft[2] + this.soft[3]) * .5; const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
+    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.wet = this.slick; P.soft = (this.soft[2] + this.soft[3]) * .5; const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
     A.y += this.p.drag * Math.hypot(vF, vS) * vF / (this.p.bodyMass + 4 * this.p.cornerMass); A.w = -(A.w + this.rot[2]) * 8; return A;
   }
 

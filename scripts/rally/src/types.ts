@@ -86,7 +86,7 @@ export interface Weather {
   sun: number;
   /** direction to the sun: heading and height, rad */
   sunAzimuth: number; sunElevation: number;
-  /** جو المكان في العالم المفتوح ٠ … ١ */ wet?: number;
+  /** جو المكان في العالم المفتوح ٠ … ١ */ wet?: number; /** الطقس والوقت */ air?: import('./weather').Air;
   /** 1 = fog of the film */
   fog: number;
   /** brightness of the sky, 1 = film */

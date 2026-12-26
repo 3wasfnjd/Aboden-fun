@@ -2,6 +2,7 @@
 import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
 import { clock, delta } from '../ui/format';
+import { setSky, sky } from '../weather';
 import { boot, started, choose, crashed, lite, loadSettings, quality, saveSettings, setSimple, setSmooth, smooth, simpleLight, setArrows, useArrows, type Pick } from './settings';
 import { DESERT, DUNES, ROAD, WORLD } from '../map';
 import type { World } from '../world/world';
@@ -134,11 +135,16 @@ export class UI {
     this.open('shop', h('div', 'side work', h('div', 'row head', h('h2', '', 'التعديل'), big('تم', () => { this.on.show(null); back(); }, 'go')), group('اللون', colors), group('اللوحة', show, h('div', 'plate-in', ...letters, field)), group('الاستكر', stickers))); refresh(); this.on.show(75);
     this.spin();
   }
-  private pause(_s: HudState) { if (this.page?.classList.contains('map')) return; const back = () => this.pause(_s); this.open('pause', h('div', 'side', big('كمّل', () => this.on.resume(), 'go'), ...(_s.quest ? [big('اترك التحدي', () => { this.on.quest(null); this.on.resume(); })] : [big('التحديات', () => this.quests(back))]), big('الخريطة', () => this.bigMap()), big('إعادة المشاهدة', () => { this.on.resume(); this.on.replay(); }), big('الإعدادات', () => this.settings(back)), big('السيارات', () => this.on.menu()))); }
+  private pause(_s: HudState) { if (this.page?.classList.contains('map')) return; const back = () => this.pause(_s); this.open('pause', h('div', 'side', big('كمّل', () => this.on.resume(), 'go'), ...(_s.quest ? [big('اترك التحدي', () => { this.on.quest(null); this.on.resume(); })] : [big('التحديات', () => this.quests(back))]), big('الخريطة', () => this.bigMap()), big('إعادة المشاهدة', () => { this.on.resume(); this.on.replay(); }), big('الطقس والأنوار', () => this.skies(back)), big('الإعدادات', () => this.settings(back)), big('السيارات', () => this.on.menu()))); }
   private done: HudState['result'] = null;
   private finish(s: HudState) {
     this.due = 0; const r = this.done = s.result; if (!r) { this.on.menu(); return; } const last = r.previousBest, fresh = r.best && last === null;
     this.open('result', h('div', 'side', h('h1', '', r.best ? 'رقم جديد!' : 'وصلت!'), h('b', 'final', clock(r.time, 2, true)), h('p', 'sub', fresh ? 'أول وقت مسجل لك' : last !== null ? `${delta(r.time - last)} عن أفضل وقت` : ''), h('dl', '', h('dt', '', 'أعلى سرعة'), h('dd', '', `${Math.round(r.topSpeed * 3.6)} كم/س`), ...(DUNES ? [] : [h('dt', '', 'العقوبات'), h('dd', '', r.penalties ? `${r.penalties} ث` : 'لا شيء')]), ...(ROAD ? [h('dt', '', 'تجاوزت'), h('dd', '', `${s.passed ?? 0} سيارة`)] : [])), big('مرة ثانية', () => this.on.restart(), 'go'), ...(DESERT ? [] : [big('شاهد الإعادة', () => this.on.replay())]), big('القائمة', () => this.on.menu())));
+  }
+  /** الطقس والوقت وأنوار السيارة. الجو يتغير ورا اللوحة وأنت تختار */
+  private skies(back: () => void) {
+    const row = <K extends keyof typeof sky>(label: string, key: K, all: [string, (typeof sky)[K]][]) => { const g = h('div', 'opts'), draw = () => g.replaceChildren(...all.map(([t, v]) => { const b = h('button', sky[key] === v ? 'on' : '', t) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { setSky({ [key]: v }); draw(); }); return b; })); draw(); return h('div', 'row', h('span', '', label), g); };
+    this.open('settings skies', h('div', 'panel two', h('div', 'row head', h('h2', '', 'الطقس والأنوار'), big('رجوع', back, 'go')), row('الطقس', 'wx', [['تلقائي', 'auto'], ['صحو', 'clear'], ['غائم', 'cloudy'], ['مطر', 'rain'], ['غبار', 'haze'], ['عاصفة', 'storm']]), row('الوقت', 'hour', [['تلقائي', 'auto'], ['نهار', 'day'], ['مغرب', 'dusk'], ['ليل', 'night']]), row('أنوار سيارتك', 'lamps', [['تلقائي', 'auto'], ['شغالة', 'on'], ['مطفية', 'off']])));
   }
   private settings(back: () => void) {
     const row = (label: string, options: [string, () => boolean, () => void][]) => { const g = h('div', 'opts'), draw = () => g.replaceChildren(...options.map(([t, is, run]) => { const b = h('button', is() ? 'on' : '', t) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { run(); draw(); }); return b; })); draw(); return h('div', 'row', h('span', '', label), g); };

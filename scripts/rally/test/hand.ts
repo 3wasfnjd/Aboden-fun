@@ -1,0 +1,11 @@
+// @ts-nocheck
+/** زر الهاند بريك والرجوع */
+import { WORLD } from '../src/map.ts'; import { World } from '../src/world/world.ts'; import { Game } from '../src/game/game.ts';
+void WORLD; const W = new World(), G = new Game(W as never), B = G.body, I = G.input.drive as any; G.input.poll = () => {}; G.police!.step = () => {}; G.start(); let bad = 0; const say = (ok: boolean, ...a: unknown[]) => { console.log(ok ? 'ok  ' : 'FAIL', ...a); if (!ok) bad++; };
+const go = (sec: number, o: any, each?: () => void) => { Object.assign(I, { steer: 0, throttle: 0, brake: 0, handbrake: 0 }, o); for (let k = 0; k < sec * 60; k++) { G.update(1 / 60); G.events.length = 0; each?.(); } };
+for (const v of [12, 25, 40]) { G.traffic!.step = () => {}; G.traffic!.cars.length = 0; const p = W.highway.point(3600, 1.8); G.put(p.y, p.x, v, p.h); let x = B.pos[0], y = B.pos[1], t = 0; go(9, { brake: 1 }, () => { if (B.speed > .6) t += 1 / 60; }); say(t > .8 && t < 7 && B.speed < -2, 'سيدا من', (v * 3.6).toFixed(0), 'يوقف في', t.toFixed(1) + 'ث', 'وبعدها يرجع', (B.speed * 3.6).toFixed(0), 'كم/س'); }
+// ضغطة قصيرة = لفة كاملة، وتطلع منها وجهها قدام وماشية
+for (const [name, v, steer, gas] of [['يمين', 18, 1, 1], ['يسار', 18, -1, 1], ['بدون دركسون', 25, 0, 0], ['سريع', 40, 1, 1], ['بطيء', 9, -1, 0]] as any) { const p = W.highway.point(3600, 1.8); G.put(p.y, p.x, v, p.h); let yaw = B.yaw, sum = 0, t = 0, end = 0; const f = () => { let d = B.yaw - yaw; d -= Math.round(d / 6.2831853) * 6.2831853; sum += d; yaw = B.yaw; t += 1 / 60; if (!end && t > .2 && !B.wheel.round) end = t; }; go(.15, { brake: 1, steer, throttle: gas }, f); go(2.6, { throttle: gas }, f); const beta = Math.atan2(B.sideSpeed, B.speed);
+  say(Math.abs(Math.abs(sum) - 6.283) < .35 && B.speed > (v > 10 ? 6 : 1.5) && Math.abs(beta) < .2, name, (sum * 57.3).toFixed(0) + '°', 'في', end.toFixed(2) + 'ث', 'من', (v * 3.6).toFixed(0), 'إلى', (B.speed * 3.6).toFixed(0), 'انحراف', beta.toFixed(2)); }
+{ G.spawn('yard'); go(1, {}); go(.5, { brake: 1 }); go(1.5, { brake: 1 }); say(B.speed < -2, 'من الوقوف يرجع على طول', (B.speed * 3.6).toFixed(0)); go(2, { throttle: 1 }); say(B.speed > 3, 'والبنزين يمشيها قدام', (B.speed * 3.6).toFixed(0)); }
+process.exitCode = bad ? 1 : 0;

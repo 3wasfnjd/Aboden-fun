@@ -3,6 +3,7 @@
  *
  *   input → Game.update(dt) → cameras, weather → FrameInput → Renderer.render → interface → sound
  */
+import { changed } from '../weather';
 import { reel, setStyle, setTall } from '../reel';
 import { DESERT, MAP, WORLD } from '../map';
 import { World } from '../world/world';
@@ -141,7 +142,7 @@ export class App {
     G.input.enabled = !this.ui?.modal; const hudKey = G.input.actions; G.update(dt); if (hudKey.has('hud')) this.toggleHud(); const h: HudState = G.hud; if (h.phase !== this.phase) this.enter(h.phase); this.ui?.update(h); if (p.audio) this.sound.update(G, h, dt, G.flow === 0, S.wiperPhase); this.mouse(dt);
     const sized = S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, now); if (sized) this.settle = SETTLE;
     // in the pause the picture stays as it is; it is drawn again only when something has changed
-    const paused = h.phase === 'pause'; if (paused && this.settle <= 0) { this.lastDraw = 0; if (p.stats) this.stats.show(now); return; } if (paused) this.settle--; const step = paused ? 0 : dt * G.flow; this.time += step; S.frame.flow = G.flow;
+    const paused = h.phase === 'pause'; if (this.skyAt !== changed.n) { this.skyAt = changed.n; this.settle = Math.max(this.settle, 14); } if (paused && this.settle <= 0) { this.lastDraw = 0; if (p.stats) this.stats.show(now); return; } if (paused) this.settle--; const step = paused ? 0 : dt * G.flow; this.time += step; S.frame.flow = G.flow;
     G.open = S.draw(this.moment(G), h, this.settings, this.time, step).tanY; if (this.tape.on) this.tape.frame(this.canvas); this.sent(); const cpu = performance.now() - t0, ms = this.lastDraw ? now - this.lastDraw : real; this.lastDraw = now; const T = S.R.timer.ms, gpu = T['(gpu)'] ?? 0; this.stats.add(ms, cpu, gpu, G.car.s);
     if (!paused) { this.pace.step(gpu, ms, now, h.phase === 'menu' || h.phase === 'finish' || h.phase === 'countdown' || G.view.cut, h.phase === 'replay' ? 'replay' : 'seat'); if (this.pace.relearn()) this.finer(); this.slow(ms); } if (p.stats) this.stats.show(now, `${h.phase} s ${G.car.s.toFixed(1)}  d ${G.car.d.toFixed(2)}  ${(G.car.speed * 3.6).toFixed(0)} km/h`); if (++this.pictures === p.frames) this.ready();
   }
@@ -182,6 +183,7 @@ export class App {
     const on = reel.live && reel.tall, s = this.canvas.style, H = innerHeight, w = Math.round(Math.min(innerWidth, H * 9 / 16)); s.left = on ? `${Math.round((innerWidth - w) / 2)}px` : '0'; s.right = on ? 'auto' : '0'; s.width = on ? `${w}px` : '100%'; this.scene.boost = on ? Math.sqrt(innerWidth / w) : 1; this.settle = SETTLE; document.documentElement.classList.toggle('tall', on);
   }
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
+  private skyAt = 0;
   private enter(ph: Phase) { const old = this.phase; this.phase = ph; if ((ph === 'replay') !== reel.live) { reel.live = ph === 'replay'; aim(reel.live ? false : smooth()); this.shape(); } if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */
   use(s: Settings) { aim(smooth()); this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.settle = SETTLE; }

@@ -35,6 +35,21 @@ fn apron(p: vec2f, d: f32) -> vec2f {
   var out = -99.0; if (o < r) { out = STOP_SIZE.x + sqrt(r * r - o * o); } let ks = array<vec2f, 5>(vec2f(34, 43.7), vec2f(60, 40.0), vec2f(88, 28.0), vec2f(128, 16.0), vec2f(172, 9.4));
   for (var k = 0; k < 4; k++) { if (a >= ks[k].x && a < ks[k + 1].x) { out = max(out, mix(ks[k].y, ks[k + 1].y, (a - ks[k].x) / (ks[k + 1].x - ks[k].x))); } } return vec2f(out - 1.5 - d, (1 - smoothstep(168, 182, a)) * step(0.0, d));
 }
+fn damp_at(z: f32) -> f32 { return max(max(z, .8 * smoothstep(0, .25, z)) * F.wet, F.air.z); }
+/** نور سيارتي: دائرتان قدامها، تكمّل بعيد وتخف */
+fn headlight(rel: vec3f, n: vec3f) -> vec3f {
+  if (F.lamps.x < .01) { return vec3f(0); } let p = beside(rel); if (p.y < CAR_LAMP.y || p.y > 130 || abs(p.x) > 45) { return vec3f(0); } var e = 0.0;
+  for (var k = 0; k < 2; k++) { let d = p - vec3f(CAR_LAMP.x * f32(k * 2 - 1), CAR_LAMP.yz); let y = max(d.y, .02); let t = d.xz / y; let far = length(d); let l = -(F.carX * d.x + F.carY * d.y + F.carZ * d.z) / far; let wide = exp(-t.x * t.x * 12) + .16 * exp(-t.x * t.x * 1.6); let up = exp(-sq(t.y + .04) * 16) * mix(1.0, .22, smoothstep(-.012, .035, t.y)); e += wide * up * smoothstep(.2, 3.2, y) / (1 + sq(y / 24)) * mix(max(dot(n, l), 0), 1, .42); }
+  return vec3f(1, .90, .72) * (e * F.lamps.x * mix(.16, 1.0, F.airLow.w) * 4.2);
+}
+/** أعمدة وسط الخط السريع: بقعة تحت كل عمود */
+fn street(s: f32, d: f32) -> vec3f { if (F.airLow.w < .3) { return vec3f(0); } let a = (fract(s / LAMP_GAP + .5) - .5) * LAMP_GAP; let b = abs(d - MAP_WALL) - 3; return vec3f(1, .74, .44) * (1.5 * smoothstep(.3, .9, F.airLow.w) * exp(-a * a / 260 - b * b / 90)); }
+/** أنوار المحطة: المظلة والمباني والكشك والساحة */
+fn station_light(p: vec2f) -> vec3f {
+  if (F.airLow.w < .3) { return vec3f(0); } var e = p - STOP_AT.xy; e.y -= round(e.y / PERIOD) * PERIOD; if (dot(e, e) > 14400) { return vec3f(0); } let s = sin(STOP_AT.z); let c = cos(STOP_AT.z); let q = vec2f(e.x * s + e.y * c, e.x * c - e.y * s);
+  let a = max(abs(q - vec2f(0, -8)) - vec2f(17, 8), vec2f(0)); let b = max(abs(q - vec2f(4, 15)) - vec2f(17, 1), vec2f(0)); let k = max(abs(q - vec2f(-34, -18)) - vec2f(3, 2), vec2f(0)); let f = q / vec2f(46, 34);
+  return 1.7 * (vec3f(.95, .97, 1.0) * exp(-dot(a, a) / 60) * .95 + vec3f(1, .86, .62) * (exp(-dot(b, b) / 30) * .7 + exp(-dot(k, k) / 26) * .7) + vec3f(1, .9, .74) * exp(-dot(f, f)) * .16) * smoothstep(.3, .9, F.airLow.w);
+}
 fn shade_at(p: vec2f) -> f32 { return tree_shade(p) * station_sun(p); }
 fn tree_shade(p: vec2f) -> f32 { let q = vec2f((p.x - 120) / 768, (p.y - floor(p.y / PERIOD) * PERIOD - 1500) / 3072); if (any(q < vec2f(0)) || any(q > vec2f(1))) { return 1.0; } return textureSampleLevel(shadeTex, linearClamp, q, 0).r; }
 struct Foot { d: f32, s: f32, z: f32, h: f32 }
@@ -88,7 +103,7 @@ fn stripe(x: f32, w: f32, px: f32) -> f32 { return sat((w * .5 - abs(x)) / px + 
     let cover = select(mix(.82, .45 + .55 * smoothstep(-.5, .4, row + (grit2 - .5) * 1.8), near_), 1.0, id > .62); let leafy = crop * (.55 + .9 * grit2) * mix(1.0, .82 + .18 * row, near_); var field = mix(soil, leafy, cover * mix(.8, 1.0, 1 - near_)); if (id < .22) { field = soil * (.85 + .15 * row * near_); }
     base = mix(base, mix(soil * 1.15, field, inside), zone.r); let tilt_ = cos(along * 6.28318 / .95) * .15 * inside * near_; let dirn = select(vec2f(1, 0), vec2f(0, 1), id > .5); n = normalize(n + vec3f(dirn * tilt_, 0) + vec3f((grit2 - .5) * .5 * near_ * zone.r, (r3.x) * .3 * near_ * zone.r, 0)); base *= 1 - .22 * pressed;
   }
-  let damp = max(zone.g, .8 * smoothstep(0, .25, zone.g)) * F.wet; base *= mix(vec3f(1), vec3f(.50, .64, .80), damp);
+  let damp = damp_at(zone.g); base *= mix(vec3f(1), vec3f(.50, .64, .80), damp);
   var rough = mix(.85, .55, damp); var spec = .35; var sky = 0.0; var ao = q.a; var black = 0.0; var road = Foot(99, 0, 0, 0);
   if (MAP_ROAD) {
     road = foot(p); let d = road.d; let mir = MAP_OTHER - d; let ours = max(OUR_L - d, d - OUR_R); let theirs = max(OUR_L - mir, mir - OUR_R); let door = apron(p, d); if (door.x > 0 && d > OUR_R + .5) { discard; } let e = mix(min(ours, theirs), -3.2, door.y * smoothstep(5.0, 7.0, d) * step(d, OUR_R + 1.2)); let side = select(d, mir, theirs < ours); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(p.y), 1e-4); let s = road.s * select(1.0, -1.0, theirs < ours);
@@ -97,14 +112,15 @@ fn stripe(x: f32, w: f32, px: f32) -> f32 { return sat((w * .5 - abs(x)) / px + 
     let w1 = stripe(side + 7.46, .16, px); let w2 = stripe(side - 7.46, .16, px); let on = smoothstep(0, .1 + pl, fract(s / 9) * 9) * smoothstep(3.0 + pl, 3.0 - .1, fract(s / 9) * 9); let lanes = (stripe(side + MAP_LANE, .14, px) + stripe(side, .14, px) + stripe(side - MAP_LANE, .14, px)) * mix(on, .33, smoothstep(1.5, 5, pl)); let scuff = .62 + .38 * smoothstep(.30, .55, creep + (grit - .5) * .6);
     tar = mix(tar, vec3f(.62, .61, .58), sat(w2 + lanes) * scuff); tar = mix(tar, vec3f(.62, .40, .06), w1 * scuff); let eye_ = step(.965, fract(s / 9 + .02)) ; tar = mix(tar, MAP_SAND * .9, dust);
     tar = mix(tar, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - .6 * dust));   // مطاط الكفرات
-    let nt = normalize(vec3f(i.n.xy + (vec2f(grit, creep) - .5) * .10 * smoothstep(50, 10, far), i.n.z)); base = mix(base, tar, black); n = normalize(mix(n, nt, black)); rough = mix(rough, mix(.46, .7, dust), black); spec = mix(spec, 1.0, black); ao = mix(ao, 1.0, black); let g = sat(1 - dot(v, i.n)); sky = black * (1 - dust) * (.04 + .55 * pow(g, 7.0));
+    let wr = F.air.z * black; let puddle = smoothstep(.60, .74, ripples(vec2f(s / 2.4, side) / 11.0).b * .6 + ripples(vec2f(s / 1.6, side) / 3.7).b * .4) * wr; tar *= 1 - .45 * wr; let nt = normalize(vec3f(i.n.xy * 1.0 + (1 - puddle) * (vec2f(grit, creep) - .5) * .10 * smoothstep(50, 10, far), i.n.z)); base = mix(base, tar, black); n = normalize(mix(n, nt, black)); rough = mix(rough, mix(.46, .7, dust), black); spec = mix(spec, 1.0, black); ao = mix(ao, 1.0, black); let g = sat(1 - dot(v, i.n)); sky = black * (1 - dust) * (.04 + .55 * pow(g, 7.0)); rough = mix(rough, .16, wr * .8); sky = max(sky, wr * (.05 + .90 * pow(g, 4.5)) + puddle * .13 * (1 - wr * pow(g, 4.5)));
     // سراب: الإسفلت البعيد يعكس السماء
-    let low = asin(clamp(dot(v, i.n), 0, 1)); sky = max(sky, black * .82 * smoothstep(.020, .008, low) * smoothstep(110, 260, far)); let wall = abs(d - MAP_WALL); ao *= mix(1.0, .62 + .38 * smoothstep(.2, 1.3, wall), step(wall, 1.4)); _ = eye_;
+    let low = asin(clamp(dot(v, i.n), 0, 1)); sky = max(sky, black * .82 * F.air.x * (1 - F.airTop.w) * smoothstep(.020, .008, low) * smoothstep(110, 260, far)); let wall = abs(d - MAP_WALL); ao *= mix(1.0, .62 + .38 * smoothstep(.2, 1.3, wall), step(wall, 1.4)); _ = eye_;
   }
   let uc = under_car(i.rel + V.cam); let sun = q.b * tree * sun_car(i.rel + V.cam + n0 * .01, i.pos.xy) * mix(1.0, uc, .6); let NoL = max(dot(n, F.sunDir), 0); let wrap = mix(NoL, sqrt(NoL * max(dot(n0, F.sunDir), 0)), .35); let e = F.sunColor * F.sun * mix(q.b, sun, 1.0); let amb = ambient_eval(ambient_fetch(vec2f(0), .2), n) * ao * beside_sky(i.rel) * uc;
   var c = base * (amb + e * wrap * .31831) + e * NoL * shine(n, v, rough) * spec; if (sky > 0) { let r = reflect(-v, normalize(mix(n, i.n, .8))); c = mix(c, sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))) * uc, sky); }
+  { var lit = headlight(i.rel, n) + station_light(p); if (MAP_ROAD) { lit += street(road.s, road.d); } c += base * lit * 1.25 + lit * black * .05 * F.air.z; }
   // لمعة حبيبات الرمل بعكس الشمس
-  if (far < 22) { let cell = floor(p * 90); let h = hash1((u32(i32(cell.x)) * 1597334677u) ^ (u32(i32(cell.y)) * 3812015801u)); let g = pow(sat(dot(reflect(-F.sunDir, normalize(n + (vec3f(h, fract(h * 17.3), .8) - .5) * 1.1)), v)), 90.0); c += e * g * step(.95, h) * .10 * smoothstep(22, 4, far) * (1 - black) * (1 - zone.r) * (1 - F.wet); }
+  if (far < 22) { let cell = floor(p * 90); let h = hash1((u32(i32(cell.x)) * 1597334677u) ^ (u32(i32(cell.y)) * 3812015801u)); let g = pow(sat(dot(reflect(-F.sunDir, normalize(n + (vec3f(h, fract(h * 17.3), .8) - .5) * 1.1)), v)), 90.0); c += e * g * step(.95, h) * .10 * smoothstep(22, 4, far) * (1 - black) * (1 - zone.r) * (1 - F.wet) * F.air.y * (1 - F.airTop.w); }
   return vec4f(c, 1);
 }
 
@@ -145,7 +161,8 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
   // المعدن المضروب: خدوش وغبرة
   if (i.bad > .02) { let q = floor(i.at * vec3f(26, 60, 60)); let h = fract(sin(dot(q, vec3f(12.9, 78.2, 37.7))) * 43758.5); let k = .55 * sat(i.bad * 1.3 - h * .9) * step(.4, a); base = mix(base, vec3f(.09, .085, .08), k * .8); gloss *= 1 - .7 * sat(i.bad * 1.4); if (a > .1 && a < .3 && i.bad > .35) { glow *= .04; base *= .3; } }
   let sun = F.sunColor * F.sun * sun_baked(i.rel + V.cam); let NoL = max(dot(n, F.sunDir), 0); let leaf = select(select(0.0, .35, kind == 1u || kind == 2u), .55 * i.uv.x, kind == 7u); let amb = ambient_eval(ambient_fetch(vec2f(0), 1), n) * mix(.55, 1.0, sat((n.z + 1) * .5 + .2)); var c = base * (amb + sun * (NoL * (1 - leaf) + leaf * .8 * sat(.5 + .5 * dot(-n, F.sunDir))) * .31831) + glow;
-  if (gloss > 0) { let r = reflect(-v, n); let f = fresnel1(.04, max(dot(n, v), .02)) * gloss; var m = sky_color(vec3f(r.xy, abs(r.z))); if (r.z < 0) { m = MAP_SAND * .55; } c = mix(c, m, f) + sun * NoL * ggx(sat(dot(n, normalize(F.sunDir + v))), NoL, max(dot(n, v), .05), .22) * .04 * gloss; } return vec4f(c, 1);
+  { let lit = headlight(i.rel, n) + station_light((i.rel + V.cam).xy) * (.35 + .65 * abs(n.z)); c += base * lit * 1.1; if (i.uv.x > 1.5) { c += print * print * .5 * smoothstep(.3, .9, F.airLow.w); } }
+  if (gloss > 0) { let r = reflect(-v, n); let f = fresnel1(.04, max(dot(n, v), .02)) * gloss; var m = sky_color(vec3f(r.xy, abs(r.z))); if (r.z < 0) { m = MAP_SAND * .55 * F.air.x; } c = mix(c, m, f) + sun * NoL * ggx(sat(dot(n, normalize(F.sunDir + v))), NoL, max(dot(n, v), .05), .22) * .04 * gloss; } return vec4f(c, 1);
 }
 /** ظل بسيط تحت الأشياء، ممدود بعكس الشمس */
 struct ShadeOut { @builtin(position) pos: vec4f, @location(0) at: vec2f, @location(1) @interpolate(flat) k: f32 }
@@ -160,7 +177,7 @@ struct RoadOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
 /** more.y = وسط الطريق على y: الطريق كله ينتقل مع لفة العالم مرة وحدة، وإلا تمدد مثلث منه بعرض العالم وطلع شارع معلق */
 @vertex fn road_vertex(@location(0) at: vec3f, @location(1) c: vec4f, @location(2) n: vec3f, @location(3) more: vec2f) -> RoadOut { var o: RoadOut; let turns = floor(V.cam.y / PERIOD + .5 - more.y / PERIOD); let w = vec3f(at.x, at.y + turns * PERIOD, at.z); o.rel = w - V.cam; o.p = w.xy; o.n = n; o.c = c; o.lap = more.x; o.pos = V.viewProj * vec4f(o.rel * (1 - .0004), 1); return o; }
 @fragment fn road_fragment(i: RoadOut) -> @location(0) vec4f {
-  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let kind = i.c.w; let yard = kind > 3.5 && kind < 4.5; let w = i.c.z; let e = abs(i.c.x) - w; let d = select(i.c.x, p.x, yard); let s = select(i.c.y, p.y, yard); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(s), 1e-4); let zone = zone_at(p); let damp = max(zone.g, .8 * smoothstep(0, .25, zone.g)) * F.wet; let amp = amp_at(p);
+  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let kind = i.c.w; let yard = kind > 3.5 && kind < 4.5; let w = i.c.z; let e = abs(i.c.x) - w; let d = select(i.c.x, p.x, yard); let s = select(i.c.y, p.y, yard); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(s), 1e-4); let zone = zone_at(p); let damp = damp_at(zone.g); let amp = amp_at(p);
   if (kind < 9.5 && i.n.z > .5) { let f = foot(p); let mir = MAP_OTHER - f.d; if (max(min(f.d - OUR_L, OUR_R - f.d), min(mir - OUR_L, OUR_R - mir)) > 0 && abs(i.rel.z + V.cam.z - f.z) < 1.2) { discard; } if (e > .1 && i.lap > .5) { discard; } }
   let conc = ripples(vec2f(s, i.rel.z + V.cam.z) / 2.7).b; var side_ = vec3f(0); if (kind > 9.5) { let c0 = vec3f(.42, .40, .37) * (.85 + .3 * conc); let nl = max(dot(i.n, F.sunDir), 0); side_ = c0 * (ambient_eval(ambient_fetch(vec2f(0), 1), i.n) * .8 + F.sunColor * F.sun * nl * .31831); }
   let creep = ripples(vec2f(s / 47, d / 21)).b * .6 + ripples(vec2f(s / 11, d / 7)).b * .4; let grit = ripples(vec2f(s, d) / 1.7).b; let r3 = ripples(near_uv(i.rel.xy, .43)).xyz * 2 - 1; let tone = ripples(p / 71.0).b - .5;
@@ -175,7 +192,7 @@ struct RoadOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
   // المطر: لمعة وبرك صغيرة تعكس السماء
   let pool = smoothstep(.54, .66, ripples(p / 23.0).b * .7 + ripples(p / 6.1).b * .3 + worn * .06) * damp * black; tar *= 1 - .42 * damp; var base = mix(gravel, tar, black); var n = normalize(i.n + vec3f((vec2f(grit, creep) - .5) * .12 * smoothstep(50, 10, far) * (1 - pool), 0)); n = normalize(mix(n + vec3f(r3.xy * .25 * (1 - black) * smoothstep(26, 5, far), 0), i.n, pool)); let rough = mix(.88, mix(mix(.48, .72, dust), .10, max(damp * .55, pool)), black);
   let uc = under_car(i.rel + V.cam); let q = textureSampleLevel(sunGround, linearRepeat, p / 1024.0, 1); let lit = mix(1.0, q.b, sat(amp * 1.15)) * shade_at(p) * mix(1.0, uc, .6) * sun_car(i.rel + V.cam + i.n * .01, i.pos.xy); let nl = max(dot(n, F.sunDir), 0); let E = F.sunColor * F.sun * lit; var c = base * (ambient_eval(ambient_fetch(vec2f(0), .2), n) * beside_sky(i.rel) * uc + E * nl * .31831) + E * nl * shine(n, v, rough) * mix(.4, 1.0, black);
-  let g = sat(1 - dot(v, n)); let f = black * (1 - dust * .8) * mix(.03 + .45 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)) ; let r = reflect(-v, n); var m = sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))); m = mix(m, vec3f(.030, .034, .022) * (.4 + F.sky), zone.g * exp(-abs(r.z) * 7) * .55); c = mix(c, m * uc, sat(f)); return vec4f(select(c, side_, kind > 9.5), 1);
+  let g = sat(1 - dot(v, n)); let f = black * (1 - dust * .8) * mix(.03 + .45 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)) ; let r = reflect(-v, n); var m = sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))); m = mix(m, vec3f(.030, .034, .022) * (.4 + F.sky), zone.g * exp(-abs(r.z) * 7) * .55); c = mix(c, m * uc, sat(f)); { let f2 = foot(p); c += base * (headlight(i.rel, n) + station_light(p) + street(f2.s, f2.d)) * 1.25; } return vec4f(select(c, side_, kind > 9.5), 1);
 }
 const EDGE_ = 2.6;
 
@@ -187,5 +204,27 @@ struct TreeOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
 }
 @fragment fn tree_fragment(i: TreeOut) -> @location(0) vec4f {
   let t = textureSample(treeTex, linearClamp, i.uv); let a = t.a * (1 + .35 * smoothstep(0, 3, log2(max(fwidth(i.uv.x) * 2048, 1)))); if (a < .42) { discard; } let base = t.rgb * t.rgb * i.tint; let v = normalize(-i.rel); let r = normalize(cross(vec3f(0, 0, 1), v)); let n = normalize(r * i.q.x * .9 + vec3f(0, 0, 1) * (i.q.y * .5 + .15) + v * .55); let E = F.sunColor * F.sun; let nl = max(dot(n, F.sunDir), 0); let thru = pow(sat(dot(-v, F.sunDir)), 4.0); let low = mix(.55, 1.0, sat(i.q.y + .9));
-  let amb = ambient_eval(ambient_fetch(vec2f(0), 2), n) * low; return vec4f(base * (amb + E * (nl * .75 + .12 + thru * 1.1) * .31831), 1);
+  let amb = ambient_eval(ambient_fetch(vec2f(0), 2), n) * low; return vec4f(base * (amb + E * (nl * .75 + .12 + thru * 1.1) * .31831) + base * headlight(i.rel, n), 1);
 }
+
+// ---------------------------------------------------------------- أنوار السيارات والأعمدة: وهج، وبقعة على الأرض
+struct GlowOut { @builtin(position) pos: vec4f, @location(0) q: vec2f, @location(1) @interpolate(flat) c: vec4f }
+@vertex fn glow_vertex(@builtin(vertex_index) vi: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) d: vec4f) -> GlowOut {
+  let q = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2 - 1; var o: GlowOut; o.q = q; o.c = b; var rel = a.xyz - V.cam;
+  if (b.w < .5) { let far = length(rel); rel -= rel / max(far, .01) * min(.45, far * .3); let r = max(a.w, far * V.tanX / V.size.x * 2.6); o.c = vec4f(b.rgb * sq(a.w / r) * mix(1.0, 2.2, smoothstep(40, 300, far)), 0); rel += (V.right * q.x + V.up * q.y) * r; } else { let side = vec2f(d.y, -d.x); rel += vec3f(d.xy * ((q.y * .5 + .5) * d.z) + side * (q.x * a.w), d.w * (q.y * .5 + .5) * d.z); }
+  o.pos = V.viewProj * vec4f(rel, 1); return o;
+}
+@fragment fn glow_fragment(i: GlowOut) -> @location(0) vec4f {
+  if (i.c.w > .5) { let y = i.q.y * .5 + .5; let w = .16 + .84 * y; let x = i.q.x / w; return vec4f(i.c.rgb * exp(-x * x * 3.2) * smoothstep(0, .16, y) * (1 - smoothstep(.25, 1.0, y)) * (1 - smoothstep(.75, 1.0, abs(i.q.x))), 0); }
+  let r = dot(i.q, i.q); if (r > 1) { discard; } return vec4f(i.c.rgb * (exp(-r * 34) * 3.2 + exp(-r * 6) * .22) * (1 - r), 0);
+}
+// ---------------------------------------------------------------- المطر، ورمل العاصفة الطاير
+struct DropOut { @builtin(position) pos: vec4f, @location(0) x: f32, @location(1) @interpolate(flat) c: vec4f }
+@vertex fn drop_vertex(@builtin(vertex_index) vi: u32, @builtin(instance_index) id: u32) -> DropOut {
+  let sand = id >= 8192u; let box = select(vec3f(26, 26, 15), vec3f(46, 46, 9), sand); let h = vec3f(hash1(id * 3u + 1u), hash1(id * 3u + 2u), hash1(id * 3u + 7u)); let own = fract(h.x * 91.7);
+  let vel = select(vec3f(3.5, 1.5, -15 - 5 * own), vec3f(17 + 9 * own, 6 + 3 * own, sin(F.time * 2 + h.y * 40) * .8), sand); let base = select(V.cam, vec3f(V.cam.xy, F.carPos.z + 3.6), sand);
+  var rel = (fract(h + (vel * F.time - base) / box) - .5) * box + base - V.cam; var dir = (vel - V.camStep / max(F.dt, .004)) * .026; let l = length(dir); dir *= min(1.0, select(1.0, .55, sand) / max(l, .01));
+  let far = length(rel); let q = vec2f(f32(vi & 1u) * 2 - 1, f32(vi >> 1u)); let side = normalize(cross(dir, rel) + vec3f(1e-5, 0, 0)); let w = max(select(.006, .009, sand), far * V.tanX / V.size.x * 1.1); rel += dir * (q.y - .5) + side * (q.x * w); let thin = select(.006, .009, sand) / w;
+  let show = smoothstep(.8, 2.2, far) * smoothstep(box.x * .5, box.x * .32, length(rel.xy)); let lit = (F.airLow.rgb + F.airTop.rgb) * .5 + headlight(rel, -normalize(rel)) * .9 + station_light((rel + V.cam).xy) * .5; let tint = select(vec3f(1.05), vec3f(1.25, 1.02, .72), sand); var o: DropOut; o.x = q.x; o.c = vec4f(lit * tint, show * thin * select(1.0, .50 * (.3 + .7 * own), sand)); o.pos = V.viewProj * vec4f(rel, 1); return o;
+}
+@fragment fn drop_fragment(i: DropOut) -> @location(0) vec4f { let a = i.c.w * (1 - i.x * i.x); return vec4f(i.c.rgb * a, a); }

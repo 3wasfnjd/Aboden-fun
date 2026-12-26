@@ -13,6 +13,8 @@ struct Frame {
   carSD: vec2f, speed: f32, dt: f32,
   lamps: vec4f,                         // head lamps, lamp pod, brake lamps, tail lamps: 0..1
   dim: array<vec4f, 7>,                 // مقاسات السيارة: vehicle.ts
+  airTop: vec4f, airLow: vec4f,         // السماء فوق + الغيم، والأفق + الليل: weather.ts
+  air: vec4f,                           // إضاءة الأرض، وهج الشمس، بلل، غبار
 }
 
 struct View {
