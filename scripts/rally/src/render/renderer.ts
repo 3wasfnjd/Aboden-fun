@@ -1,4 +1,6 @@
 /** The picture: all passes of a frame in their order. See docs/ARCHITECTURE.md. */
+import { reel } from '../reel';
+import { ReelPass } from './reel';
 import { DESERT } from '../map';
 import type { Gpu } from '../core/gpu';
 import { FULLSCREEN, Timer, bufferOf, shader, target } from '../core/gpu';
@@ -136,8 +138,8 @@ export class Renderer {
     for (let m = 1; m < 6; m++) this.fullscreen(enc, 'down', [v(t.world, m)], this.bind('down' + m, this.pass1, [v(t.world, m - 1), v(t.depth), v(this.noise)]), this.main.slot, 'clear', 'down');
   }
   /** The whole frame, to the canvas. */
-  render(i: FrameInput, out: GPUTextureView) { const enc = this.gpu.device.createCommandEncoder(); this.timer.begin(); this.prepare(i); this.car.prepare(i); this.world(enc, i); const hdr = this.hdr = this.car.encode(enc, i, this.t.world); if (this.film && this.useFilm) { const look = i.look ?? (i.cockpit ? HERO : OUTSIDE); if (i.cut) this.film.cut(); this.film.render(enc, hdr.createView({ baseMipLevel: 0, mipLevelCount: 1 }), out, { ...look, grain: look.grain * (i.grain ?? 1), autoExposure: i.autoExposure ?? 1, time: i.time, frame: this.frame, dt: i.dt }); } else this.show(enc, hdr, out); const done = this.timer.end(enc); this.gpu.queue.submit([enc.finish()]); done(); }
-  useFilm = true;
+  render(i: FrameInput, out: GPUTextureView) { const enc = this.gpu.device.createCommandEncoder(); this.timer.begin(); this.prepare(i); this.car.prepare(i); this.world(enc, i); let hdr = this.hdr = this.car.encode(enc, i, this.t.world); const show = reel.live && this.film && this.useFilm ? this.reel ??= new ReelPass(this) : null, screen = out; if (show) { hdr = show.before(enc, i, hdr); out = show.target; } else if (this.reel) { this.reel.free(); this.reel = null; } if (this.film && this.useFilm) { const look = i.look ?? (i.cockpit ? HERO : OUTSIDE); if (i.cut) this.film.cut(); this.film.render(enc, hdr.createView({ baseMipLevel: 0, mipLevelCount: 1 }), out, { ...look, grain: look.grain * (i.grain ?? 1), autoExposure: i.autoExposure ?? 1, time: i.time, frame: this.frame, dt: i.dt }); } else this.show(enc, hdr, out); show?.after(enc, i, screen); const done = this.timer.end(enc); this.gpu.queue.submit([enc.finish()]); done(); }
+  private reel: ReelPass | null = null; useFilm = true;
   /** Copy a rgba16float picture to the CPU (tests). */
   async read(t: GPUTexture): Promise<{ w: number; h: number; data: Uint16Array }> {
     const d = this.gpu.device, row = Math.ceil(t.width * 8 / 256) * 256, tmp = target(d, { w: t.width, h: t.height, format: HDR, usage: 1 | 16 }), b = d.createBuffer({ size: row * t.height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), enc = d.createCommandEncoder();

@@ -28,7 +28,15 @@ export class Director {
   shotAt(s: number): Shot | null { return this.shots.find(q => s >= q.from && s < q.to) ?? null; }
 
   /** إعادة من أي مكان: لقطات متنوعة تُختار من مسار السيارة نفسه، وكل كاميرا ثابتة نتأكد أنها تشوف السيارة. */
-  planFree(tape: Tape) {
+  /** سرعة العرض العادية؛ الأكشن أسرع شوي */ tempo = 1;
+  /** أقوى لحظات الشريط: تفحيط، صدمات، طيران، سرعة. يرجع مقاطع مرتبة بالوقت، ووقت القمة في كل واحد */
+  moments(tape: Tape, total = 17): { a: number; b: number; peak: number }[] {
+    const c = newCarState(), H = .25, end = tape.seconds, n = Math.floor(end / H), S = new Float32Array(n + 1), L = 3.4; for (let i = 0; i <= n; i++) { tape.at(i * H, c); const v = Math.hypot(c.vx, c.vy), side = Math.abs(c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw)); S[i] = v < 2 ? -.6 : Math.min(side / 6, 1.6) + .7 * sst(24, 55, v) + .3 * Math.min(Math.abs(c.yawRate), 1.5); }
+    let up = -1; for (const { t, e } of tape.events) { const i = Math.min(n, Math.round(t / H)); if (e.type === 'hit') S[i] += 5 * e.strength; if (e.type === 'liftOff') up = t; if (e.type === 'land' && up >= 0) { S[i] += 9 * Math.min(t - up, .9); up = -1; } }
+    const jumps = tape.jumps.map(k => tape.timeOf(k)), k = Math.round(L / H), all: { a: number; v: number; peak: number }[] = []; for (let i = 0; i + k <= n; i++) { let v = 0, top = -9, at = i; for (let j = 0; j < k; j++) { v += S[i + j]; const q = S[i + j] - .05 * Math.abs(j - k * .55); if (q > top) { top = q; at = i + j; } } if (jumps.some(q => q > i * H && q < (i + k) * H)) v -= 50; all.push({ a: i * H, v, peak: at * H }); }
+    const out: { a: number; b: number; peak: number }[] = []; for (const q of all.sort((p, q) => q.v - p.v)) { if (out.length * L >= total - L * .5 || q.v < -20) break; if (out.every(p => q.a >= p.b + .4 || q.a + L <= p.a - .4)) out.push({ a: q.a, b: q.a + L, peak: q.peak }); } return out.sort((p, q) => p.a - q.a);
+  }
+  planFree(tape: Tape, o: { fast?: boolean; slow?: boolean; best?: boolean } = {}) {
     const T = this.track, c = newCarState(), at = { s: 0, d: 0 }, ground = (x: number, y: number, s: number) => { T.project(x, y, s, at); return T.height(at.s, at.d); }, end = this.end = tape.seconds; this.first = 0; this.cuts = []; this.holes = []; this.slow = [];
     const speed = (t: number) => { tape.at(t, c); return Math.hypot(c.vx, c.vy); }, jumps = tape.jumps.map(k => tape.timeOf(k)); let seed = 7; const rnd = () => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 4294967296; };
     const spot = (a: number, b: number): Shot | null => {
@@ -42,7 +50,7 @@ export class Director {
     const low = (name: string, o: Partial<Shot>, t: number): Shot => ({ name: name + t.toFixed(2), from: 0, to: 0, fov: 50, kind: 'low', t0: t, ...o } as Shot), side = VEHICLE.half + .92, long = VEHICLE.chase - .1, stand = null;
     const kinds: (((t: number) => Shot) | null)[] = [stand, t => low('ride', { x: -.5, y: -7.6 * long, z: 1.25, fov: 46 }, t), stand, t => ({ ...CHASE, name: 'chase' + t.toFixed(1) }), t => low('front', { x: 1.4, y: 12.6, lead: -1.7, z: .55, fov: 32, aim: [0, 1.6, .9] }, t), t => low('rear', { x: .6, y: -8.6 * long, lead: .4, z: .72, fov: 42, aim: [.1, -1.5, 1] }, t), stand,
       t => low('left', { x: 5.3, y: 1.8, lead: -1.7, z: .72, fov: 50, aim: [.3, .4, .85] }, t), t => low('wheel', { kind: 'clamp', x: side, y: .02, z: .60, fov: 62, aim: [VEHICLE.half + .08, 1.5, .38] }, t), stand, stand, t => low('drone', { x: .3, y: -13, lead: -8, z: 7, h2: 4.2, fov: 58, aim: [0, 5, .4] }, t), stand, t => low('right', { x: -5.1, y: 2.6, lead: -2.6, z: .85, fov: 46, aim: [-.2, .2, .85] }, t)];
-    let t = 0, k = 0; while (t < end - .05) { const still = speed(Math.min(t + 1, end)) < 2.5; let b = Math.min(end, t + (still ? 6 : 3.4 + 1.6 * rnd())); if (end - b < 1.6) b = end; const j = jumps.find(q => q > t + .02 && q < b); if (j) b = j; const make = still ? stand : kinds[k++ % kinds.length], shot = make ? make(t) : spot(t, b) ?? low('left', { x: k & 2 ? 5.3 : -5.3, y: -1.2, z: .9, lead: 1.2, fov: 50, aim: [0, .4, .9] }, t); this.cuts.push({ t0: t, t1: b, shot }); t = b; } if (!this.cuts.length) this.cuts.push({ t0: 0, t1: end, shot: CHASE });
+    const top = o.best || o.slow ? this.moments(tape) : [], parts = o.best && top.length && end > 19 ? top.map(q => [q.a, q.b]) : [[0, end]]; this.tempo = o.fast ? 1.22 : 1; let k = 0; for (const [from, end] of parts) { let t = from; while (t < end - .05) { const still = speed(Math.min(t + 1, end)) < 2.5; let b = Math.min(end, t + (still ? 6 : o.fast ? 1.5 + .9 * rnd() : 3.4 + 1.6 * rnd())); if (end - b < (o.fast ? 1.0 : 1.6)) b = end; const j = jumps.find(q => q > t + .02 && q < b); if (j) b = j; const make = still ? stand : kinds[k++ % kinds.length], shot = make ? make(t) : spot(t, b) ?? low('left', { x: k & 2 ? 5.3 : -5.3, y: -1.2, z: .9, lead: 1.2, fov: 50, aim: [0, .4, .9] }, t); this.cuts.push({ t0: t, t1: b, shot }); t = b; } } for (let i = 1; i < parts.length; i++) this.holes.push([parts[i - 1][1], parts[i][0]]); this.first = parts[0][0]; this.end = parts[parts.length - 1][1]; if (o.slow) for (const q of top) if (tape.seconds > 6) this.slow.push([q.peak - .55, q.peak + .75, .4]); if (!this.cuts.length) this.cuts.push({ t0: 0, t1: end, shot: CHASE });
     let up = -1; for (const { t, e } of tape.events) { if (e.type === 'liftOff') up = t; if (e.type === 'land' && up >= 0) { if (t - up > .32) this.slow.push([up - .1, t + .35, .45]); up = -1; } } const hits = tape.events.filter(q => q.e.type === 'hit' && q.e.strength > .3).map(q => q.t); for (const t of hits.slice(-6)) this.slow.push([t - .15, t + .7, .4]);
   }
 
@@ -98,7 +106,7 @@ export class Director {
   /** The camera at the time t. */
   at(t: number): Cut { const C = this.cuts; let i = 0; while (i < C.length - 1 && t >= C[i + 1].t0) i++; return C[i]; }
   /** Speed of the pictures at the time t: 1, or slower at the great moments. */
-  rate(t: number): number { let r = 1; if (this.at(t).shot.kind !== 'cockpit') for (const [a, b, v] of this.slow) if (t > a && t < b) r = Math.min(r, 1 + (v - 1) * clamp(Math.min((t - a) / .10, (b - t) / .22), 0, 1)); return r; }
+  rate(t: number): number { const T = this.tempo; let r = T; if (this.at(t).shot.kind !== 'cockpit') for (const [a, b, v] of this.slow) if (t > a && t < b) r = Math.min(r, T + (v - T) * clamp(Math.min((t - a) / .10, (b - t) / .22), 0, 1)); return r; }
   /** t, or the other end of the hole when t lies in one. */
   skip(t: number, back: boolean): number { for (const [a, b] of this.holes) if (t >= a && t < b) return back ? a - 1e-3 : b; return t; }
 

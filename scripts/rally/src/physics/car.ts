@@ -60,7 +60,7 @@ export class Car {
   /** بعد الحوادث: قوة المكينة الباقية، وسحب الدركسون لجهة بالراديان */ fit = 1; pull = 0;
   /** القيادة بقانون كساب وهجولة: الدركسون يتحكم بسرعة لف السيارة، والجنب يتلاشى بمعدل ثابت، وزر التفحيط يرخيه. النوابض والأرض تبقى حقيقية. من driver.ts:
    *  turn = الدركسون، gas/stop = الدواسات، hand = زر التفحيط، back = رجوع */
-  readonly wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false }; /** أقصى سرعة م/ث، وقوة الانطلاق */ top = 60; kick = 1;
+  readonly wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false, /** هاند بريك: الخلفية واقفة */ lock: false }; /** أقصى سرعة م/ث، وقوة الانطلاق */ top = 60; kick = 1;
   /** لف حر والسيارة ماشية ٠ … ١، وسرعته بالراديان */ twirl = 0; rate = 0;
   /** التفحيط: دوران الكفرات بالمكان ٠ … ١، ولفّة حول المقدمة −١ … ١، ودفع مع الحركة */ burn = 0; whirl = 0; push = 0; /** نهاية الدوران: يهدأ بدل ما يكمل لف */ settle = 0;
   /** seconds in the air; seconds since the last hit; hardest hit and scrape of the last step in m/s and the side of it */
@@ -164,7 +164,7 @@ export class Car {
     // ---- clutch, gears, differentials, brakes; the wheels push back on the body when they speed up or are stopped (nose up or down in the air)
     const v4 = this.spinV, before = v4[0] + v4[1] + v4[2] + v4[3]; this.drive.step(c.throttle * this.fit, c.clutch, v4, this.roadT, this.brakeT, c.handbrake, clamp(1 - sumLoad / 5000, 0, 1)); Mx += p.wheelInertia * (v4[0] + v4[1] + v4[2] + v4[3] - before) / DT;
     // الكفرات تتبع السيارة، والخلفية تدور زيادة وقت التفحيط والانطلاق
-    { const W = this.wheel, side = Math.abs(vel[0] * rx0 + vel[1] * ry0), base = vfwd / p.tyreR, more = W.hand > .5 ? Math.max(0, 15 - Math.abs(vfwd) * .3) + side * .35 : W.gas > .8 && vfwd > -1 && vfwd < 6 ? (6 - vfwd) * .8 : 0; for (let i = 0; i < 4; i++) { const goal = i < 2 ? base : base + more / p.tyreR * (W.back ? -1 : 1); if (this.load[i] > 0) v4[i] = goal + (v4[i] - goal) * .97; } }
+    { const W = this.wheel, side = Math.abs(vel[0] * rx0 + vel[1] * ry0), base = vfwd / p.tyreR, more = W.lock ? 0 : W.hand > .5 ? Math.max(0, 15 - Math.abs(vfwd) * .3) + side * .35 : W.gas > .8 && vfwd > -1 && vfwd < 6 ? (6 - vfwd) * .8 : 0; for (let i = 0; i < 4; i++) { const goal = i < 2 ? base : W.lock ? base * .05 : base + more / p.tyreR * (W.back ? -1 : 1); if (this.load[i] > 0) v4[i] = goal + (v4[i] - goal) * .97; } }
     if (this.drive.pop > 0) { this.emit('backfire', this.drive.pop); this.drive.pop = 0; }
 
     // ---- accelerations of the body

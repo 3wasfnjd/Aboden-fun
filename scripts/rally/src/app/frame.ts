@@ -1,4 +1,5 @@
 /** From the state of the game to everything that one picture depends on (FrameInput). Nothing is allocated while driving. */
+import { reel } from '../reel';
 import { DESERT, MAP, WORLD } from '../map';
 import type { CameraMode, CarEvent, CarState, Settings, Weather } from '../types';
 import { bodyMatrix, mat4, type Mat4 } from '../core/math';
@@ -67,19 +68,26 @@ export class FrameBuilder {
   readonly input: FrameInput = {
     time: 0, dt: 0, camera: mat4.create(), tanX: 1, tanY: 1, sun: 0, sunDir: [0, 1, 0], sunColor: [3.4, 2.4, 1.5], sky: 1, fog: 1, rain: 0, haze: .8, wind: [0, 0, 0], car: mat4.create(), speed: 0, sd: [0, 0], road: [0, 0, 1, 0], cockpit: true, shutter: SHUTTER.inside, lodScale: 1, state: null, events: [], cut: true, look: HERO, grain: 1, autoExposure: 1, lamps: { head: 1, aux: 1, tail: 1 },
   };
+  private style: { of: unknown; look: typeof DAY } = { of: null, look: DAY };
+  /** المقطع الطولي ضيق: نلف الكاميرا على السيارة ونقرّب شوي، حتى ما تنقص من الطرف */
+  private upright(i: FrameInput, c: CarState) {
+    const m = i.camera as Mat4, x = c.x - m[12], y = c.y - m[13], z = c.z + .8 - m[14], right = x * m[0] + y * m[1] + z * m[2], deep = -(x * m[8] + y * m[9] + z * m[10]); if (deep < 2) return; const wide = 2.7 / Math.hypot(right, deep), a = Math.atan2(right, deep), sn = Math.sin(a), cs = Math.cos(a); for (let k = 0; k < 3; k++) { const r = m[k], b = m[8 + k]; m[k] = r * cs + b * sn; m[8 + k] = b * cs - r * sn; }
+    const k = Math.min(1.5, Math.max(.72, wide / i.tanX * 1.45)); i.tanX *= k; i.tanY *= k;
+  }
+  private styled() { const S = reel.style, q = this.style; if (q.of !== S) { q.of = S; q.look = { ...DAY, ...S.film, ev: DAY.ev + (S.film.ev ?? 0) }; } return q.look; }
   constructor(track: Track, private over: Overrides = {}) { this.plane = new RoadPlane(track); }
 
   /** time = seconds of the picture (wind, water, grain), dt = since the last one, aspect = width / height, lod = coarseness of the plants. */
   build(g: Moment, st: Settings, time: number, dt: number, aspect: number, lod: number, calm = false): FrameInput {
     const i = this.input, c = g.car, w = g.weather, v = g.view, o = this.over, late = w.sunAzimuth < SECOND_SUN ? 1 : 0, S = SUNS[late], ce = Math.cos(w.sunElevation);
-    i.time = time; i.dt = dt; mat4.copy(i.camera as Mat4, v.matrix); lensFor(v.fov, aspect, this.lens); i.tanX = this.lens.tanX; i.tanY = this.lens.tanY;
+    i.time = time; i.dt = dt; mat4.copy(i.camera as Mat4, v.matrix); lensFor(v.fov, aspect, this.lens); i.tanX = this.lens.tanX; i.tanY = this.lens.tanY; if (reel.live && reel.tall && v.mode !== 'cockpit') this.upright(i, c);
     i.sun = o.sun ?? w.sun; i.sunDir[0] = Math.sin(w.sunAzimuth) * ce; i.sunDir[1] = Math.cos(w.sunAzimuth) * ce; i.sunDir[2] = Math.sin(w.sunElevation); i.sunColor[0] = S[0]; i.sunColor[1] = S[1]; i.sunColor[2] = S[2]; i.haze = Math.round((HAZE[0] + (HAZE[1] - HAZE[0]) * Math.min(Math.max((c.s - HAZE_FROM) / (HAZE_TO - HAZE_FROM), 0), 1)) * 100) / 100; i.sky = w.sky; i.fog = o.fog ?? w.fog; i.rain = o.rain ?? w.rain;
     // gusts: the plants bend and tremble with the wind, in the still pictures of the film they stand still
     const gust = calm ? 0 : Math.max(.15, .62 + .34 * drift(time * .21, 1) + .22 * drift(time * .67, 2)), turn = calm ? 0 : .35 * drift(time * .13, 3); i.wind[0] = gust * (WIND[0] * Math.cos(turn) - WIND[1] * Math.sin(turn)); i.wind[1] = gust * (WIND[0] * Math.sin(turn) + WIND[1] * Math.cos(turn));
     mat4.copy(i.car, v.car); i.speed = c.speed; i.sd[0] = c.s; i.sd[1] = c.d; i.road = this.plane.update(v.matrix, c.s);
     // the cameras on the bonnet and at the wheel are fixed to the body too, but they see the car from outside
-    if (DESERT) { i.sunColor[0] = MAP.sun[0]; i.sunColor[1] = MAP.sun[1]; i.sunColor[2] = MAP.sun[2]; i.haze = 0; if (WORLD) { const m = i.wet = w.wet ?? 0, L = Track.last as unknown as { shadeAt?: (x: number, y: number) => number; amp(x: number, y: number): number }; i.sunColor[0] += (4.2 - i.sunColor[0]) * m; i.sunColor[1] += (2.55 - i.sunColor[1]) * m; i.sunColor[2] += (1.15 - i.sunColor[2]) * m; const a = i.shade ??= [1, 0]; a[0] = L.shadeAt?.(c.x, c.y) ?? 1; a[1] = Math.min(1, L.amp(c.x, c.y) * 1.15); } i.wind[0] = 3.2; i.wind[1] = 1.2; i.lamps!.head = i.lamps!.aux = 0; i.lamps!.tail = 0; if ((i.wet ?? 0) > .4 && WORLD) i.lamps!.head = i.lamps!.tail = 1; } const inside = i.cockpit = v.mode === 'cockpit' || (v.mode === 'trackside' && v.shot === 'cabin'); i.shutter = (inside || v.mode === 'bonnet' ? SHUTTER.inside : SHUTTER.outside) * (o.mb ?? st.motionBlur) * this.flow; i.lodScale = o.lod ?? lod * Math.min(1, Math.tan(v.fov * Math.PI / 360) / .649);     // a long lens brings far plants near: finer levels for them
+    if (DESERT) { i.sunColor[0] = MAP.sun[0]; i.sunColor[1] = MAP.sun[1]; i.sunColor[2] = MAP.sun[2]; i.haze = 0; if (WORLD) { const m = i.wet = w.wet ?? 0, L = Track.last as unknown as { shadeAt?: (x: number, y: number) => number; amp(x: number, y: number): number }; i.sunColor[0] += (4.2 - i.sunColor[0]) * m; i.sunColor[1] += (2.55 - i.sunColor[1]) * m; i.sunColor[2] += (1.15 - i.sunColor[2]) * m; const a = i.shade ??= [1, 0]; a[0] = L.shadeAt?.(c.x, c.y) ?? 1; a[1] = Math.min(1, L.amp(c.x, c.y) * 1.15); } i.wind[0] = 3.2; i.wind[1] = 1.2; i.lamps!.head = i.lamps!.aux = 0; i.lamps!.tail = 0; if ((i.wet ?? 0) > .4 && WORLD) i.lamps!.head = i.lamps!.tail = 1; } const inside = i.cockpit = v.mode === 'cockpit' || (v.mode === 'trackside' && v.shot === 'cabin'); i.shutter = (inside || v.mode === 'bonnet' ? SHUTTER.inside : SHUTTER.outside) * (o.mb ?? (reel.live ? reel.style.shutter : st.motionBlur)) * this.flow; i.lodScale = o.lod ?? lod * Math.min(1, Math.tan(v.fov * Math.PI / 360) / .649);     // a long lens brings far plants near: finer levels for them
     i.near = v.mode === 'chase' ? .9 : undefined;     // twigs that brush the lens are cut away; car and ground are never that near
-    i.state = c; i.events = g.events; i.damage = g.damage ?? null; const b = st.ghost ? g.ghost : null, B = this.ghost; if (b) { bodyMatrix(B.car, b.x, b.y, b.z, b.yaw, b.pitch, b.roll); B.state = b; B.show = g.ghostShow ?? 1; } i.ghost = b ? B : null; i.cut = v.cut || inside !== this.inside; this.inside = inside; i.grain = o.grain ?? st.grain; i.look = DESERT ? DAY : inside ? INSIDE : late && i.sun > 0 ? mixLooks(OUTSIDE, LOW_SUN, i.sun, this.look) : OUTSIDE; return i;
+    i.state = c; i.events = g.events; i.damage = g.damage ?? null; const b = st.ghost ? g.ghost : null, B = this.ghost; if (b) { bodyMatrix(B.car, b.x, b.y, b.z, b.yaw, b.pitch, b.roll); B.state = b; B.show = g.ghostShow ?? 1; } i.ghost = b ? B : null; i.cut = v.cut || inside !== this.inside; this.inside = inside; i.grain = o.grain ?? st.grain; i.look = reel.live && DESERT ? this.styled() : DESERT ? DAY : inside ? INSIDE : late && i.sun > 0 ? mixLooks(OUTSIDE, LOW_SUN, i.sun, this.look) : OUTSIDE; return i;
   }
 }

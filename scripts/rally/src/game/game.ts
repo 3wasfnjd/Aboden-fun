@@ -6,6 +6,7 @@
  *
  * No DOM in here: everything also runs in Node, much faster than real time.
  */
+import { reel } from '../reel.ts';
 import { DESERT, DUNES, LANE, LANES, ROAD, WORLD } from '../map.ts';
 import { PERIOD, type World } from '../world/world.ts';
 import { Challenges, type Challenge, type Place } from './challenges.ts';
@@ -103,8 +104,10 @@ export class Game {
   /** إعادة المشاهدة من أي مكان: آخر جزء من الشريط، ومنها نرجع لنفس لحظة القيادة. */
   get canReplay() { return this.tape.n > 90; }
   replay() {
-    if (!this.canReplay || this.phase === 'replay' || this.phase === 'menu') return; this.back_ = this.phase === 'finish' ? 'finish' : 'drive'; if (DESERT || !this.auto) this.director.planFree(this.tape); else this.director.plan(this.tape, this.t0, this.last); this.phase = 'replay'; this.film.hold = false; this.seek(Math.max(this.director.first, this.director.end - 25)); this.ghost = null; this.input.clear();
+    if (!this.canReplay || this.phase === 'replay' || this.phase === 'menu') return; this.back_ = this.phase === 'finish' ? 'finish' : 'drive'; if (DESERT || !this.auto) this.director.planFree(this.tape, { fast: reel.style.fast, slow: reel.style.slow, best: reel.best }); else this.director.plan(this.tape, this.t0, this.last); this.phase = 'replay'; this.film.hold = false; this.seek(Math.max(this.director.first, this.director.end - 25)); this.ghost = null; this.input.clear();
   }
+  /** المونتاج من جديد: ستايل ثاني أو أفضل اللحظات */
+  recut() { if (this.phase !== 'replay') return; const t = this.playT; this.director.planFree(this.tape, { fast: reel.style.fast, slow: reel.style.slow, best: reel.best }); this.seek(reel.best ? this.director.first : t); }
   private back_: Phase = 'drive';
   /** الإعادة: المخرج يختار اللقطات، واللاعب يوقفها أو يسحب الشريط */
   readonly film = { hold: false };
@@ -220,7 +223,7 @@ export class Game {
 
   private play(dt: number) {
     const T = this.tape, D = this.director, k = this.input.drive, old = this.playT, rate = this.film.hold ? 0 : k.steer > .3 ? 4 : k.steer < -.3 ? -4 : D.rate(old), want = clamp(old + dt * rate, D.first, D.end), t = this.playT = clamp(D.skip(want, rate < 0), D.first, D.end); this.playRate = rate; T.at(t, this.car); this.lean(t + T.base); this.traffic?.at(t + T.base); this.police?.at(t + T.base); { const q = this.past.find(o => t + T.base < o.until); this.damage.state = q ? q.state : this.hurt; } if (t !== want || T.jumped(old, t)) this.cams.jump(); if (rate < 0) { while (this.evAt > 0 && T.events[this.evAt - 1].t > this.playT) this.evAt--; while (this.brAt > 0 && T.broken[this.brAt - 1].t > this.playT) this.broken[T.broken[--this.brAt].index] = 0; }
-    while (this.evAt < T.events.length && T.events[this.evAt].t <= this.playT) { const q = T.events[this.evAt++]; if (rate > 0 && rate <= 1 && q.t > t - .1) this.events.push(q.e); } while (this.brAt < T.broken.length && T.broken[this.brAt].t <= this.playT) this.broken[T.broken[this.brAt++].index] = 1;
+    while (this.evAt < T.events.length && T.events[this.evAt].t <= this.playT) { const q = T.events[this.evAt++]; if (rate > 0 && rate < 1.6 && q.t > t - .1) this.events.push(q.e); } while (this.brAt < T.broken.length && T.broken[this.brAt].t <= this.playT) this.broken[T.broken[this.brAt++].index] = 1;
     if (t >= D.end && rate > 0) this.film.hold = true;
   }
 

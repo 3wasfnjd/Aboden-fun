@@ -31,6 +31,8 @@ export class Siren {
   private tune: Float32Array<ArrayBuffer> | null = null;
   /** يتجهز مع التحميل حتى ما يقطع اللعب أول ما تجي الدورية */
   prepare() { this.tune ??= score(24000); }
+  /** للتسجيل */ get out(): AudioNode | null { return this.c ? this.pan : null; }
+  /** تجهز قبل التسجيل حتى تدخل فيه لو جت الدورية بعده */ ready(c: BaseAudioContext) { if (this.c !== c) this.build(c); return this.pan; }
   hush() { if (this.c) this.gain.gain.setTargetAtTime(0, this.c.currentTime, .08); }
   /** تُربط بمخرج الجوال مباشرة: عقدة صوت المحرك مصدر بلا مدخل، والصوت الذي يدخلها يضيع */
   build(c: BaseAudioContext) {

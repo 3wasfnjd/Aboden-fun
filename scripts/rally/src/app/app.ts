@@ -3,6 +3,7 @@
  *
  *   input → Game.update(dt) → cameras, weather → FrameInput → Renderer.render → interface → sound
  */
+import { reel, setStyle, setTall } from '../reel';
 import { DESERT, MAP, WORLD } from '../map';
 import { World } from '../world/world';
 import { Challenges, type Place } from '../game/challenges';
@@ -47,7 +48,7 @@ export class App {
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
     if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), dress: id => this.dress(id), show: (a, near = false) => { windows.down = near && a !== null; if (a === null) this.room = null; else if (this.room) { this.room.want = a; this.room.near = near; } else this.room = { a, want: a, idle: 0, near, n: near ? 1 : 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
-      reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
+      reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), style: id => { const was = reel.style; setStyle(id); if (was !== reel.style && (was.fast !== reel.style.fast || was.slow !== reel.style.slow)) this.game?.recut(); this.settle = SETTLE; }, tall: on => { setTall(on); this.shape(); }, best: on => { reel.best = on; this.game?.recut(); }, record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
       place: p => { const g = this.game!; g.resume(); if (g.phase !== 'drive') g.start(); g.quests?.stop(); g.spawn(p); }, spot: () => { const g = this.game!, q = g.quests?.target; return { x: g.car.x, y: g.car.y, yaw: Math.atan2(-g.view.matrix[8], -g.view.matrix[9]), car: g.car.yaw, goal: q ? { x: q.x, y: q.y } : null, cops: g.police?.cars.filter(c => c.on && c.wear < 1) ?? [] }; }, world: () => this.track as unknown as World, vehicle: (id, tell) => this.change(id, tell), quest: (c, here) => { const g = this.game!; if (c && here) g.quests?.start(c, g.traffic, g.car); else if (c) this.go(() => g.challenge(c)); else g.quests?.stop(); }, done: () => this.game?.quests?.done ?? new Set() });
   }
 
@@ -176,8 +177,12 @@ export class App {
     try { for (;;) { const now = driver.look, R = this.scene.R, C = R.car.car; await this.files.folder('man/' + now, () => {}); if (now !== driver.look) continue; const set = await C.make(this.files, R.textures, 'shemagh'); await this.gpu.queue.onSubmittedWorkDone(); this.files.release(); if (this.dead) return false; C.install(set); if (now === driver.look) return true; } }
     catch (e) { console.warn('shemagh stays:', String(e)); return false; } finally { this.dressing = false; }
   }
+  /** شكل المقطع: كامل الشاشة أو طولي ٩:١٦ في وسطها */
+  private shape() {
+    const on = reel.live && reel.tall, s = this.canvas.style, H = innerHeight, w = Math.round(Math.min(innerWidth, H * 9 / 16)); s.left = on ? `${Math.round((innerWidth - w) / 2)}px` : '0'; s.right = on ? 'auto' : '0'; s.width = on ? `${w}px` : '100%'; this.scene.boost = on ? Math.sqrt(innerWidth / w) : 1; this.settle = SETTLE; document.documentElement.classList.toggle('tall', on);
+  }
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
-  private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
+  private enter(ph: Phase) { const old = this.phase; this.phase = ph; if ((ph === 'replay') !== reel.live) { reel.live = ph === 'replay'; aim(reel.live ? false : smooth()); this.shape(); } if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */
   use(s: Settings) { aim(smooth()); this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.settle = SETTLE; }
   private toggleHud() { const s = { ...this.settings, hud: !this.settings.hud }; this.settings = s; this.ui?.setSettings(s); saveSettings(s); this.game?.setSettings(s); }
