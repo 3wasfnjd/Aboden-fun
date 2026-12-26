@@ -43,7 +43,7 @@ export class GameAudio {
     try { await this.make(); } catch { this.context = null; this.making = null; /* start() tries again */ }
   }
   private make() {
-    return this.making ??= (async () => { const c = this.context = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }), { node, ready } = await addSynth(c, this.data!); this.node = node; ready.catch(e => console.warn('sound:', e.message)); node.connect(c.destination); if (this.paused) this.send({ pause: true }); this.clips?.then(clips => { if (clips) { this.send({ clips }); this.clips = null; } }); })();
+    return this.making ??= (async () => { const c = this.context = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }), { node, ready } = await addSynth(c, this.data!); this.node = node; ready.catch(e => console.warn('sound:', e.message)); { const soft = c.createBiquadFilter(), top = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 2300; soft.gain.value = -8; top.type = 'lowpass'; top.frequency.value = 6500; top.Q.value = .5; node.connect(soft).connect(top).connect(c.destination); /* يشيل الحدة من صوت السيارة */ } if (this.paused) this.send({ pause: true }); this.clips?.then(clips => { if (clips) { this.send({ clips }); this.clips = null; } }); })();
   }
   get out() { return { context: this.context, node: this.node as AudioNode | null }; }
   private send(m: ToWorklet) { this.node?.port.postMessage(m); }

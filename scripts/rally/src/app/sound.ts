@@ -11,21 +11,24 @@ type Heard = Moment & { police?: { cars: { on: boolean; siren: boolean; wear: nu
 /** The drive behind the menu and behind the time card is heard from farther away. */
 const BEHIND: Partial<Record<Phase, number>> = { menu: .4, finish: .6 };
 
+/** أهدأ من الأصل حتى ما تزعج على سماعة الجوال */
+const CALM = { engine: .42, effects: .55 };
+
 export class Sound {
   private siren = new Siren(); private audio: GameAudio | null = null; private started = false; private ears = new Ears(); private stopped = false; private hidden = false; private count = 0; private splits = 0; private phase: Phase | '' = ''; private volumes = [.8, 1, 1];
 
-  async load(loader: Loader) { const a = new GameAudio(); const crash = loader.bytes('audio/crash.pack'); crash.catch(() => { }); await a.load(loader.base, undefined, await loader.bytes('audio/audio.pack'), crash); this.audio = a; this.volume(); }
+  async load(loader: Loader) { const a = new GameAudio(); const crash = loader.bytes('audio/crash.pack'); crash.catch(() => { }); await a.load(loader.base, undefined, await loader.bytes('audio/audio.pack'), crash); this.audio = a; this.volume(); this.siren.prepare(); }
   /** للتسجيل */ get out() { return this.audio?.out ?? { context: null, node: null }; }
   /** Browsers allow sound only after a key or a click. */
   unlock() { if (!this.audio || this.started) return; this.started = true; this.audio.start().catch(e => { this.started = false; console.warn('sound:', String(e)); }); }
   settings(s: Settings) { this.volumes = [s.volume, s.engineVolume, s.effectsVolume]; this.volume(); }
-  private volume() { const [a, b, c] = this.volumes; this.audio?.setVolumes(a * (this.phase && BEHIND[this.phase] || 1), b, c); }
+  private volume() { const [a, b, c] = this.volumes; this.audio?.setVolumes(a * (this.phase && BEHIND[this.phase] || 1), b * CALM.engine, c * CALM.effects); }
   /** the page cannot be seen */
-  hide(hidden: boolean) { this.hidden = hidden; this.audio?.setPaused(this.stopped || hidden); }
+  hide(hidden: boolean) { this.hidden = hidden; this.audio?.setPaused(this.stopped || hidden); if (hidden) this.siren.hush(); }
 
   /** Once per picture, after the game. held = the replay stands still. */
   update(g: Heard, hud: HudState, dt: number, held: boolean, wiperPhase?: number) {
-    const A = this.audio, old = this.phase, ph = hud.phase; if (!A) return; if (ph !== old) { this.phase = ph; this.volume(); } const stop = ph === 'pause' || held; if (stop !== this.stopped) { this.stopped = stop; A.setPaused(stop || this.hidden); } if (stop) return;
+    const A = this.audio, old = this.phase, ph = hud.phase; if (!A) return; if (ph !== old) { this.phase = ph; this.volume(); } const stop = ph === 'pause' || held; if (stop !== this.stopped) { this.stopped = stop; A.setPaused(stop || this.hidden); } if (stop) { this.siren.hush(); return; }
     const v = g.view, mode = v.mode === 'trackside' && v.shot === 'cabin' ? 'cockpit' : v.mode; if (v.cut) this.ears.look(mode, v.matrix, g.car, 0); A.setSolids(g.track?.solids ?? null); A.update(g.car, g.events, g.weather, this.ears.look(mode, v.matrix, g.car, dt, wiperPhase), dt, g.damage);
     { let near: Parameters<Siren['update']>[2] = null, best = 340; for (const o of g.police?.cars ?? []) { const l = o.on && o.siren && o.wear < 1 ? Math.hypot(o.x - v.matrix[12], o.y - v.matrix[13]) : 1e9; if (l < best) { best = l; near = { x: o.x, y: o.y, vx: Math.sin(o.side) * o.v - g.car.vx, vy: Math.cos(o.side) * o.v - g.car.vy }; } } this.siren.update(A.out.context as AudioContext | null, v.matrix, ph === 'menu' ? null : near, this.volumes[0] * this.volumes[2]); }
     // ---- the clock: five seconds, go, splits, finish

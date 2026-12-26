@@ -40,7 +40,7 @@ def load():
         if nn is None: f = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); TN = np.repeat(f[:, None], 3, 1)
         else: TN = unit(turn(nn))[t]
         fixed = mat in CAR.get('still', ()); front = hub(T, 1).all(1) & (not fixed); rear = hub(T, -1).all(1) & (not fixed)
-        if not CAR.get('loose') and not (hub(q, 1) | hub(q, -1)).all(): front[:] = rear[:] = False
+        if not CAR.get('loose') and not (hub(q, 1) | hub(q, -1)).all(): front[:] = False; rear[:] &= mat in CAR.get('rearOff', ())
         kind = 'glass' if mat in CAR['glass'] or any(name.startswith(k) for k in CAR.get('panes', ())) else 'opaque'; light = CAR.get('lamps', {}).get(mat, ''); 
         for k, l in CAR.get('lampNodes', {}).items():
             if name.startswith(k): light = l
@@ -49,7 +49,21 @@ def load():
         tri = np.array([f'{x}|{kind}|{light}|{mat}' for x in ('body', 'wheel_fl', 'wheel_fr')], dtype=object)[np.select([g == 'wheel_fl', g == 'wheel_fr'], [1, 2], 0)]
         if light == 'tail': x = np.abs(T[:, :, 0].mean(1)); tri = np.array([f'body|lamp|{"rear" if a > CAR.get("split", .62) else "brake"}|{mat}' for a in x], dtype=object)
         V.append(T); N.append(TN); G.append(tri); U.append(uv[t] if uv is not None else np.zeros((len(t), 3, 2)))
-    return np.concatenate(V), np.concatenate(N), np.concatenate(G), np.concatenate(U)
+    V, N, G, U = [np.concatenate(q) for q in (V, N, G, U)]; own = np.array([str(g).startswith('wheel_') for g in G])
+    for k in ('fl', 'fr'): q = np.array([str(g).startswith('wheel_' + k) for g in G]); np.savez(f'{W}/wheel_{k}.npz', V=V[q] - np.array(HUB[k]), N=N[q], G=G[q].astype(str), r=R)
+    if CAR.get('wheels'):                                 # كفرات أدق من موديل ثاني، بنفس قطر وعرض كفرات هذه السيارة
+        # بقايا الكفر القديم اللي ما دخلت في مقاس المحور
+        for y in (AXLE, -AXLE): d = np.hypot(V[..., 1] - y, V[..., 2] - R); own |= (d < R * 1.14).all(1) & (d.max(1) > .13) & (np.abs(V[..., 0]) > HALF - .36).all(1) & (np.abs(V[..., 0]) < HALF + .3).all(1)
+        V, N, G, U = [[q[~own]] for q in (V, N, G, U)]
+        for k in ('fl', 'fr'): z = np.load(f"{W}/../{CAR['wheels'][0]}/wheel_{k}.npz"); m = R / float(z['r']); V.append(z['V'] * [m * CAR['wheels'][1], m, m] + np.array(HUB[k])); N.append(unit(z['N'] / [CAR['wheels'][1], 1, 1])); G.append(z['G'].astype(object)); U.append(np.zeros((len(z['V']), 3, 2)))
+        V, N, G, U = [np.concatenate(q) for q in (V, N, G, U)]
+    if CAR.get('tread'):                                  # جلد الكفر وحده من موديل أدق، والجنط يبقى جنط السيارة
+        old, r0, r1, wide = CAR['tread']; q = np.array([str(g).startswith('wheel_') and str(g).split('|')[3] in old for g in G]); V, N, G, U = [[a[~q]] for a in (V, N, G, U)]
+        for k in ('fl', 'fr'):
+            z = np.load(f'{W}/../hilux09/wheel_{k}.npz'); t = np.array([g.endswith('|tyre') for g in z['G']]); v, n = z['V'][t].astype(np.float64), z['N'][t].astype(np.float64); d = np.hypot(v[..., 1], v[..., 2]); m = (r1 - r0) / (.364 - .215); to = (r0 + (d - .215) * m) / np.maximum(d, 1e-6); e = v[..., 1:] / np.maximum(d, 1e-6)[..., None]; along = (n[..., 1:] * e).sum(-1, keepdims=True); n[..., 1:] += e * along * (1 / m - 1); n[..., 0] /= wide; v[..., 1:] *= to[..., None]; v[..., 0] *= wide
+            V.append(v + np.array(HUB[k])); N.append(unit(n)); G.append(np.array([str(g) for g in z['G'][t]], dtype=object)); U.append(np.zeros((len(v), 3, 2)))
+        V, N, G, U = [np.concatenate(q) for q in (V, N, G, U)]
+    return V, N, G, U
 
 
 def groups_simplify(V, A, I, gid, names, tol, share, tag, weights, flags=()):
@@ -84,15 +98,19 @@ def relod():
 def geometry():
     P, N, G, U0 = load(); names = sorted(set(G)); gid = np.array([names.index(g) for g in G]) if len(names) < 500 else None; fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ok = np.linalg.norm(fn, axis=1) > 1e-10; P, N, gid, fn, U0 = P[ok], N[ok], gid[ok], unit(fn[ok]), U0[ok]; print({n: int((gid == k).sum()) for k, n in enumerate(names)}); log(len(P), 'triangles', len(names), 'groups')
     glass = np.array(['|glass|' in n for n in names])[gid]; V0 = P.reshape(-1, 3); I0 = np.arange(len(V0)).reshape(-1, 3); solid, src = wheels_out(V0, I0[~glass], gid[~glass], names); soup(0, solid); c = f4(P.mean(1)); n = f4(fn); a, b = np.zeros(len(P), np.float32), np.zeros(len(P), np.float32); m = f4(-fn); C.exposure(len(P), ptr(c), ptr(n), 64, ptr(a)); C.exposure(len(P), ptr(c), ptr(m), 64, ptr(b))
+    # وسط المثلث وحده يخدع: مثلث كبير نصفه مغطى كان ينحذف ويترك فراغ. نفحص ست نقاط ثانية منه ونأخذ أكشفها
+    area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2; again = np.nonzero(~glass & (((np.maximum(a, b) <= .02) & (area > 4e-6)) | (area > 2e-4)))[0]
+    for w in ((.8, .1, .1), (.1, .8, .1), (.1, .1, .8), (.45, .45, .1), (.45, .1, .45), (.1, .45, .45)):
+        q = f4((P[again] * np.array(w)[None, :, None]).sum(1)); x, y = np.zeros(len(again), np.float32), np.zeros(len(again), np.float32); g1, g2 = f4(fn[again]), f4(-fn[again]); C.exposure(len(again), ptr(q), ptr(g1), 40, ptr(x)); C.exposure(len(again), ptr(q), ptr(g2), 40, ptr(y)); a[again] = np.maximum(a[again], x); b[again] = np.maximum(b[again], y)
     # sheets that hang on each other face the same way: the vote of the neighbours of a mesh is not needed, the open side wins
-    front, back = a > .012, b > .012; both = front & back & ~glass & (np.minimum(a, b) > .06); flip = (b > a) & ~glass; seen = glass | front | back; log('never seen', int((~seen).sum()), 'turned', int((flip & seen).sum()), 'two sides', int((both & seen).sum()))
+    front, back = a > .006, b > .006; both = front & back & ~glass & (np.minimum(a, b) > .06); flip = (b > a) & ~glass; seen = glass | front | back; log('never seen', int((~seen).sum()), 'turned', int((flip & seen).sum()), 'two sides', int((both & seen).sum()))
     def side(k, turned): q, w, f, u = P[k].copy(), N[k].copy(), fn[k].copy(), U0[k].copy(); s = np.where(turned[k], -1.0, 1.0)[:, None]; r = turned[k]; q[r] = q[r][:, ::-1]; w[r] = w[r][:, ::-1]; u[r] = u[r][:, ::-1]; f = f * s; d = np.sign((w * f[:, None]).sum(-1, keepdims=True)); w = w * np.where(d == 0, 1, d); return q, w, gid[k], u
     A = side(seen, flip); B = side(seen & both, ~flip); B = (B[0] - unit(np.cross(B[0][:, 1] - B[0][:, 0], B[0][:, 2] - B[0][:, 0]))[:, None] * -.0004, B[1], B[2], B[3]); P, N, gid, U0 = [np.concatenate(x) for x in zip(A, B)]
     key = np.concatenate([np.round(P.reshape(-1, 3) * 2e4), np.round(unit(N.reshape(-1, 3)) * 40), np.repeat(gid, 3)[:, None], np.round(U0.reshape(-1, 2) * (2048 if CAR.get('texture') else 0))], 1).astype(np.int32); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); V, NV = P.reshape(-1, 3)[first], unit(N.reshape(-1, 3))[first]; UV0 = U0.reshape(-1, 2)[first]; I = inv.reshape(-1, 3); I_ok = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2]); I, gid = I[I_ok], gid[I_ok]; log('welded', len(V), 'vertices', len(I), 'triangles')
     vgid = np.zeros(len(V), int); vgid[I.reshape(-1)] = np.repeat(gid, 3)
-    inside = lambda n: MAT.get(n.split('|')[3], OTHER)[4]; tol = lambda n: .004 if inside(n) else .0007 if 'wheel' in n else .0006 if '|body' in n else .001; I, gid = groups_simplify(V, np.concatenate([NV * np.where(np.isin(vgid, [k for k, n in enumerate(names) if n.split('|')[3] in CAR.get('body', ())]), .085, .02)[:, None], UV0 * (.35 if CAR.get('texture') else 0)], 1), I, gid, names, lambda n: tol(n) * (1 if n.split('|')[3] in CAR.get('body', ()) else CAR.get('loss', 1)), lambda n: .02, 'a', [1, 1, 1, 1, 1])
+    inside = lambda n: MAT.get(n.split('|')[3], OTHER)[4]; tol = lambda n: .004 if inside(n) else .0007 if 'wheel' in n else .0006 if '|body' in n else .001; I, gid = groups_simplify(V, np.concatenate([NV * np.where(np.isin(vgid, [k for k, n in enumerate(names) if n.split('|')[3] in CAR.get('body', ())]), .085, .02)[:, None], UV0 * (.35 if CAR.get('texture') else 0)], 1), I, gid, names, lambda n: tol(n) * (1 if n.split('|')[3] in CAR.get('body', ()) else min(CAR.get('loss', 1), CAR.get('wheelLoss', 1)) if 'wheel' in n else CAR.get('loss', 1)), lambda n: .02, 'a', [1, 1, 1, 1, 1])
     import xatlas
-    size = np.ones(len(V)); vg = np.zeros(len(V), int); vg[I.reshape(-1)] = np.repeat(gid, 3); size = np.array([.35 if inside(n) else .8 if 'wheel' in n else 1.0 if 'body|opaque||body' in n else .7 for n in names])[vg]; sh = np.stack([vg * 20.0, vg * 0, vg * 0], 1); at = xatlas.Atlas(); at.add_mesh(f4(V * size[:, None]), I.astype(np.uint32), f4(NV)); co = xatlas.ChartOptions(); co.max_iterations = 2; po = xatlas.PackOptions(); po.resolution = 2048; po.padding = 5; po.create_image = False; po.bruteForce = False; at.generate(co, po); vm, ix, uv = at.get_mesh(0)
+    size = np.ones(len(V)); vg = np.zeros(len(V), int); vg[I.reshape(-1)] = np.repeat(gid, 3); size = np.array([.35 if inside(n) else .8 if 'wheel' in n else 1.0 if 'body|opaque||body' in n else .7 for n in names])[vg]; sh = np.stack([vg * 20.0, vg * 0, vg * 0], 1); at = xatlas.Atlas(); at.add_mesh(f4(V * size[:, None]), I.astype(np.uint32), f4(NV)); co = xatlas.ChartOptions(); co.max_iterations = 2; po = xatlas.PackOptions(); po.resolution = 2048; po.padding = 5; po.max_chart_size = CAR.get('chart', 0); po.create_image = False; po.bruteForce = False; at.generate(co, po); vm, ix, uv = at.get_mesh(0)
     log('atlas', at.width, at.height, 'charts', at.chart_count, 'used', round(float(at.utilization), 3), 'pages', at.atlas_count); V, NV, UV0 = V[vm], NV[vm], UV0[vm]; I = ix.astype(np.int64); uv = uv * [at.width, at.height] / max(at.width, at.height)
     J, gj = far_mesh(V, NV, uv, I, gid, names); np.savez(f'{W}/mesh.npz', uv0=UV0, V=V, N=NV, uv=uv, I=I, gid=gid, J=J, gj=gj, names=np.array(names)); log('mesh', len(V), 'vertices', len(I), len(J), 'triangles')
 
@@ -149,7 +167,7 @@ def pictures():
         if not len(t): continue
         P, N = places(z, t, b); g = z['gid'][t]; n = np.zeros((len(t), 3), np.float32); C.noises(ctypes.c_int64(len(t)), ptr(P), ptr(n)); c, (rough, metal, coat, ins) = col[g].copy(), prop[g].T; wheel = np.array([m[0] != 'body' for m in mats])[g]; tyre = np.array([m[3] in CAR.get('tyres', ()) for m in mats])[g]; pm = painted[g].astype(np.float32)
         if TEX is not None:
-            i = z['I'][t]; w0 = 1 - b.sum(1); at = z['uv0'][i[:, 0]] * w0[:, None] + z['uv0'][i[:, 1]] * b[:, :1] + z['uv0'][i[:, 2]] * b[:, 1:]; raw = np.stack([nd.map_coordinates(TEX[..., q], [(at[:, 1] % 1) * TEX.shape[0] - .5, (at[:, 0] % 1) * TEX.shape[1] - .5], order=1, mode='nearest') for q in range(3)], 1); c, rough, metal, coat, pm = CAR['texture'](LIN(raw).astype(np.float32), raw, P, N, wheel); c, rough, metal, coat = [np.asarray(q, np.float32) for q in (c, rough, metal, coat)]
+            i = z['I'][t]; w0 = 1 - b.sum(1); at = z['uv0'][i[:, 0]] * w0[:, None] + z['uv0'][i[:, 1]] * b[:, :1] + z['uv0'][i[:, 2]] * b[:, 1:]; raw = np.stack([nd.map_coordinates(TEX[..., q], [(at[:, 1] % 1) * TEX.shape[0] - .5, (at[:, 0] % 1) * TEX.shape[1] - .5], order=1, mode='nearest') for q in range(3)], 1); kc, kr, km, kt = c, rough, metal, coat; c, rough, metal, coat, pm = CAR['texture'](LIN(raw).astype(np.float32), raw, P, N, wheel); c, rough, metal, coat = [np.asarray(q, np.float32) for q in (c, rough, metal, coat)]; flat = np.array([m[3] in CAR.get('flat', ()) for m in mats])[g]; c = np.where(flat[:, None], kc, c); rough, metal, coat, pm = [np.where(flat, u, v) for u, v in ((kr, rough), (km, metal), (kt, coat), (0, pm))]
         # mud thrown up by the wheels: thick below, behind the wheels higher, single splashes further up
         behind = np.maximum(np.exp(-((P[:, 1] - .75) / .55) ** 2), np.exp(-((P[:, 1] + 2.25) / .5) ** 2)); top = .80 + .30 * behind; h = 1 - step(top - .50, top + .12, P[:, 2]); m = step(.42, .80, h * .78 + (n[:, 0] - .5) * 1.0 + (n[:, 1] - .5) * .55); spots = step(.70 - .10 * h, .78 - .10 * h, n[:, 2]) * step(1.55, .5, P[:, 2]) * step(.40, .62, n[:, 0]) * .8; film = .16 * step(1.7, .4, P[:, 2]) * (.5 + n[:, 0]); d = np.maximum(np.maximum(m * .88, spots), film)
         d = np.where(wheel, np.where(tyre, .30 + .5 * step(.40, .62, n[:, 0]), .20 + .45 * step(.44, .66, n[:, 0] * .5 + n[:, 1] * .5)), d); d = np.where(ins > 0, .05, d); k = kind[g]; gl = k == 'glass'; d = np.where(gl, np.clip(.025 + .5 * d * step(1.45, 1.0, P[:, 2]), 0, .6), d); d = np.where(k == 'lamp', d * .3, d); d = (d * np.where(wheel, .45, .16))[:, None]
