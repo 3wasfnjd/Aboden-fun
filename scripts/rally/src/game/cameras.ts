@@ -6,6 +6,7 @@ import { centrePoint, type Solid, type StagePoint, type Track } from '../world/t
 import { turn } from '../physics/state.ts';
 import type { Jerk } from '../damage/model.ts';
 import { FINISH, START } from './stage.ts';
+import { Cinema } from './cinema.ts';
 import { carMatrix, clamp, lookAt, m4, mul, nudge, sst, vnoise, type M4 } from './mat.ts';
 
 export interface View {
@@ -110,7 +111,8 @@ export class Cameras {
   private thrown = [0, 0, 0];
   private sideNow = 0;
 
-  constructor(track: Track) { this.track = track; }
+  readonly cinema: Cinema;
+  constructor(track: Track) { this.track = track; this.cinema = new Cinema(track); }
 
   /** Next picture starts from scratch (new run, reset, replay). */
   jump() { this.last = ''; }
@@ -124,10 +126,11 @@ export class Cameras {
   update(c: CarState, mode: CameraMode, st: Settings, look: Look, dt: number, still = false, rate = 1) {
     // whoever looks back out of the car sees it from in front: the cabin has no picture behind the seats
     if (look.back && (mode === 'cockpit' || mode === 'bonnet')) mode = 'chase';
-    if (WORLD) (this.track as unknown as { zq: number }).zq = c.z + 1.4; const V = this.view, k = st.cameraShake; this.time += dt; V.mode = mode; V.cut = false; carMatrix(c.x, c.y, c.z, c.yaw, c.pitch, c.roll, V.car); this.zoom += (look.zoom - this.zoom) * (1 - Math.exp(-dt * 8)); let shot: Shot | null = null;
+    if (WORLD) (this.track as unknown as { zq: number }).zq = c.z + 1.4; const V = this.view, k = st.cameraShake; this.time += dt; V.mode = mode === 'cinema' ? 'chase' : mode; V.cut = false; carMatrix(c.x, c.y, c.z, c.yaw, c.pitch, c.roll, V.car); this.zoom += (look.zoom - this.zoom) * (1 - Math.exp(-dt * 8)); let shot: Shot | null = null;
     if (mode === 'trackside') { shot = this.shot ?? SHOTS.find(q => c.s >= q.from && c.s < q.to) ?? STOP; if (shot.kind === 'cockpit' && this.outside) shot = CHASE; if (shot.kind === 'cockpit' || shot.kind === 'chase') mode = shot.kind; }
     const name = shot ? shot.kind + shot.name + shot.from + '/' + (shot.s ?? 0) : mode, fresh = name !== this.last; if (fresh) { this.last = name; V.cut = true; this.shotTime = 0; } this.hit(); this.shotTime += dt; V.shot = shot?.name ?? ''; V.inCar = null;
-    if (mode === 'cockpit' || mode === 'bonnet') this.onCar(c, mode, st, look, dt, fresh, k); else if (mode === 'chase' && DESERT) this.sand(c, st, look, dt, fresh, k); else if (mode === 'chase') this.chase(c, st, look, dt, fresh, k); else if (mode === 'free') this.orbit(c, st, look, dt, fresh); else if (shot) this.trackside(c, shot, dt * Math.abs(rate), fresh, k, still, Math.sign(rate));
+    if (mode === 'cinema') { const m = this.cinema; m.update(c, look, dt, fresh, k, V.matrix); V.cut ||= m.cut; V.fov = m.fov; const [hx, hy, hz] = this.thrown; nudge(V.matrix, .3 * hx * k, .12 * hz * k, -.4 * hy * k, -.02 * hy * k, 0, 0); }
+    else if (mode === 'cockpit' || mode === 'bonnet') this.onCar(c, mode, st, look, dt, fresh, k); else if (mode === 'chase' && DESERT) this.sand(c, st, look, dt, fresh, k); else if (mode === 'chase') this.chase(c, st, look, dt, fresh, k); else if (mode === 'free') this.orbit(c, st, look, dt, fresh); else if (shot) this.trackside(c, shot, dt * Math.abs(rate), fresh, k, still, Math.sign(rate));
     if (fresh) this.sideNow = this.side; this.sideNow += (this.side - this.sideNow) * (1 - Math.exp(-dt * 3)); if (this.sideNow && shot && !V.inCar) nudge(V.matrix, 0, 0, 0, 0, Math.atan(this.sideNow * Math.tan(V.fov * Math.PI / 360)), 0);
     V.distance = Math.hypot(V.matrix[12] - c.x, V.matrix[13] - c.y, V.matrix[14] - c.z);
   }

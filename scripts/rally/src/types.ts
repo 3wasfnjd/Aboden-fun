@@ -93,7 +93,7 @@ export interface Weather {
   sky: number;
 }
 
-export type CameraMode = 'cockpit' | 'bonnet' | 'chase' | 'trackside' | 'free';
+export type CameraMode = 'cockpit' | 'bonnet' | 'chase' | 'trackside' | 'free' | /** طيارة التصوير وقت اللعب؛ باقي اللعبة تشوفها كاميرا خارجية عادية */ 'cinema';
 export type Phase = 'loading' | 'menu' | 'countdown' | 'drive' | 'pause' | 'finish' | 'replay';
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -129,6 +129,7 @@ export interface RunResult { time: number; splits: number[]; penalties: number; 
 /** What the interface shows; passed every frame. */
 export interface HudState {
   /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
+  /** الكاميرا السينمائية شغالة */ cinema?: boolean;
   /** نقاط التفحيط */ drift?: { points: number; mult: number; last: number; shown: number; best: number; record: boolean };
   /** المطاردة: كم دورية، وأقربها بالمتر، وكم باقي للهرب أو المسك (٠ … ١) */ chase?: { level: number; near: number; hide: number; hold: number } | null; /** تلف السيارة ٠ … ١ */ wear?: number;
   /** تحدي قريب تقدر تبدأه */ offer?: string;
