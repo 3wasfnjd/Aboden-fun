@@ -167,10 +167,12 @@ export class Game {
     { const v = Math.hypot(c.vx, c.vy), side = c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw), w = c.wheels; this.sliding = w[2].contact && w[2].soft < .5 && (v > 5 && Math.abs(side) > v * .22 || this.body.burn > .5 && c.throttle > .3); }
     // وقفة في محطة البنزين تصلح السيارة
     this.parked = this.phase === 'drive' && this.hurt.any && !this.police?.chase && Math.hypot(c.vx, c.vy) < .6 && W.near(c.x, c.y).way?.name === 'stop' ? this.parked + dt : 0; if (this.parked > 1.2) { this.parked = 0; this.repair(); this.told = { text: 'تصلّحت السيارة', good: true }; }
+    // كشك القهوة: وقفة عند الشباك وتاخذ طلبك، مرة كل زيارة
+    { const near = W.atKiosk(c.x, c.y); if (!near) this.order = 0; else if (this.order >= 0 && this.phase === 'drive' && !this.police?.chase && Math.hypot(c.vx, c.vy) < .6 && (this.order += dt) > .9) { this.order = -1; this.told = { text: ['تفضل، قهوتك ودوناتك', 'قهوتك جاهزة يا الذيب', 'بالعافية، والدرب خضر'][this.served++ % 3], good: true }; } }
     // المسك: لحظة تشوف فيها الدوريات حولك، وبعدها ترجع للساحة
     if (this.jailed > 0 && this.phase === 'drive') { const was = this.jailed; this.jailed += dt; if (was < .01) this.told = { text: 'مسكتك الدورية', good: false }; if (this.jailed > 2.4) { this.jailed = 0; if (this.quests?.active) this.quests.stop(); this.drift.clear(); this.spawn('yard'); } }
   }
-  private sliding = false; private jailed = 0;
+  private order = 0; private served = 0; private sliding = false; private jailed = 0;
   private commands() {
     const A = this.input.actions, ph = this.phase; if (!A.size) return;
     if (A.has('away')) this.pause(); if (A.has('pause')) { if (ph === 'replay') this.endReplay(); else if (ph === 'pause') this.resume(); else this.pause(); }

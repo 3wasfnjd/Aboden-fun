@@ -68,6 +68,9 @@ export class World extends DesertTrack {
   /** أقرب طريق فرعي في مدى أمتار قليلة */
   private readonly G = { d: 0, s: 0, z: 0, h: 0 }; private flat = 0; private hub: number[] | null = null;
   /** المحطة مستوية تمامًا تحت المظلة والمباني، وتنزل بهدوء إلى مستوى الخط */
+  /** وين توقف السيارة عند شباك كشك القهوة */
+  private window: { x: number; y: number } | null = null;
+  atKiosk(x: number, y: number): boolean { const q = this.window ??= (() => { const w = this.ways.find(v => v.name === 'stop')!, c = this.on('stop', w.s[w.n - 1] / 2), a = -35.8, d = 11.6; return { x: c.x + Math.sin(c.h) * a + Math.cos(c.h) * d, y: c.y + Math.cos(c.h) * a - Math.sin(c.h) * d }; })(), dy = y - q.y; return hyp(x - q.x, dy - Math.round(dy / PERIOD) * PERIOD) < 2.6; }
   private stopZ(x: number, y: number): number { if (!this.hub) { const h = highwayX(STOP_Y), f = this.foot(h, STOP_Y, this.G); this.hub = [f.s]; this.flat = f.z; } const f = this.foot(x, y, this.G), t = (1 - sst(37, 95, Math.abs(f.s - this.hub[0]))) * sst(14.4, 23, f.d); return f.z + (this.flat - f.z) * t; }
   near(x: number, y: number, o: Near = this.no): Near {
     y = mod(y); o.a = 1e9; o.way = null; const L = this.cells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(y / 16)); if (!L) return o; let best = 1e9;

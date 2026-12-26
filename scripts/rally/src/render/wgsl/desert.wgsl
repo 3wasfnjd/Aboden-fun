@@ -26,8 +26,8 @@ fn zone_at(p: vec2f) -> vec4f { return textureSampleLevel(zoneTex, linearRepeat,
 fn amp_at(p: vec2f) -> f32 { return textureSampleLevel(baseTex, linearRepeat, vec2f(clamp((p.x + 1536 + 2) / 3072, .002, .998), (p.y + 2) / PERIOD), 0).g; }
 fn station_sun(p: vec2f) -> f32 {
   var e = p - STOP_AT.xy; e.y -= round(e.y / PERIOD) * PERIOD; if (dot(e, e) > 8100) { return 1.0; } let s = sin(STOP_AT.z); let c = cos(STOP_AT.z); let q = vec2f(e.x * s + e.y * c, e.x * c - e.y * s); let v = vec2f(F.sunDir.x * s + F.sunDir.y * c, F.sunDir.x * c - F.sunDir.y * s) / max(F.sunDir.z, .05) + 1e-4; var lit = 1.0;
-  var at = array<vec4f, 5>(vec4f(0, -8, 18, 8.5), vec4f(0, 21.5, 13.6, 4.7), vec4f(25, 19, 4, 4), vec4f(29.6, 15.2, .65, .65), vec4f(-40, -21, .3, 1.55)); var hz = array<vec2f, 5>(vec2f(5.5, 6.7), vec2f(0, 5), vec2f(0, 4.2), vec2f(0, 9.4), vec2f(0, 9.2));
-  for (var k = 0; k < 5; k++) { let t0 = (-at[k].zw - (q - at[k].xy)) / v; let t1 = (at[k].zw - (q - at[k].xy)) / v; let lo = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), hz[k].x); let hi = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), hz[k].y); lit = min(lit, 1 - .88 * clamp((hi - lo) / .3, 0.0, 1.0)); } return lit;
+  var at = array<vec4f, 7>(vec4f(-36, 7, 3.6, 2.4), vec4f(-39.2, 5.7, .8, 1.15), vec4f(0, -8, 18, 8.5), vec4f(0, 21.5, 13.6, 4.7), vec4f(25, 19, 4, 4), vec4f(29.6, 15.2, .65, .65), vec4f(-40, -21, .3, 1.55)); var hz = array<vec2f, 7>(vec2f(0, 4.9), vec2f(0, 7.3), vec2f(5.5, 6.7), vec2f(0, 5), vec2f(0, 4.2), vec2f(0, 9.4), vec2f(0, 9.2));
+  for (var k = 0; k < 7; k++) { let t0 = (-at[k].zw - (q - at[k].xy)) / v; let t1 = (at[k].zw - (q - at[k].xy)) / v; let lo = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), hz[k].x); let hi = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), hz[k].y); lit = min(lit, 1 - .88 * clamp((hi - lo) / .3, 0.0, 1.0)); } return lit;
 }
 fn shade_at(p: vec2f) -> f32 { return tree_shade(p) * station_sun(p); }
 fn tree_shade(p: vec2f) -> f32 { let q = vec2f((p.x - 120) / 768, (p.y - floor(p.y / PERIOD) * PERIOD - 1500) / 3072); if (any(q < vec2f(0)) || any(q > vec2f(1))) { return 1.0; } return textureSampleLevel(shadeTex, linearClamp, q, 0).r; }
@@ -121,7 +121,7 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
   let cp = cos(t.b.y); let sp = sin(t.b.y); p = vec3f(p.x, p.y * cp - p.z * sp, p.y * sp + p.z * cp); n = vec3f(n.x, n.y * cp - n.z * sp, n.y * sp + n.z * cp); let c = cos(t.a.w); let s = sin(t.a.w); let w = vec3f(p.x * c + p.y * s, -p.x * s + p.y * c, p.z); o.rel = t.a.xyz + w - V.cam; o.pos = V.viewProj * vec4f(o.rel, 1); o.n = vec3f(n.x * c + n.y * s, -n.x * s + n.y * c, n.z); o.color = color; if (color.a > .4 && color.a < .6) { o.color = vec4f(t.c.rgb * color.r * 2, .5); } o.uv = uv; o.id = id; return o;
 }
 @fragment fn thing_fragment(i: ThingOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
-  let print = textureSample(signs, linearClamp, (i.uv - 2) * vec2f(1, .5)).rgb; let t = things[i.id]; let v = normalize(-i.rel); var n = normalize(i.n); if (dot(n, v) < 0) { n = -n; } var base = i.color.rgb; let a = i.color.a; var gloss = 0.0; var glow = vec3f(0); let kind = u32(t.b.w + .5);
+  let print = textureSample(signs, linearClamp, (i.uv - 2) * vec2f(.6666667, .5)).rgb; let t = things[i.id]; let v = normalize(-i.rel); var n = normalize(i.n); if (dot(n, v) < 0) { n = -n; } var base = i.color.rgb; let a = i.color.a; var gloss = 0.0; var glow = vec3f(0); let kind = u32(t.b.w + .5);
   if (a > .4 && a < .6) { gloss = .9; } else if (a < .1) { gloss = 1.0; base = vec3f(.012, .014, .016); } else if (a > .1 && a < .3) { glow = base * (1.2 + 6 * t.b.z); gloss = .5; }        // دهان، زجاج، أنوار
   if (i.uv.x > 1.5) { base = print; gloss = .15; }
   // الدورية: أبيض وخط أزرق على الجنب والكبوت، وكلمة على الباب
@@ -131,9 +131,9 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
     let door = flank * smoothstep(-.98 - far, -.98 + far, q.y - lean) * smoothstep(.90 + far, .90 - far, q.y + lean * .4) * step(.44, q.z); let top = smoothstep(1.52 - far, 1.52 + far, q.z); let white = max(door, top); base = mix(vec3f(.011, .011, .013), vec3f(.80, .80, .79), white); gloss = max(gloss, .75);
     // u = على طول السيارة، مقروء من الجهتين
     let run = select(q.y, -q.y, q.x < 0); let lod = log2(wide);
-    let d1 = vec2f((run - select(.07, -.07, q.x < 0)) / 1.36 + .5, (1.13 - q.z) / .54); if (flank > .5 && all(d1 > vec2f(.01)) && all(d1 < vec2f(.99))) { base = min(base, textureSampleLevel(signs, linearClamp, vec2f(.75 + d1.x * .25, .375 + d1.y * .0449), lod).rgb * .85); }
-    let mid = select(-1.84, 1.84, q.x < 0); let d2 = vec2f((run - mid) / .42 + .5, (1.28 - q.z) / .21); if (flank > .5 && all(d2 > vec2f(.02)) && all(d2 < vec2f(.98))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f(.758 + d2.x * .109, .4709 + d2.y * .0275), lod).rgb * .85); }
-    let d3 = vec2f(-q.x / 1.0 + .5, (q.y - 1.28) / .42); if (q.z > .95 && q.z < 1.45 && flank < .5 && all(d3 > vec2f(.01)) && all(d3 < vec2f(.99))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f(.75 + d3.x * .25, .4204 + d3.y * .046), lod).rgb * .85); }
+    let d1 = vec2f((run - select(.07, -.07, q.x < 0)) / 1.36 + .5, (1.13 - q.z) / .54); if (flank > .5 && all(d1 > vec2f(.01)) && all(d1 < vec2f(.99))) { base = min(base, textureSampleLevel(signs, linearClamp, vec2f((.75 + d1.x * .25) * .6666667, .375 + d1.y * .0449), lod).rgb * .85); }
+    let mid = select(-1.84, 1.84, q.x < 0); let d2 = vec2f((run - mid) / .42 + .5, (1.28 - q.z) / .21); if (flank > .5 && all(d2 > vec2f(.02)) && all(d2 < vec2f(.98))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f((.758 + d2.x * .109) * .6666667, .4709 + d2.y * .0275), lod).rgb * .85); }
+    let d3 = vec2f(-q.x / 1.0 + .5, (q.y - 1.28) / .42); if (q.z > .95 && q.z < 1.45 && flank < .5 && all(d3 > vec2f(.01)) && all(d3 < vec2f(.99))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f((.75 + d3.x * .25) * .6666667, .4204 + d3.y * .046), lod).rgb * .85); }
   }
   if (kind == 9u && ((base.z > .5 && base.x < .2) || (base.x > .5 && base.z < .2))) { let time = F.time * 2.6; let turn_ = fract(time + select(0.0, .5, i.at.x > 0)); let on = step(turn_, .5) * step(.32, fract(turn_ * 6)); gloss = .8; glow = base * (.10 + 26 * on * t.b.z); base *= .5; }
   // المعدن المضروب: خدوش وغبرة

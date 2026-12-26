@@ -2,7 +2,7 @@
 import type { World } from '../world/world';
 import { PERIOD } from '../world/world';
 /** على طول الخط، عرضه، نصف الطول، نصف العرض، من ارتفاع، إلى ارتفاع */
-const BOXES = [[0, -8, 18, 8.5, 5.5, 6.7], [0, 21.5, 13.6, 4.7, 0, 5], [25, 19, 4, 4, 0, 4.2]];
+const BOXES = [[0, -8, 18, 8.5, 5.5, 6.7], [0, 21.5, 13.6, 4.7, 0, 5], [25, 19, 4, 4, 0, 4.2], [-36, 7, 3.6, 2.4, 0, 4.9], [-39.2, 5.7, .8, 1.15, 0, 7.3]];
 export function stationAt(W: World): [number, number, number] { const w = W.ways.find(q => q.name === 'stop')!, c = W.on('stop', w.s[w.n - 1] / 2); return [c.x, c.y, c.h]; }
 /** ١ شمس … ٠ ظل، لنقطة على أرض المحطة */
 export function stationSun(at: number[], x: number, y: number, az: number, el: number): number {
