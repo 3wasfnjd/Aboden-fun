@@ -9,6 +9,7 @@ const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, ss
 /** ساحة التفحيط: على يمين الخط قريب من البداية، نصف قطرها YARD_R حول خط قصير */
 export const YARD_Y = 420, YARD_R = 36, YARD_D = 47.2;
 /** محطة البنزين: يمين الخط بعد الكوبري */
+/** كشك القهوة بين المضخات والخط السريع: على طول المحطة، وعرضها */ export const KIOSK = [-34, -21];
 export const STOP_Y = 2340, STOP_R = 30, STOP_D = 38.4;
 /** يوتيرن مدور في الجزيرة الوسطية، ٣٠٠ م بعد المحطة: فتحة في الحاجز، ومسار جانبي قبلها من كل جهة */
 export const UTURN_Y = STOP_Y + 298, UTURN_L = 21, UTURN_R = 6.3;
@@ -43,8 +44,8 @@ export class World extends DesertTrack {
     this.add('yard', YARD_R, 4, [off(YARD_D, YARD_Y - 36), off(YARD_D, YARD_Y - 12), off(YARD_D, YARD_Y + 12), off(YARD_D, YARD_Y + 36)]);
     this.add('stop', STOP_R, 4, [off(STOP_D, STOP_Y - 34), off(STOP_D, STOP_Y - 11), off(STOP_D, STOP_Y + 11), off(STOP_D, STOP_Y + 34)]);
     // مسار دخول وخروج، يفتحان من كتف الخط
-    this.add('in', 5.5, 1, [off(10.3, STOP_Y - 165), off(11.2, STOP_Y - 120), off(14, STOP_Y - 78), off(17, STOP_Y - 36)]);
-    this.add('out', 5.5, 1, [off(17, STOP_Y + 36), off(14, STOP_Y + 78), off(11.2, STOP_Y + 120), off(10.3, STOP_Y + 165)]);
+    this.add('in', 18, 1, [off(8.6, STOP_Y - 190), off(12.4, STOP_Y - 128), off(18.4, STOP_Y - 88), off(24.4, STOP_Y - 60), off(26, STOP_Y - 34)]);   // مدخل أسفلت واسع: لاصق بكتف الخط من جهة، ومن الثانية ينفتح لين يلتقي ساحة المحطة
+    this.add('out', 18, 1, [off(26, STOP_Y + 34), off(24.4, STOP_Y + 60), off(18.4, STOP_Y + 88), off(12.4, STOP_Y + 128), off(8.6, STOP_Y + 190)]);
     // اليوتيرن: دائرة ممدودة بعرض الجزيرة، ومسار تهدئة يوصلها من كل اتجاه
     this.add('uturn', UTURN_R, 4, [-UTURN_L, -UTURN_L / 3, UTURN_L / 3, UTURN_L].map(k => off(WALL, UTURN_Y + k)));
     this.add('bay', 2.3, 1, [off(-8.3, UTURN_Y - 150), off(-9.6, UTURN_Y - 100), off(-10.2, UTURN_Y - 55), off(-10.3, UTURN_Y - 14)]);
@@ -59,7 +60,7 @@ export class World extends DesertTrack {
     const n = x.length, W: Way = { name, w, ww: new Float32Array(n).fill(w), lanes, n, x: new Float32Array(x), y: new Float32Array(y), z: new Float32Array(n), h: new Float32Array(n), s: new Float32Array(n), air: new Uint8Array(n) }; for (let i = 0; i < n; i++) { let a = 0, b = 0; for (let k = -9; k <= 9; k++) { const j = clamp(i + k, 0, n - 1), g = Math.exp(-k * k / 40); a += z[j] * g; b += g; } W.z[i] = a / b; const p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1); W.h[i] = Math.atan2(x[q] - x[p], y[q] - y[p]); W.s[i] = i ? W.s[i - 1] + hyp(x[i] - x[i - 1], y[i] - y[i - 1]) : 0; if (air && x[i] > air[0] && x[i] < air[1]) W.air[i] = 1; }
     // عند الدخول على الخط والخروج منه يضيق حتى يذوب في كتفه، بدون ما يركب فوقه
     if (name === 'uturn') for (let i = 0; i < n; i++) W.z[i] = this.foot(W.x[i], W.y[i]).z;
-    const E = W.s[n - 1]; for (let i = 0; i < n; i++) { const s = W.s[i], out = E - s; if (name === 'bay' || name === 'bay2') W.ww[i] = .12 + (w - .12) * sst(0, 70, s); else if (name === 'exit') W.ww[i] = .12 + (w - .12) * sst(0, 125, s); else if (name === 'in') W.ww[i] = .12 + (w - .12) * sst(0, 80, s); else if (name === 'out') W.ww[i] = .12 + (w - .12) * sst(0, 80, out); else if (name === 'merge') W.ww[i] = .12 + (w - .12) * sst(0, 125, out); else if (name === 'farm') W.ww[i] = out > 330 ? 3.1 + (w - 3.1) * sst(330, 520, out) : .12 + 2.98 * sst(0, 125, out); }
+    const E = W.s[n - 1]; for (let i = 0; i < n; i++) { const s = W.s[i], out = E - s; if (name === 'bay' || name === 'bay2') W.ww[i] = .12 + (w - .12) * sst(0, 70, s); else if (name === 'exit') W.ww[i] = .12 + (w - .12) * sst(0, 125, s); else if (name === 'in' || name === 'out') W.ww[i] = clamp(this.foot(W.x[i], W.y[i]).d - 8.3, .12, w); else if (name === 'merge') W.ww[i] = .12 + (w - .12) * sst(0, 125, out); else if (name === 'farm') W.ww[i] = out > 330 ? 3.1 + (w - 3.1) * sst(330, 520, out) : .12 + 2.98 * sst(0, 125, out); }
     // جنب الخط السريع: نفس مستوى أسفلته بالضبط، فلا حافة ولا رمل يغطي بداية المخرج
     if (name === 'in' || name === 'out' || name === 'exit' || name === 'merge' || name === 'farm' || name.startsWith('bay')) for (let i = 0; i < n; i++) { const f = this.foot(W.x[i], W.y[i]); W.z[i] = f.z + (W.z[i] - f.z) * sst(17, 60, Math.abs(f.d)); }
     const id = this.ways.push(W) - 1; for (let i = 0; i < n - 1; i++) { const r = w + EDGE + 1, a = Math.floor((Math.min(x[i], x[i + 1]) - r) / 16), b = Math.floor((Math.max(x[i], x[i + 1]) + r) / 16), c = Math.floor((Math.min(y[i], y[i + 1]) - r) / 16), d = Math.floor((Math.max(y[i], y[i + 1]) + r) / 16); for (let p = a; p <= b; p++) for (let q = c; q <= d; q++) { const k = (p + 512) * 1024 + q, l = this.cells.get(k); if (l) l.push(id * 65536 + i); else this.cells.set(k, [id * 65536 + i]); } }
@@ -70,7 +71,7 @@ export class World extends DesertTrack {
   /** المحطة مستوية تمامًا تحت المظلة والمباني، وتنزل بهدوء إلى مستوى الخط */
   /** وين توقف السيارة عند شباك كشك القهوة */
   private window: { x: number; y: number } | null = null;
-  atKiosk(x: number, y: number): boolean { const q = this.window ??= (() => { const w = this.ways.find(v => v.name === 'stop')!, c = this.on('stop', w.s[w.n - 1] / 2), a = -35.8, d = 11.6; return { x: c.x + Math.sin(c.h) * a + Math.cos(c.h) * d, y: c.y + Math.cos(c.h) * a - Math.sin(c.h) * d }; })(), dy = y - q.y; return hyp(x - q.x, dy - Math.round(dy / PERIOD) * PERIOD) < 2.6; }
+  atKiosk(x: number, y: number): boolean { const q = this.window ??= (() => { const w = this.ways.find(v => v.name === 'stop')!, c = this.on('stop', w.s[w.n - 1] / 2), a = KIOSK[0] + .2, d = KIOSK[1] + 4.6; return { x: c.x + Math.sin(c.h) * a + Math.cos(c.h) * d, y: c.y + Math.cos(c.h) * a - Math.sin(c.h) * d }; })(), dy = y - q.y; return hyp(x - q.x, dy - Math.round(dy / PERIOD) * PERIOD) < 2.6; }
   private stopZ(x: number, y: number): number { if (!this.hub) { const h = highwayX(STOP_Y), f = this.foot(h, STOP_Y, this.G); this.hub = [f.s]; this.flat = f.z; } const f = this.foot(x, y, this.G), t = (1 - sst(37, 95, Math.abs(f.s - this.hub[0]))) * sst(14.4, 23, f.d); return f.z + (this.flat - f.z) * t; }
   near(x: number, y: number, o: Near = this.no): Near {
     y = mod(y); o.a = 1e9; o.way = null; const L = this.cells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(y / 16)); if (!L) return o; let best = 1e9;

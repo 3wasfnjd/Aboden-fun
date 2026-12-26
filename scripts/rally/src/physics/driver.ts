@@ -20,12 +20,12 @@ const toward = (x: number, goal: number, step: number) => x < goal ? Math.min(go
 
 export class Driver {
   readonly out: Controls = newControls(); readonly car: Car;
-  private key = 0; private gas = 0; private pedal = 0; private still = 0; private wait = 0; private clutch = 0; private down = false;
+  private key = 0; private gas = 0; private pedal = 0; private still = 0; private wait = 0; private clutch = 0; private down = false; /** زر الهاند بريك مضغوط من قبل، وآخر جهة دركسون، ووقت اللفة */ private held = false; private way = 1; private spun = 0;
   /** the brake key drives backwards */
   reverse = false;
 
   constructor(car: Car) { this.car = car; }
-  reset() { this.key = this.gas = this.pedal = this.still = this.wait = this.clutch = 0; this.reverse = this.down = false; const o = this.out; o.steer = o.throttle = o.brake = o.handbrake = o.clutch = 0; o.rear = 1; const c = this.car, W = c.wheel; c.burn = W.turn = W.gas = W.stop = W.hand = 0; W.back = W.lock = false; }
+  reset() { this.key = this.gas = this.pedal = this.still = this.wait = this.clutch = 0; this.reverse = this.down = false; const o = this.out; o.steer = o.throttle = o.brake = o.handbrake = o.clutch = 0; o.rear = 1; const c = this.car, W = c.wheel; c.burn = W.turn = W.gas = W.stop = W.hand = 0; W.back = W.lock = false; W.round = W.left = this.spun = 0; this.held = false; this.way = 1; }
 
   step(inp: DriveInput, m: DriverMode): Controls {
     const c = this.car, o = this.out, p = c.p, v = c.speed, av = Math.abs(v), D = c.drive, fast = sst(8, 32, av);
@@ -44,7 +44,11 @@ export class Driver {
     if (m.analogPedals) { this.gas = gas; this.pedal = brake; } else { this.gas = toward(this.gas, gas, DT / (gas > this.gas ? H.gas : H.gasOff)); this.pedal = toward(this.pedal, brake, DT / (brake > this.pedal ? H.brake : H.brakeOff)); }
     o.throttle = this.gas; o.brake = this.pedal; o.rear = 1; o.handbrake = 0; W.turn = k; W.gas = this.gas; W.stop = this.pedal; W.hand = hand ? 1 : 0; W.back = this.reverse; W.lock = false;
     // زر واحد لمهمتين: والسيارة تمشي هاند بريك (الكفرات الخلفية تمسك والمؤخرة تفلت)، وإذا وقفت يرجع لورى
-    if (inp.brake > .5 && !this.reverse && c.speed > 1.6) { W.lock = true; W.hand = 1; W.stop = this.pedal * (.30 + .16 * Math.min(1, 6 / Math.max(c.speed, 6))); }
+    // الضغطة الواحدة تلف السيارة لفة كاملة حول نفسها، حتى لو رفعت إصبعك. الجهة مع الدركسون، وبدونه مع آخر لفة
+    if (Math.abs(k) > .15) this.way = Math.sign(k); const press = inp.brake > .5 && !this.held; this.held = inp.brake > .5;
+    if (press && !W.round && !this.reverse && c.speed > 6 && c.air < .05) { W.round = this.way; W.left = 2 * Math.PI + this.way * atan2(c.sideSpeed, c.speed); this.spun = 0; }
+    if (W.round) { W.left += W.round * c.rot[2] * DT; this.spun += DT; this.still = 0; if (W.left < .06 || this.spun > 3 || all < 1.5 || c.air > .35 || c.sinceHit < .03) W.round = 0; else { W.lock = true; W.hand = 1; } }
+    else if (inp.brake > .5 && !this.reverse && c.speed > 1.6) { W.lock = true; W.hand = 1; W.stop = this.pedal * (.30 + .16 * Math.min(1, 6 / Math.max(c.speed, 6))); }
 
     // ---- clutch: held before the start, let in quickly at the start
     const hold = inp.clutch > .5; this.clutch = hold ? 1 : toward(this.clutch, 0, DT / .16); o.clutch = Math.max(this.clutch, inp.clutch); if (hold && av < 1) { o.throttle = Math.min(o.throttle, clamp((4700 - D.rpm) / 500, 0, 1)); }
