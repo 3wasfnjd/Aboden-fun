@@ -1,6 +1,6 @@
 /** العالم المفتوح: خط سريع، ومخرج وكوبري وطريق ينتهي في النفود، وطريق زراعي بجو ماطر يرجع للخط. كله بالحساب: نفس الأرقام للفيزياء هنا وللرسم في desert.wgsl.
  *  الإحداثيات للفيزياء عالمية مباشرة: s = y و d = x. العالم يتكرر كل ٨١٩٢ م على محور y. */
-import { BLEND, FLAT, OTHER, OURS } from '../map.ts';
+import { BLEND, FLAT, OTHER, OURS, WALL } from '../map.ts';
 import { centrePoint, surfacePoint, Track, type CentrePoint, type Solid, type StagePoint, type SurfacePoint, type Vec3 } from './track.ts';
 import { CELL, DesertTrack, half, N } from './desert.ts';
 
@@ -10,6 +10,9 @@ const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, ss
 export const YARD_Y = 420, YARD_R = 36, YARD_D = 47.2;
 /** محطة البنزين: يمين الخط بعد الكوبري */
 export const STOP_Y = 2340, STOP_R = 30, STOP_D = 38.4;
+/** يوتيرن مدور في الجزيرة الوسطية، ٣٠٠ م بعد المحطة: فتحة في الحاجز، ومسار جانبي قبلها من كل جهة */
+export const UTURN_Y = STOP_Y + 298, UTURN_L = 21, UTURN_R = 6.3;
+/** هنا الحاجز الوسطي مفتوح؟ */ export const medianOpen = (y: number) => Math.abs(y - Math.floor(y / 8192) * 8192 - UTURN_Y) < UTURN_L + 4;
 export const JUNCTION = 1560, DECK = 6.9, EDGE = 2.6;
 /** طريق فرعي: نقاط كل ٢ م تقريبًا. w نصف عرض الأسفلت، air = كوبري (لا أرض تحته) */
 /** عرض الكتف: يضيق مع الطريق */ export const edgeOf = (ww: number) => EDGE * clamp(ww / 2.6, .06, 1);
@@ -42,6 +45,10 @@ export class World extends DesertTrack {
     // مسار دخول وخروج، يفتحان من كتف الخط
     this.add('in', 5.5, 1, [off(10.3, STOP_Y - 165), off(11.2, STOP_Y - 120), off(14, STOP_Y - 78), off(17, STOP_Y - 36)]);
     this.add('out', 5.5, 1, [off(17, STOP_Y + 36), off(14, STOP_Y + 78), off(11.2, STOP_Y + 120), off(10.3, STOP_Y + 165)]);
+    // اليوتيرن: دائرة ممدودة بعرض الجزيرة، ومسار تهدئة يوصلها من كل اتجاه
+    this.add('uturn', UTURN_R, 4, [-UTURN_L, -UTURN_L / 3, UTURN_L / 3, UTURN_L].map(k => off(WALL, UTURN_Y + k)));
+    this.add('bay', 2.3, 1, [off(-8.3, UTURN_Y - 150), off(-9.6, UTURN_Y - 100), off(-10.2, UTURN_Y - 55), off(-10.3, UTURN_Y - 14)]);
+    this.add('bay2', 2.3, 1, [off(OTHER + 8.3, UTURN_Y + 150), off(OTHER + 9.6, UTURN_Y + 100), off(OTHER + 10.2, UTURN_Y + 55), off(OTHER + 10.3, UTURN_Y + 14)]);
   }
   /** داخل الساحة أو على طرفها؟ */
   inYard(x: number, y: number, more = 0) { const n = this.near(x, y); return n.way?.name === 'yard' && n.a < YARD_R + more; }
@@ -51,9 +58,10 @@ export class World extends DesertTrack {
     const x: number[] = [], y: number[] = [], z: number[] = [], at = (i: number) => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), l = hyp(c[0] - b[0], c[1] - b[1]), n = Math.max(2, Math.round(l / 2)), t0 = 0, k = (p: number[], q: number[]) => Math.sqrt(hyp(p[0] - q[0], p[1] - q[1])) || 1e-3, t1 = t0 + k(a, b), t2 = t1 + k(b, c), t3 = t2 + k(c, d); for (let j = 0; j < n; j++) { const t = t1 + (t2 - t1) * j / n, f = (m: number) => { const A = ((t1 - t) * a[m] + (t - t0) * b[m]) / (t1 - t0), B = ((t2 - t) * b[m] + (t - t1) * c[m]) / (t2 - t1), C = ((t3 - t) * c[m] + (t - t2) * d[m]) / (t3 - t2), D = ((t2 - t) * A + (t - t0) * B) / (t2 - t0), E = ((t3 - t) * B + (t - t1) * C) / (t3 - t1); return ((t2 - t) * D + (t - t1) * E) / (t2 - t1); }; x.push(f(0)); y.push(f(1)); const u = j / n; z.push(b[2] + (c[2] - b[2]) * u * u * (3 - 2 * u)); } } const e = P[P.length - 1]; x.push(e[0]); y.push(e[1]); z.push(e[2]);
     const n = x.length, W: Way = { name, w, ww: new Float32Array(n).fill(w), lanes, n, x: new Float32Array(x), y: new Float32Array(y), z: new Float32Array(n), h: new Float32Array(n), s: new Float32Array(n), air: new Uint8Array(n) }; for (let i = 0; i < n; i++) { let a = 0, b = 0; for (let k = -9; k <= 9; k++) { const j = clamp(i + k, 0, n - 1), g = Math.exp(-k * k / 40); a += z[j] * g; b += g; } W.z[i] = a / b; const p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1); W.h[i] = Math.atan2(x[q] - x[p], y[q] - y[p]); W.s[i] = i ? W.s[i - 1] + hyp(x[i] - x[i - 1], y[i] - y[i - 1]) : 0; if (air && x[i] > air[0] && x[i] < air[1]) W.air[i] = 1; }
     // عند الدخول على الخط والخروج منه يضيق حتى يذوب في كتفه، بدون ما يركب فوقه
-    const E = W.s[n - 1]; for (let i = 0; i < n; i++) { const s = W.s[i], out = E - s; if (name === 'exit') W.ww[i] = .12 + (w - .12) * sst(0, 125, s); else if (name === 'in') W.ww[i] = .12 + (w - .12) * sst(0, 80, s); else if (name === 'out') W.ww[i] = .12 + (w - .12) * sst(0, 80, out); else if (name === 'merge') W.ww[i] = .12 + (w - .12) * sst(0, 125, out); else if (name === 'farm') W.ww[i] = out > 330 ? 3.1 + (w - 3.1) * sst(330, 520, out) : .12 + 2.98 * sst(0, 125, out); }
+    if (name === 'uturn') for (let i = 0; i < n; i++) W.z[i] = this.foot(W.x[i], W.y[i]).z;
+    const E = W.s[n - 1]; for (let i = 0; i < n; i++) { const s = W.s[i], out = E - s; if (name === 'bay' || name === 'bay2') W.ww[i] = .12 + (w - .12) * sst(0, 70, s); else if (name === 'exit') W.ww[i] = .12 + (w - .12) * sst(0, 125, s); else if (name === 'in') W.ww[i] = .12 + (w - .12) * sst(0, 80, s); else if (name === 'out') W.ww[i] = .12 + (w - .12) * sst(0, 80, out); else if (name === 'merge') W.ww[i] = .12 + (w - .12) * sst(0, 125, out); else if (name === 'farm') W.ww[i] = out > 330 ? 3.1 + (w - 3.1) * sst(330, 520, out) : .12 + 2.98 * sst(0, 125, out); }
     // جنب الخط السريع: نفس مستوى أسفلته بالضبط، فلا حافة ولا رمل يغطي بداية المخرج
-    if (name === 'in' || name === 'out' || name === 'exit' || name === 'merge' || name === 'farm') for (let i = 0; i < n; i++) { const f = this.foot(W.x[i], W.y[i]); W.z[i] = f.z + (W.z[i] - f.z) * sst(17, 60, Math.abs(f.d)); }
+    if (name === 'in' || name === 'out' || name === 'exit' || name === 'merge' || name === 'farm' || name.startsWith('bay')) for (let i = 0; i < n; i++) { const f = this.foot(W.x[i], W.y[i]); W.z[i] = f.z + (W.z[i] - f.z) * sst(17, 60, Math.abs(f.d)); }
     const id = this.ways.push(W) - 1; for (let i = 0; i < n - 1; i++) { const r = w + EDGE + 1, a = Math.floor((Math.min(x[i], x[i + 1]) - r) / 16), b = Math.floor((Math.max(x[i], x[i + 1]) + r) / 16), c = Math.floor((Math.min(y[i], y[i + 1]) - r) / 16), d = Math.floor((Math.max(y[i], y[i + 1]) + r) / 16); for (let p = a; p <= b; p++) for (let q = c; q <= d; q++) { const k = (p + 512) * 1024 + q, l = this.cells.get(k); if (l) l.push(id * 65536 + i); else this.cells.set(k, [id * 65536 + i]); } }
   }
   private no: Near = { a: 1e9, d: 0, z: 0, w: 0, way: null, i: 0, u: 0 };
@@ -64,7 +72,7 @@ export class World extends DesertTrack {
   near(x: number, y: number, o: Near = this.no): Near {
     y = mod(y); o.a = 1e9; o.way = null; const L = this.cells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(y / 16)); if (!L) return o; let best = 1e9;
     for (const q of L) { const W = this.ways[q >> 16], i = q & 65535, ax = W.x[i], ay = W.y[i], bx = W.x[i + 1] - ax, by = W.y[i + 1] - ay, l2 = bx * bx + by * by, u = clamp(((x - ax) * bx + (y - ay) * by) / l2, 0, 1), ex = x - ax - bx * u, ey = y - ay - by * u, a = Math.sqrt(ex * ex + ey * ey); const ww = W.ww[i] + (W.ww[i + 1] - W.ww[i]) * u; if (a - ww < best) { const z = W.z[i] + (W.z[i + 1] - W.z[i]) * u; if (W.air[i] && this.zq < z - 1.7) continue; best = a - ww; o.w = ww; o.a = a; o.d = ex * by - ey * bx > 0 ? a : -a; o.z = z; o.way = W; o.i = i; o.u = u; } }
-    if (o.way && (o.way.name === 'stop' || o.way.name === 'in' || o.way.name === 'out')) o.z = this.stopZ(x, y); return o;
+    if (o.way && (o.way.name === 'stop' || o.way.name === 'in' || o.way.name === 'out')) o.z = this.stopZ(x, y); else if (o.way && (o.way.name === 'uturn' || o.way.name.startsWith('bay'))) o.z = this.foot(x, y, this.G).z; return o;
   }
   /** أقرب نقطة من الخط السريع: d يمين الاتجاه */
   foot(x: number, y: number, o: { d: number; s: number; z: number; h: number } = this.F) {
