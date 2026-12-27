@@ -158,10 +158,12 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
     let d3 = vec2f(-q.x / 1.0 + .5, (q.y - 1.28) / .42); if (q.z > .95 && q.z < 1.45 && flank < .5 && all(d3 > vec2f(.01)) && all(d3 < vec2f(.99))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f((.75 + d3.x * .25) * .6666667, .4204 + d3.y * .046), lod).rgb * .85); }
   }
   if (kind == 9u && ((base.z > .5 && base.x < .2) || (base.x > .5 && base.z < .2))) { let time = F.time * 2.6; let turn_ = fract(time + select(0.0, .5, i.at.x > 0)); let on = step(turn_, .5) * step(.32, fract(turn_ * 6)); gloss = .8; glow = base * (.10 + 26 * on * t.b.z); base *= .5; }
+  // السفتي: العدسات من الصورة، وكل لون يومض بدوره
+  if (kind == 9u && i.uv.x > 1.5) { let blue = base.z > .003 && base.z > base.x * 3; let red = base.x > .003 && base.x > base.z * 3; gloss = .8; if (blue || red) { let turn_ = fract(F.time * 2.6 + select(0.0, .5, blue)); let on = step(turn_, .5) * step(.32, fract(turn_ * 6)); let lum = max(base.x, base.z); let hue = select(vec3f(1, .012, .008), vec3f(.01, .06, 1), blue); base = hue * (.06 + lum * .9); glow = hue * (.05 + .5 * lum + (5 + 26 * lum) * on * t.b.z); } }
   // المعدن المضروب: خدوش وغبرة
   if (i.bad > .02) { let q = floor(i.at * vec3f(26, 60, 60)); let h = fract(sin(dot(q, vec3f(12.9, 78.2, 37.7))) * 43758.5); let k = .55 * sat(i.bad * 1.3 - h * .9) * step(.4, a); base = mix(base, vec3f(.09, .085, .08), k * .8); gloss *= 1 - .7 * sat(i.bad * 1.4); if (a > .1 && a < .3 && i.bad > .35) { glow *= .04; base *= .3; } }
   let sun = F.sunColor * F.sun * sun_baked(i.rel + V.cam); let NoL = max(dot(n, F.sunDir), 0); let leaf = select(select(0.0, .35, kind == 1u || kind == 2u), .55 * i.uv.x, kind == 7u); let amb = ambient_eval(ambient_fetch(vec2f(0), 1), n) * mix(.55, 1.0, sat((n.z + 1) * .5 + .2)); var c = base * (amb + sun * (NoL * (1 - leaf) + leaf * .8 * sat(.5 + .5 * dot(-n, F.sunDir))) * .31831) + glow;
-  { let lit = headlight(i.rel, n) + station_light((i.rel + V.cam).xy) * (.35 + .65 * abs(n.z)); c += base * lit * 1.1; if (i.uv.x > 1.5) { c += print * print * .5 * smoothstep(.3, .9, F.airLow.w); } }
+  { let lit = headlight(i.rel, n) + station_light((i.rel + V.cam).xy) * (.35 + .65 * abs(n.z)); c += base * lit * 1.1; if (i.uv.x > 1.5 && kind != 9u) { c += print * print * .5 * smoothstep(.3, .9, F.airLow.w); } }
   if (gloss > 0) { let r = reflect(-v, n); let f = fresnel1(.04, max(dot(n, v), .02)) * gloss; var m = sky_color(vec3f(r.xy, abs(r.z))); if (r.z < 0) { m = MAP_SAND * .55 * F.air.x; } c = mix(c, m, f) + sun * NoL * ggx(sat(dot(n, normalize(F.sunDir + v))), NoL, max(dot(n, v), .05), .22) * .04 * gloss; } return vec4f(c, 1);
 }
 /** ظل بسيط تحت الأشياء، ممدود بعكس الشمس */

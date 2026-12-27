@@ -4,7 +4,7 @@ import { DUNES, LANE, MAP, OTHER, ROAD, WALL, WORLD } from '../map';
 import { highwayX, JUNCTION, PERIOD, World, KIOSK, STOP_D, STOP_R, STOP_Y, UTURN_L, UTURN_Y, medianOpen, YARD_R, YARD_Y } from '../world/world';
 import { TREE_NAMES, OpenWorld } from './world_view';
 import { extras } from './signs_mesh';
-import { pack, PROPS, type Police } from '../game/police';
+import { pack, patrols, PROPS, type Police } from '../game/police';
 import type { Loader } from '../core/loader';
 import { bufferOf, shader } from '../core/gpu';
 import { DesertTrack, LINE_BACK, LINE_DS, N } from '../world/desert';
@@ -16,10 +16,12 @@ import { SHARED } from './shared';
 import code from './wgsl/desert.wgsl?raw';
 import trackCode from './wgsl/desert_tracks.wgsl?raw';
 import { drawSigns } from './desert_signs';
+import { PICTURE as LIGHTBAR } from './lightbar';
 
 import { burning } from '../damage/parts';
 import { VEHICLE } from '../vehicle';
 const GLOWS = 420, WARM = [1, .90, .70], RED = [1, .035, .012], AMBER = [1, .30, .015], STREET = [1, .72, .40], FIRE = [1, .62, .22];
+const picture = async (src: string) => { const i = new Image(); i.src = src; await i.decode().catch(() => null); return i; };
 const PATCHES = 420, THINGS = 1100, TRACK_PX = 2048, TRACK_M = 102.4, NEAR = 8, LEVELS = 9, PLANES_AT = 92;
 /** خريطة الأرض (ميل، شمس، سماء) تُصنع مرة وتُستعمل في كل البرامج: group 0، binding 9 */
 let field: GPUTexture | null = null;
@@ -56,7 +58,7 @@ export class Desert implements WorldPart {
       d.createRenderPipelineAsync({ label: 'trees', layout, vertex: { module: m, entryPoint: 'tree_vertex', buffers: [{ arrayStride: 32, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }, { shaderLocation: 1, offset: 16, format: 'float32x4' }] }] }, fragment: { module: m, entryPoint: 'tree_fragment', targets: [{ format: HDR }] }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: depthState() })]); }
     if (WORLD) this.town(rnd1()); else this.furnish(); for (const f of this.fixed) { const k = `${Math.floor(f.x / 64)},${Math.floor(f.y / 64)}`; (this.groups.get(k) ?? this.groups.set(k, []).get(k)!).push(f); } R.before.push((enc, i) => this.tracks.encode(enc, i)); R.air.push(enc => this.airs(enc));
   }
-  private async signs() { await Promise.race([document.fonts.load('800 60px Changa', 'الرياض 120').catch(() => null), new Promise(r => setTimeout(r, 2500))]); return this.R.textures.source(drawSigns(), { kind: 'color', mips: 8, label: 'signs' }); }
+  private async signs() { await Promise.race([document.fonts.load('800 60px Changa', 'الرياض 120').catch(() => null), new Promise(r => setTimeout(r, 2500))]); return this.R.textures.source(drawSigns(await picture(LIGHTBAR)), { kind: 'color', mips: 8, label: 'signs' }); }
 
   // ---------------------------------------------------------------- وش فيه وين
   private put(name: string, x: number, y: number, yaw = 0, o: Partial<Fixed> = {}) { this.fixed.push({ name, x, y, z: this.T.ground(x, y), yaw, size: 1, pitch: 0, kind: 0, far: 500, tint: [.6, .1, .08], flag: -1, ...o }); }
@@ -166,8 +168,8 @@ export class Desert implements WorldPart {
     // ---- الأشياء
     const by = new Map<string, number[]>(), A = this.things, ball = (x: number, y: number, z: number, r: number) => { for (let o = PLANES_AT; o < PLANES_AT + 20; o += 4) if (f[o] * (x - cx) + f[o + 1] * (y - cy) + f[o + 2] * (z - cz) + f[o + 3] < -r) return false; return true; }, add = (name: string, row: number[]) => { const l = by.get(name); if (l) l.push(...row); else by.set(name, [...row]); };
     const g = this.R.input!, flags = (Track.last as any).taken as number | undefined, gx = Math.floor(cx / 64), gy = Math.floor(cy / 64), W = ROAD || WORLD ? 14 : 8, PY = PERIOD / 64; for (let b = -W; b <= W; b++) for (let a = -W; a <= W; a++) for (const o of this.groups.get(`${gx + a},${WORLD ? (((gy + b) % PY) + PY) % PY : gy + b}`) ?? []) { if (WORLD) { const turn = Math.floor((gy + b) / PY) * PERIOD; if (o.home === undefined) o.home = o.y; o.y = o.home + turn; } const l = Math.hypot(o.x - cx, o.y - cy); if (l > o.far || !ball(o.x, o.y, o.z + 2, o.name === 'pylon' ? 28 : o.name.startsWith('gas_') ? 22 : o.name === 'lamp' ? 12 : 7)) continue; const tint = o.flag >= 0 && flags !== undefined ? o.flag < flags ? [.55, .55, .52] : o.flag === flags ? [.75, .05, .03] : [.02, .24, .09] : o.tint; add(o.name.startsWith('car') && l > 60 ? o.name + '_far' : o.name, [o.x, o.y, o.z, o.yaw, o.flag >= 0 ? 1.25 : o.size, o.pitch, 0, o.kind, ...tint, 1]); } void g;
-    const tr = (Track.last as any).traffic as { cars: any[] } | undefined; if (tr) for (const c of tr.cars) { const l = Math.hypot(c.x - cx, c.y - cy); if (l > 900 || !ball(c.x, c.y, c.z, 10)) continue; add(`car${c.model}${l > 70 ? '_far' : ''}`, [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, c.braking ? 1 : 0, c.model === 4 ? 4 : 6, ...TINTS[c.tint], 1 + pack(c.crush)]); if (l < 110 && c.model < 4) add('tplate' + c.model, [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, 0, 6, 1, 1, 1, 1 + pack(c.crush)]); }
-    const po = (Track.last as any).police as Police | undefined; if (po) for (const c of po.cars) { if (!c.on) continue; const l = Math.hypot(c.x - cx, c.y - cy); if (l > 900 || !ball(c.x, c.y, c.z, 10)) continue; const row = [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, c.braking ? 1 : 0, 8, .78, .78, .77, 1 + pack(c.crush)]; add(l > 90 ? 'car1_far' : 'car1', row); if (l < 110) add('tplate1', row); row[6] = c.siren ? c.wear < 1 ? 1 : .4 : 0; row[7] = 9; add('beacon', row); }
+    const tr = (Track.last as any).traffic as { cars: any[] } | undefined; if (tr) for (const c of tr.cars) { const l = Math.hypot(c.x - cx, c.y - cy); if (l > 900 || !ball(c.x, c.y, c.z, 10)) continue; if (c.cop === 1 && patrols) { const row = [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, c.braking ? 1 : 0, 8, .78, .78, .77, 1 + pack(c.crush)]; add(l > 90 ? 'car1_far' : 'car1', row); if (l < 110) add('tplate1', row); row[6] = 0; row[7] = 9; add('beacon', row); continue; } add(`car${c.model}${l > 70 ? '_far' : ''}`, [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, c.braking ? 1 : 0, c.model === 4 ? 4 : 6, ...TINTS[c.tint], 1 + pack(c.crush)]); if (l < 110 && c.model < 4) add('tplate' + c.model, [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, 0, 6, 1, 1, 1, 1 + pack(c.crush)]); }
+    const po = (Track.last as any).police as Police | undefined; if (po) for (const c of po.cars) { if (!c.on) continue; const l = Math.hypot(c.x - cx, c.y - cy); if (l > 900 || !ball(c.x, c.y, c.z, 10)) continue; const row = [c.x, c.y, c.z, c.side + c.yaw, 1, c.pitch, c.braking ? 1 : 0, 8, .78, .78, .77, 1 + pack(c.crush)]; if (c.look) { row[7] = 6; [row[8], row[9], row[10]] = TINTS[c.look - 1]; add(l > 70 ? 'car0_far' : 'car0', row); if (l < 110) add('tplate0', row); if (c.siren) { row[6] = c.wear < 1 ? 1 : .4; row[7] = 9; add('covert', row); } continue; } add(l > 90 ? 'car1_far' : 'car1', row); if (l < 110) add('tplate1', row); row[6] = c.siren ? c.wear < 1 ? 1 : .4 : 0; row[7] = 9; add('beacon', row); }
     if (po) for (const o of po.props) { const l = Math.hypot(o.x - cx, o.y - cy); if (l > (o.kind === 1 ? 260 : 700) || !ball(o.x, o.y, o.z, 3)) continue; add(PROPS[o.kind], [o.x, o.y, o.z, o.yaw, 1, o.tip, 0, 3, .6, .6, .6, 1]); }
     this.grove(cx, cy, cz, f, ball, add); let k = 0; this.lists = []; for (const [name, rows] of by) { const it = this.items[name], c = Math.min(rows.length / 12, THINGS - k); if (!it || c <= 0) continue; A.set(rows.slice(0, c * 12), k * 12); this.lists.push({ item: { first: it[0], count: it[1] }, from: k, n: c }); k += c; } this.shades = k; if (k) q.writeBuffer(this.thingBuf, 0, A, 0, k * 12); void LANE; void OTHER;
   }

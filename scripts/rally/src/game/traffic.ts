@@ -5,12 +5,14 @@ import { pack, unpack } from './police.ts';
 import type { Car } from '../physics/car.ts';
 import { centrePoint, type Track } from '../world/track.ts';
 
-export interface Vehicle { s: number; d: number; v: number; want: number; lane: number; side: number; /** سرعة جانبية ودوران بعد الصدمة */ dv: number; spin: number; yaw: number; hit: number; model: number; tint: number; x: number; y: number; z: number; pitch: number; ours: boolean; braking: boolean; passed: boolean; /** انبعاج: قدام، ورا، يسار، يمين */ crush: number[]; /** قوة آخر صدمة، م/ث */ jolt: number }
+export interface Vehicle { s: number; d: number; v: number; want: number; lane: number; side: number; /** سرعة جانبية ودوران بعد الصدمة */ dv: number; spin: number; yaw: number; hit: number; model: number; tint: number; x: number; y: number; z: number; pitch: number; ours: boolean; braking: boolean; passed: boolean; /** انبعاج: قدام، ورا، يسار، يمين */ crush: number[]; /** قوة آخر صدمة، م/ث */ jolt: number; /** ٠ سيارة عادية، ١ دورية تمشي مع الطريق، ٢ دورية سرية */ cop: number }
 const OURS_N = 15, OTHER_N = 10, AHEAD = 620, BEHIND = -190, SPEED = [23.5, 27, 30.5, 35];
+/** سيارات الشرطة بين سيارات الخط: دوريتان وسرية معنا، ودورية وسرية في الاتجاه الثاني */ const COPS: Record<number, number> = { 3: 1, 9: 2, 12: 1, 17: 1, 21: 2 };
 export class Traffic {
+  /** دورية طلعت من السير تطارد: مكانها يدخل من بعيد */ leave(c: Vehicle) { if (c.ours) this.enter(c, c.s + 520); else this.other(c, c.s - 520); this.place(c); }
   readonly cars: Vehicle[] = []; /** كم سيارة تجاوزها اللاعب */ passed = 0; private P = centrePoint(); private seed = 1;
   private get world(): World | null { return WORLD ? this.track as unknown as World : null; } private get line(): Track { return (this.world?.highway ?? this.track) as unknown as Track; }
-  constructor(private track: Track) { for (let i = 0; i < OURS_N + OTHER_N; i++) this.cars.push({ s: 0, d: 0, v: 0, want: 0, lane: 0, side: 0, dv: 0, spin: 0, yaw: 0, hit: 0, model: i % 5, tint: i * 7 % 6, x: 0, y: 0, z: 0, pitch: 0, ours: i < OURS_N, braking: false, passed: false, crush: [0, 0, 0, 0], jolt: 0 }); this.reset(MAP.start); }
+  constructor(private track: Track) { for (let i = 0; i < OURS_N + OTHER_N; i++) this.cars.push({ s: 0, d: 0, v: 0, want: 0, lane: 0, side: 0, dv: 0, spin: 0, yaw: 0, hit: 0, model: COPS[i] === 1 ? 1 : COPS[i] === 2 ? 0 : i % 5, tint: i === 9 ? 3 : i === 21 ? 2 : i * 7 % 6, x: 0, y: 0, z: 0, pitch: 0, ours: i < OURS_N, braking: false, passed: false, crush: [0, 0, 0, 0], jolt: 0, cop: COPS[i] ?? 0 }); this.reset(MAP.start); }
   /** العالم لفّ دورة: السيارات تنتقل معه */
   shift(turns: number) { if (this.world) for (const c of this.cars) { c.s += turns * this.world.loop; this.place(c); } }
   private rnd() { this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296; }

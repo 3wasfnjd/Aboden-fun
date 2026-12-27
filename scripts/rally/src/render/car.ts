@@ -1,7 +1,7 @@
 /** The car: cabin, driver, steering wheel, outside. Baked materials, light from 24 directions measured in the live surroundings, sun with shadows. */
 import { headFolder, windows } from '../driver_look';
 import { VEHICLE } from '../vehicle';
-import { DECAL, drawDecals, paintColor, paintVersion, paint } from '../paint';
+import { glassTint, DECAL, drawDecals, paintColor, paintVersion, paint } from '../paint';
 import { drawPlate, plateMesh } from './plate';
 import type { Gpu } from '../core/gpu';
 import { bufferOf, shader, target } from '../core/gpu';
@@ -89,8 +89,8 @@ export class Car {
   }
   private replate() { const t = this.plateTex, k = paint.digits + paint.letters; if (!t || k === this.plateText) return; this.plateText = k; let from = drawPlate(), w = 1024, h = 512; for (let m = 0; m < 8; m++) { this.gpu.queue.copyExternalImageToTexture({ source: from }, { texture: t, mipLevel: m, premultipliedAlpha: true }, [w, h]); w >>= 1; h >>= 1; const n = document.createElement('canvas'); n.width = w; n.height = h; const c = n.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(from, 0, 0, w, h); from = n; } }
   private textures: Textures | null = null; private painted = 0;
-  /** الثقوب: تنكتب فقط لما تتغير */ holes: { seen(t: number, out: Float32Array): number } | null = null; holesAt = 0; private pierced = -1; private punch = new Float32Array(96); private punchWas = new Float32Array(96);
-  private pierce() { const s = this.sets.get('exterior'); if (!s?.decals) return; const n = this.holes?.seen(this.holesAt, this.punch) ?? 0; if (this.painted !== 0 && n === this.pierced && this.punch.every((x, i) => i >= n * 4 || x === this.punchWas[i])) return; this.pierced = n; this.punchWas.set(this.punch); this.gpu.queue.writeBuffer(s.uniform, 272, new Float32Array([n, 0, 0, 0])); if (n) this.gpu.queue.writeBuffer(s.uniform, 288, this.punch); }
+  /** الثقوب: تنكتب فقط لما تتغير */ holes: { seen(t: number, out: Float32Array): number } | null = null; holesAt = 0; private pierced = -1; private shade = [-1, -1]; private punch = new Float32Array(96); private punchWas = new Float32Array(96);
+  private pierce() { const s = this.sets.get('exterior'); if (!s?.decals) return; const n = this.holes?.seen(this.holesAt, this.punch) ?? 0, k = glassTint(); if (this.painted !== 0 && k[0] === this.shade[0] && k[1] === this.shade[1] && n === this.pierced && this.punch.every((x, i) => i >= n * 4 || x === this.punchWas[i])) return; this.pierced = n; this.shade = k; this.punchWas.set(this.punch); this.gpu.queue.writeBuffer(s.uniform, 272, new Float32Array([n, k[0], k[1], 0])); if (n) this.gpu.queue.writeBuffer(s.uniform, 288, this.punch); }
   /** اللون والملصقات المختارة إلى معالج الرسوم، فقط إذا تغيرت */
   repaint() {
     this.replate();

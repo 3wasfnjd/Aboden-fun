@@ -1,6 +1,9 @@
 import { onVehicle, VEHICLE } from './vehicle';
 /** ورشة الشاص: لون الدهان والاستكرات والكتابة على الزجاج الخلفي. تتغير مباشرة بدون إعادة تحميل. */
-export interface Paint { color: string; sticker: string; /** اللوحة: أرقام من ١ إلى ٤، وثلاثة حروف */ digits: string; letters: string }
+export interface Paint { color: string; sticker: string; /** اللوحة: أرقام من ١ إلى ٤، وثلاثة حروف */ digits: string; letters: string; /** تظليل القزاز: رقم من TINTS */ tint: number }
+/** التظليل: الجوانب والخلفي، ثم الأمامي. من ٠ (شفاف) إلى ١ (أسود) */
+export const TINTS: { title: string; side: number; front: number }[] = [{ title: 'بدون', side: 0, front: 0 }, { title: 'خفيف', side: .55, front: 0 }, { title: 'غامق', side: .86, front: .25 }, { title: 'كامل', side: .975, front: .95 }];
+export const glassTint = (): [number, number] => { const t = TINTS[VEHICLE.closed ? 0 : paint.tint] ?? TINTS[0]; return [t.side, t.front]; };
 /** حروف اللوحات السعودية وما يقابلها */
 export const PLATE_LETTERS: Record<string, string> = { 'ا': 'A', 'ب': 'B', 'ح': 'J', 'د': 'D', 'ر': 'R', 'س': 'S', 'ص': 'X', 'ط': 'T', 'ع': 'E', 'ق': 'G', 'ك': 'K', 'ل': 'L', 'م': 'Z', 'ن': 'N', 'ه': 'H', 'و': 'U', 'ى': 'V' };
 export const plateDigits = (t: string) => t.replace(/[٠-٩]/g, q => String('٠١٢٣٤٥٦٧٨٩'.indexOf(q))).replace(/\D/g, '').slice(0, 4);
@@ -9,9 +12,9 @@ export const COLORS: { id: string; title: string; hex: string }[] = [
   { id: 'olive', title: 'زيتي', hex: '#4b5237' }, { id: 'sky', title: 'سماوي', hex: '#6fa3bd' }, { id: 'blue', title: 'كحلي', hex: '#17294f' }, { id: 'silver', title: 'فضي', hex: '#a3a8ab' }, { id: 'grey', title: 'رصاصي', hex: '#4d5154' }, { id: 'black', title: 'أسود', hex: '#101214' }];
 export const STICKERS: { id: string; title: string }[] = [{ id: 'none', title: 'بدون' }, { id: 'factory', title: 'خطوط الوكالة' }, { id: 'classic', title: 'خطوط قديمة' }, { id: 'sadu', title: 'سدو' }, { id: 'race', title: 'رقم سباق' }, { id: 'sunset', title: 'غروب' }, { id: 'flame', title: 'لهب' }];
 /** لون كل سيارة أول ما تفتح */
-const FIRSTS: Record<string, Paint> = Object.fromEntries(([['shas', 'beige', 'factory', '7979'], ['lj70', 'maroon', 'none', '70'], ['hilux83', 'beige', 'none', '1983'], ['hilux09', 'white', 'none', '2009'], ['lexus', 'white', 'none', '600'], ['landcruiser', 'silver', 'none', '200'], ['gmc', 'beige', 'none', '1500']] as const).map(([id, color, sticker, digits]) => [id, { color, sticker, digits, letters: 'عبد' }]));
+const FIRSTS: Record<string, Paint> = Object.fromEntries(([['shas', 'beige', 'factory', '7979'], ['lj70', 'maroon', 'none', '70'], ['hilux83', 'beige', 'none', '1983'], ['hilux09', 'white', 'none', '2009'], ['lexus', 'white', 'none', '600'], ['landcruiser', 'silver', 'none', '200'], ['gmc', 'beige', 'none', '1500']] as const).map(([id, color, sticker, digits]) => [id, { color, sticker, digits, letters: 'عبد', tint: 0 }]));
 let KEY = '', FIRST: Paint = FIRSTS.shas;
-export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, digits: plateDigits(String(q.digits ?? '')) || FIRST.digits, letters: typeof q.letters === 'string' && q.letters.length === 3 && [...q.letters].every((l: string) => PLATE_LETTERS[l]) ? q.letters : FIRST.letters }; } catch { /* نافذة خاصة */ } return { ...FIRST }; }
+export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, digits: plateDigits(String(q.digits ?? '')) || FIRST.digits, letters: typeof q.letters === 'string' && q.letters.length === 3 && [...q.letters].every((l: string) => PLATE_LETTERS[l]) ? q.letters : FIRST.letters, tint: TINTS[q.tint] ? q.tint : 0 }; } catch { /* نافذة خاصة */ } return { ...FIRST }; }
 export let paint: Paint = FIRST; let version = 1; onVehicle(() => { KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id); FIRST = FIRSTS[VEHICLE.id] ?? FIRSTS.shas; paint = loadPaint(); version++; }); export const paintVersion = () => version;
 export function setPaint(p: Partial<Paint>) { paint = { ...paint, ...p }; version++; try { localStorage.setItem(KEY, JSON.stringify(paint)); } catch { /* نافذة خاصة */ } }
 /** اللون الخطي للدهان المختار */
