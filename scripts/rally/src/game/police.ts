@@ -6,13 +6,14 @@ import { medianOpen, type World } from '../world/world.ts';
 import type { Car } from '../physics/car.ts';
 import { law, type Pace, type Wheel } from '../physics/law.ts';
 import type { Traffic, Vehicle } from './traffic.ts';
+import { Shots } from './shots.ts';
 
 export interface Patrol extends Vehicle { on: boolean; siren: boolean; wear: number; at: number; stuck: number; stun: number; up: number; left: number; /** ثواني الهجمة: + يهاجم، − يستعد */ rage: number; /** hunt تطارد، park واقفة في نقطة تفتيش، lurk تنتظرك على الجنب */ mode: 'hunt' | 'park' | 'lurk' }
 /** حاجز أو مخروط أو لوحة؛ يطير إذا انصدم */ export interface Prop { kind: number; x: number; y: number; z: number; yaw: number; tip: number; vx: number; vy: number; vz: number; spin: number; roll: number; free: boolean; floor: number }
 export const PROPS = ['barrier', 'cone', 'sign_check'], SIZE = [.95, .3, .5];
 interface Block { x: number; y: number; h: number; kind: 'check' | 'ambush'; cars: Patrol[]; told: boolean; sent: boolean }
 export interface Chase { level: number; near: number; hide: number; hold: number }
-const PERIOD = 8192, TAU = Math.PI * 2, /** اللي تطارد من ورا */ MOST = 3, /** ومعها دوريات النقاط */ ALL = 8, /** من سرعة سيارتك القصوى */ TOP = [.98, 1.02, 1.05], KEY = 'aboden.rally.police';
+const PERIOD = 8192, TAU = Math.PI * 2, /** اللي تطارد من ورا */ MOST = 3, /** ومعها دوريات النقاط */ ALL = 8, /** من سرعة سيارتك القصوى */ TOP = [1.0, 1.05, 1.08], KEY = 'aboden.rally.police';
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, turn = (a: number) => a - Math.round(a / TAU) * TAU;
 /** من الإعدادات: دوريات في القيادة الحرة أو بدون. التحدي حقها يشتغل دائمًا */
 export let patrols = (() => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } })();
@@ -20,6 +21,7 @@ export function setPatrols(on: boolean) { patrols = on; try { localStorage.setIt
 
 /** تسارع انطلاقة الكمين، م/ث² */ const RUSH = 17;
 export class Police {
+  /** الرمي على الهارب */ readonly shots = new Shots(); /** ساعة اللعبة */ clock = 0; /** كيف يلف الهارب الآن، راد/ث */ private bend = 0; private course = 0; /** دور كل دورية: ٠ ورا، ١ جنب، ٢ تسكر قدام */ private roles = [0, 1, 2]; private wave = 6;
   readonly cars: Patrol[] = []; /** تحدي بدون دوريات شغال: ما تلحقك */ quiet = false; /** ٠ = لا مطاردة */ level = 0; /** ثواني المطاردة */ time = 0; hide = 0; hold = 0; near = 1e9; wrecks = 0;
   /** رسالة لمرة واحدة */ note: { text: string; good: boolean } | null = null; /** تنادى لما تمسكك أو تهرب منها */ caught = 0; escaped = 0;
   private ax = 0; private ay = 0; private still = 0; private helped = false; private trail: { x: number; y: number }[] = []; private seen = 0; private calm = 6; private heat = 0; private wait = 0; private forced = false; private tick = 0; private crash = 9;
@@ -28,11 +30,11 @@ export class Police {
   private rnd() { this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296; }
 
   /** السيارة انتقلت لمكان ثاني: لا دوريات حولها */
-  reset() { for (const c of this.cars) this.away(c); this.clear(); this.level = this.time = this.hide = this.hold = this.seen = this.heat = this.wait = this.wrecks = 0; this.calm = 6; this.near = 1e9; this.trail.length = 0; this.forced = false; this.crash = 9; }
+  reset() { for (const c of this.cars) this.away(c); this.clear(); this.level = this.time = this.hide = this.hold = this.seen = this.heat = this.wait = this.wrecks = 0; this.calm = 6; this.near = 1e9; this.trail.length = 0; this.forced = false; this.crash = 9; this.shots.calm(); }
   shift(turns: number) { const d = turns * PERIOD; for (const c of this.cars) if (c.on) c.y += d; for (const p of this.trail) p.y += d; for (const p of this.props) p.y += d; if (this.block) this.block.y += d; if (this.T.block) this.T.block.s += turns * this.W.loop; }
   /** يبدأ مطاردة على طول (التحدي) */
-  begin(level = 1) { this.forced = true; this.level = level; this.time = this.hide = this.hold = this.wrecks = 0; this.wait = .2; this.still = 0; this.helped = true; this.trap = 9; }
-  stop() { if (this.level) for (const c of this.cars) c.siren = false; this.level = 0; this.forced = false; this.hide = this.hold = 0; this.calm = 45; this.heat = 0; this.near = 1e9; }
+  begin(level = 1) { this.forced = true; this.level = level; this.time = this.hide = this.hold = this.wrecks = 0; this.wait = .2; this.still = 0; this.helped = true; this.trap = 9; this.shots.calm(); }
+  stop() { this.shots.calm(); if (this.level) for (const c of this.cars) c.siren = false; this.level = 0; this.forced = false; this.hide = this.hold = 0; this.calm = 45; this.heat = 0; this.near = 1e9; }
   get chase(): Chase | null { return this.level ? { level: this.level, near: Math.min(this.near, 999), hide: this.hide, hold: this.hold } : null; }
 
   private away(c: Patrol) { c.on = c.siren = false; c.y = -1e6; c.v = c.dv = c.spin = 0; }
@@ -42,6 +44,7 @@ export class Police {
   step(dt: number, B: Car, slide: boolean) {
     const W = this.W, zq = W.zq, x = B.pos[0], y = B.pos[1], pv = Math.hypot(B.vel[0], B.vel[1]), L = this.trail, e = L[L.length - 1]; this.tick++; if (!e || Math.hypot(e.x - x, e.y - y) > 4) { L.push({ x, y }); if (L.length > 260) { L.shift(); for (const c of this.cars) c.at = Math.max(0, c.at - 1); } }
     this.crash += dt; if (B.hit > 1.5) this.crash = 0; this.calm -= dt; this.fly(dt, B); this.guard(dt, B, pv); if (this.level) this.hunt(dt, B, pv); else if (patrols && !this.quiet) this.watch(dt, B, pv, slide);
+    { const g = Math.atan2(B.vel[0], B.vel[1]), w = pv > 6 ? turn(g - this.course) / dt : 0; this.course = g; this.bend += (clamp(w, -1.2, 1.2) - this.bend) * Math.min(1, dt * 5); } if (this.level) { this.shots.step(dt, this.clock, B, pv, this.cars, this.level); if (this.shots.note) { this.note = { text: this.shots.note, good: false }; this.shots.note = null; } }
     this.near = 1e9; for (const c of this.cars) if (c.on) { this.drive(c, dt, B, pv); const l = Math.hypot(c.x - x, c.y - y); if (c.siren && c.wear < 1 && c.mode === 'hunt') this.near = Math.min(this.near, l); if (!c.siren && l > 420 && c.mode === 'hunt') this.away(c); }
     for (let i = 0; i < ALL; i++) for (let j = i + 1; j < ALL; j++) { const a = this.cars[i], b = this.cars[j]; if (!a.on || !b.on) continue; const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, m = 4.6 - l; if (m > 0) { const k = m * .12; a.x -= dx / l * k; a.y -= dy / l * k; b.x += dx / l * k; b.y += dy / l * k; } }
     W.zq = zq;
@@ -56,11 +59,18 @@ export class Police {
   }
   private start(text: string, level: number) { this.level = level; this.time = this.hide = this.hold = this.seen = this.heat = this.wrecks = this.still = 0; this.helped = false; this.wait = .1; this.trap = 9; this.note = { text, good: false }; const c = this.cars[0]; if (c.on) { c.siren = true; c.at = Math.max(0, this.trail.length - 2); } }
 
+  /** يتفاهمون: اللي قدامك يسكر الطريق، والأقرب للجنب يزاحم، والباقي يضرب من ورا. وكل شوي يهجمون مع بعض */
+  private plot(dt: number, B: Car, pv: number) {
+    const H = this.cars.slice(0, MOST).map((c, k) => ({ c, k })).filter(q => q.c.on && q.c.siren && q.c.wear < 1 && q.c.mode === 'hunt'), s = Math.sin(this.course), o = Math.cos(this.course), on = (c: Patrol) => (c.x - B.pos[0]) * s + (c.y - B.pos[1]) * o, off = (c: Patrol) => Math.abs((c.x - B.pos[0]) * o - (c.y - B.pos[1]) * s);
+    if (this.tick % 60 === 0 && H.length && pv > 6) { H.sort((a, b) => on(b.c) - on(a.c)); const n = H.length; H.forEach((q, i) => { this.roles[q.k] = n === 1 ? 0 : i === 0 && (n > 2 || on(q.c) > 1) ? 2 : i === n - 1 ? 0 : 1; }); if (n === 2 && this.roles[H[0].k] === 1 && off(H[1].c) > off(H[0].c) + 2) { this.roles[H[0].k] = 0; this.roles[H[1].k] = 1; } }
+    this.wave -= dt; if (this.wave < 0 && H.length > 1) { const near = H.filter(q => Math.hypot(q.c.x - B.pos[0], q.c.y - B.pos[1]) < 26); if (near.length > 1) { for (const q of near) q.c.rage = Math.max(q.c.rage, 3.2); this.wave = 8.5 - this.level; } else this.wave = .5; }
+  }
   private hunt(dt: number, B: Car, pv: number) {
-    this.time += dt; const x = B.pos[0], y = B.pos[1], want = Math.min(MOST, Math.max(this.level, this.time > 40 || this.wrecks > 1 ? 3 : this.time > 14 || this.wrecks ? 2 : 1)); if (want > this.level) { this.level = want; this.note ??= { text: 'زادت الدوريات', good: false }; }
+    this.plot(dt, B, pv);
+    this.time += dt; const x = B.pos[0], y = B.pos[1], want = Math.min(MOST, Math.max(this.level, this.time > 30 || this.wrecks > 1 ? 3 : this.time > 11 || this.wrecks ? 2 : 1)); if (want > this.level) { this.level = want; this.note ??= { text: 'زادت الدوريات', good: false }; }
     // اللي كانت واقفة تبدأ من الصفر: تلحقها ثانية قريبة
     if (!this.helped && this.time > 4 && this.near > 110) { this.helped = true; const c = this.cars.find(q => q.on && q.siren && q.wear < 1 && q.mode === 'hunt'); if (c) this.join(c, B, pv); }
-    let n = 0; for (const c of this.cars) if (c.on && c.siren && c.wear < 1 && c.mode === 'hunt') n++; const H = this.cars.slice(0, MOST); this.wait -= dt; if (n < this.level && this.wait < 0) { const c = H.find(q => !q.on) ?? H.find(q => q.wear >= 1 && Math.hypot(q.x - x, q.y - y) > 90) ?? H.find(q => q.on && !q.siren); if (c && this.join(c, B, pv)) this.wait = 6; else this.wait = 1; }
+    let n = 0; for (const c of this.cars) if (c.on && c.siren && c.wear < 1 && c.mode === 'hunt') n++; const H = this.cars.slice(0, MOST); this.wait -= dt; if (n < this.level && this.wait < 0) { const c = H.find(q => !q.on) ?? H.find(q => q.wear >= 1 && Math.hypot(q.x - x, q.y - y) > 90) ?? H.find(q => q.on && !q.siren); if (c && this.join(c, B, pv)) this.wait = 4.5; else this.wait = 1; }
     if (this.time > 3 && (this.near > 185 || n === 0 && this.time > 6)) { this.hide += dt / 8; if (this.hide >= 1) { this.stop(); this.escaped++; this.note = { text: 'هربت منهم!', good: true }; } } else this.hide = Math.max(0, this.hide - dt * .5);
     // كسرت خمس دوريات؟ يوقفون عنك
     if (this.level && this.wrecks >= 5) { this.stop(); this.escaped++; this.note = { text: 'ما بقى دوريات!', good: true }; return; }
@@ -124,21 +134,24 @@ export class Police {
     if (c.jolt > 0) { c.stun = Math.max(c.stun, Math.min(.8, c.jolt * .06)); const ram = c.rage > 0; c.wear += Math.max(0, c.jolt - 3) / (ram ? 95 : 42); if (ram && dist < 7 && c.jolt > 1.6) { c.stun = .45 - .1 * this.level; c.rage = -.2; } if (c.siren && c.wear >= 1 && !c.left) { c.left = 1; this.wrecks++; this.note = { text: 'تعطلت دورية', good: true }; } c.jolt = 0; } c.hit = 0; c.stun = Math.max(0, c.stun - dt);
     const h = c.side, sn = Math.sin(h), cs = Math.cos(h), v = Math.hypot(c.v, c.dv), I = this.pad, P = this.pace; I.turn = I.gas = I.stop = I.hand = 0; P.soft = W.surface(c.y, c.x).soft; P.top = B.top * TOP[Math.max(this.level, 1) - 1]; P.kick = 1; P.fit = 1 - .4 * sst(.5, 1, c.wear);
     if (c.mode !== 'hunt' && c.wear < 1) { if (c.mode === 'park' || c.v < 1) { I.stop = v > .2 ? .5 : 0; if (v < .3) c.v = c.dv = 0; } } else if (c.siren && c.wear < 1) {
-      while (c.at < L.length && Math.hypot(L[c.at].x - c.x, L[c.at].y - c.y) < 6 + v * .38) c.at++; const w = W.foot(c.x, c.y), p = { d: w.d, z: w.z }, m = W.foot(x, y), split = Math.abs(p.d - WALL) < 26 && (p.d - WALL) * (m.d - WALL) < 0 && Math.abs(m.d - WALL) < 26, direct = c.at >= L.length || !split && dist < 60 && Math.abs(B.pos[2] - c.z) < 3.5, k = this.cars.indexOf(c) % MOST, s = Math.sin(B.yaw), q = Math.cos(B.yaw), ahead = -(dx * s + dy * q), beside = -(dx * q - dy * s);
+      while (c.at < L.length && Math.hypot(L[c.at].x - c.x, L[c.at].y - c.y) < 6 + v * .38) c.at++; const w = W.foot(c.x, c.y), p = { d: w.d, z: w.z }, m = W.foot(x, y), split = Math.abs(p.d - WALL) < 26 && (p.d - WALL) * (m.d - WALL) < 0 && Math.abs(m.d - WALL) < 26, direct = c.at >= L.length || !split && dist < 85 && Math.abs(B.pos[2] - c.z) < 3.5, k = this.cars.indexOf(c) % MOST, s = Math.sin(B.yaw), q = Math.cos(B.yaw), ahead = -(dx * s + dy * q), beside = -(dx * q - dy * s);
       // هجمة ثم يرجع يستعد: الأول يضرب المؤخرة ويلفك، الثاني يزاحمك من الجنب، والثالث يتعداك ويسكر عليك
-      c.rage -= dt; if (dist > 24 && dist < 110) c.rage = Math.max(c.rage, 1.6); if (c.rage < -2.3 + .4 * this.level && dist > (k === 1 ? 0 : 7)) c.rage = 2.6 + .4 * this.level; const mad = c.rage > 0, role = this.level === 1 ? 0 : k, facing = Math.abs(turn(h - Math.atan2(B.vel[0], B.vel[1]))) < 1 || pv < 5; let tx: number, ty: number, quick: number;
+      c.rage -= dt; if (dist > 24 && dist < 110) c.rage = Math.max(c.rage, 1.6); if (c.rage < -1.9 + .42 * this.level && dist > (this.roles[k] === 1 ? 0 : 7)) c.rage = 2.9 + .4 * this.level; const mad = c.rage > 0, role = this.level === 1 ? 0 : this.roles[k], facing = Math.abs(turn(h - Math.atan2(B.vel[0], B.vel[1]))) < 1 || pv < 5; let tx: number, ty: number, quick: number;
       if (direct) {
-        const lead = facing ? clamp(dist / Math.max(v, 14), 0, 1.0) : clamp(dist / Math.max(v + 9, 16), 0, 1.6), e = beside > 0 ? 1 : -1; let side = 0, far = 0; quick = mad ? P.top * 1.12 : dist > 45 ? P.top : pv + clamp((dist - 15) * .7, -7, 16);
+        const lead = facing ? clamp(dist / Math.max(v, 14), 0, 1.0) : clamp(dist / Math.max(v + 9, 16), 0, 1.6), e = beside > 0 ? 1 : -1; let side = 0, far = 0; quick = mad ? P.top * 1.13 : dist > 45 ? P.top : pv + clamp((dist - 15) * .7, -7, 16);
         if (!facing) { /* جاي من قدام أو من الجنب: على وسط السيارة مباشرة */ far = .3; quick = P.top; } else if (dist < 32) { if (role === 0) { side = e * (mad ? .75 : 1.2); far = mad ? -1.3 : -14; } else if (role === 1) { side = e * (mad ? .3 : 4.6); far = mad ? -.5 : .4; if (Math.abs(ahead) < 5) quick = pv + (mad ? 1 : 0) - ahead * 1.4; } else { side = ahead > 4 ? 0 : e * 3.4; far = 11; quick = ahead > 6 && Math.abs(beside) < 3 ? Math.max(0, pv - (mad ? 9 : 4)) : pv + 13; } }
         // واقف؟ يسكرون عليه من كل جهة
         if (pv < 5) { const a = k * 2.1 + .5; side = Math.sin(a) * 3.6; far = Math.cos(a) * 5.2; quick = clamp((Math.hypot(x + q * side + s * far - c.x, y - s * side + q * far - c.y) - 1.5) * 1.3, 0, 18); }
-        tx = x + B.vel[0] * lead + q * side + s * far; ty = y + B.vel[1] * lead - s * side + q * far;
+        // يتوقع لفتك: يمشي للمكان اللي بتوصله، مو اللي أنت فيه
+        const arc = this.bend * lead * .5 * (pv > 6 ? 1 : 0), ca = Math.cos(arc), sa = Math.sin(arc), ux = B.vel[0] * ca + B.vel[1] * sa, uy = B.vel[1] * ca - B.vel[0] * sa; tx = x + ux * lead + q * side + s * far; ty = y + uy * lead - s * side + q * far;
       } else { const a = L[c.at]; tx = a.x; ty = a.y; quick = P.top; }
       // نطحة جانبية: يرمي نفسه عليك
-      if (mad && direct && c.stun <= 0) { const r = dx * cs - dy * sn, f = dx * sn + dy * cs; if (Math.abs(r) > 1.6 && Math.abs(r) < 6 && Math.abs(f) < 3.6 && v > 8) c.dv = clamp(c.dv + Math.sign(r) * 26 * dt, -8, 8); }
-      P.kick = !facing ? 2.6 : mad ? 1.9 : dist > 45 ? 1.5 : 1; const go = Math.atan2(tx - c.x, ty - c.y), slip = v > 4 ? Math.atan2(c.dv, c.v) : 0; let err = turn(go - h) * .55 + turn(go - h - slip) * .45; if (dist < 7.5 && pv < 3) { err = 0; quick = 0; }
+      if (mad && direct && c.stun <= 0) { const r = dx * cs - dy * sn, f = dx * sn + dy * cs; if (Math.abs(r) > 1.6 && Math.abs(r) < 6 && Math.abs(f) < 3.6 && v > 8) c.dv = clamp(c.dv + Math.sign(r) * 30 * dt, -9, 9); }
+      P.kick = !facing ? 2.6 : mad ? 2.05 : dist > 45 ? 1.7 : 1.05; const go = Math.atan2(tx - c.x, ty - c.y), slip = v > 4 ? Math.atan2(c.dv, c.v) : 0; let err = turn(go - h) * .55 + turn(go - h - slip) * .45; if (dist < 7.5 && pv < 3) { err = 0; quick = 0; }
       // يتفادى سيارات الخط
       for (const o of this.T.cars) { const ox = o.x - c.x, oy = o.y - c.y, f = ox * sn + oy * cs, r = ox * cs - oy * sn; if (f > 0 && f < 9 + Math.max(0, v - o.v) * 1.5 && Math.abs(r) < 2.6 && Math.abs(o.z - c.z) < 3) { err -= Math.sign(r || 1) * (.16 + .10 * (1 - Math.abs(r) / 2.6)); break; } }
+      // وعمود أو صخرة قدامه
+      if (v > 7) for (const o of W.solidsNear(c.x + sn * v * .55, c.y + cs * v * .55, 4 + v * .5, this.near_ as never) as typeof this.near_) { if (o.kind !== 'fixed') continue; const ox = o.x - c.x, oy = o.y - c.y, f = ox * sn + oy * cs, r = ox * cs - oy * sn, m = 1.5 + o.r; if (f > 0 && f < 4 + v * 1.05 && Math.abs(r) < m) { err -= Math.sign(r || 1) * (.12 + .22 * (1 - Math.abs(r) / m)); break; } }
       const a = Math.abs(err), goal = quick * (1 - .5 * sst(.5, 1.6, a)); if (c.stun <= 0) { I.turn = clamp(err * 2.4 - c.want * .22, -1, 1); I.gas = goal > v - .5 ? 1 : 0; I.stop = goal < v - 2.5 ? clamp((v - goal) / 9, .15, 1) : 0; if (a > .75 && v > 13 && dist > 9) { I.hand = 1; I.gas = 1; I.stop = 0; } }   // لفة قوية: يفحط مثلك
       c.stuck = v < 2.5 && dist > 16 ? c.stuck + dt : 0; if (c.stuck > 2.2 || dist > 620) { this.away(c); return; }
     } else I.stop = v > .3 ? .18 : 0;
