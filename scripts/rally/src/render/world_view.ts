@@ -1,4 +1,5 @@
 /** ما يخص العالم المفتوح في الرسم: خرائط الأرض، شريط الطرق الفرعية والكوبري، والأشجار مع ظلها على الطريق. */
+import type { Textures } from '../core/textures';
 import { bufferOf } from '../core/gpu';
 import { WALL } from '../map';
 import type { Loader } from '../core/loader';
@@ -35,11 +36,10 @@ export class OpenWorld {
   /** ظل الشجر عند نقطة: متوسط صغير بحجم السيارة */
   shadeAt(x: number, y: number): number { const X = x - SX, Y = y - Math.floor(y / PERIOD) * PERIOD - SY; let s = 0; for (const [a, b] of [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.4], [0, -1.4]]) { const i = Math.floor(X + a), j = Math.floor(Y + b); s += i < 0 || j < 0 || i >= SW || j >= SH ? 255 : this.shade[j * SW + i]; } return s / 1275; }
 
-  async load(d: GPUDevice, loader: Loader, az: number, el: number) {
+  async load(d: GPUDevice, loader: Loader, textures: Textures, az: number, el: number) {
     const W = this.W, tex = (w: number, h: number, format: GPUTextureFormat, data: ArrayBufferView, row: number, label: string) => { const t = d.createTexture({ label, size: [w, h], format, usage: 6 }); d.queue.writeTexture({ texture: t }, data as BufferSource, { bytesPerRow: row }, [w, h]); return t; };
     this.base = tex(GX, GY, 'rg16float', W.baseHalf(), GX * 4, 'world base'); this.zone = tex(GX / 2, GY / 2, 'rgba8unorm', W.zone, GX * 2, 'world zones'); this.shade = this.shadows(az, el); this.shadeTex = tex(SW, SH, 'r8unorm', this.shade, SW, 'tree shade');
-    const img = await createImageBitmap(new Blob([await loader.bytes('desert/trees.webp') as BlobPart], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = this.treeTex = d.createTexture({ label: 'trees', size: [img.width, img.height], format: 'rgba8unorm', mipLevelCount: 6, usage: 4 | 2 | 16 }); let from: ImageBitmap | null = img;
-    for (let m = 0; m < 6; m++) { d.queue.copyExternalImageToTexture({ source: from! }, { texture: t, mipLevel: m, premultipliedAlpha: false }, [img.width >> m, img.height >> m]); from = m < 5 ? await createImageBitmap(img, { resizeWidth: img.width >> (m + 1), resizeHeight: img.height >> (m + 1), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) : null; }
+    const img = await createImageBitmap(new Blob([await loader.bytes('desert/trees.webp') as BlobPart], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); this.treeTex = textures.source(img, { kind: 'data', mips: 6, label: 'trees' }); img.close();
     this.ribbons(d);
   }
 

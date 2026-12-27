@@ -168,8 +168,10 @@ export class App {
   /** سيارة ثانية بدون إعادة فتح: تُحمّل والقديمة ظاهرة، ثم تتبدل في لقطة وحدة */
   private async change(id: string, tell: (x: number) => void): Promise<boolean> {
     const v = VEHICLES.find(q => q.id === id); if (!v || this.changing) return false; if (v.id === VEHICLE.id) return true; this.changing = true;
-    try { const R = this.scene.R, C = R.car.car; await this.files.folder(v.folder, x => tell(x * .9)); const set = await C.make(this.files, R.textures, 'exterior', v.folder); await this.gpu.queue.onSubmittedWorkDone(); this.files.release(); if (this.dead) return false; useVehicle(id); C.install(set); this.game!.refit(); this.scene.restart(this.game!); tell(1); return true; }
-    catch (e) { console.warn('car stays:', String(e)); return false; } finally { this.changing = false; }
+    // تنزل ملفاتها والقديمة ظاهرة، ثم تتفرغ صور القديمة (تصير ظل رمادي لحظة) وبعدها تتحمل الجديدة: الذاكرة تشيل سيارة وحدة بس
+    let rested = false; const R = this.scene.R, C = R.car.car, was = VEHICLE.folder;
+    try { await this.files.folder(v.folder, x => tell(x * .8)); await C.sets.get('exterior')?.rest?.(); rested = true; const set = await C.make(this.files, R.textures, 'exterior', v.folder); await this.gpu.queue.onSubmittedWorkDone(); this.files.release(); if (this.dead) return false; useVehicle(id); C.install(set); this.game!.refit(); this.scene.restart(this.game!); tell(1); return true; }
+    catch (e) { console.warn('car stays:', String(e)); if (rested && !this.dead) try { await this.files.folder(was, () => {}); C.install(await C.make(this.files, R.textures, 'exterior', was)); this.files.release(); } catch { /* تبقى رمادية لين يختار ثانية */ } return false; } finally { this.changing = false; }
   }
   /** شماغ ثاني للسائق: يُحمّل والأول ظاهر ثم يتبدل. لو ضغط أكثر من واحد بسرعة، يمشي الأخير */
   private dressing = false;

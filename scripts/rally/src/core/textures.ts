@@ -120,7 +120,7 @@ const PACK = /* wgsl */`
   out[id.y * P.x + id.x] = v;
 }`;
 
-export interface TextureOptions { /** بحجمها الكامل حتى مع الرسوم الخفيفة */ full?: boolean; kind: Kind; /** false = one level only */ mips?: boolean; /** false = keep 8 bit RGBA */ compress?: boolean; label?: string; /** several pictures stacked vertically become the layers of an array */ layers?: number }
+export interface TextureOptions { /** بحجمها الكامل حتى مع الرسوم الخفيفة */ full?: boolean; kind: Kind; /** false = one level only, a number = at most so many */ mips?: boolean | number; /** مضروبة في الشفافية: للملصقات */ premul?: boolean; /** صورة كبيرة: وحدة وحدة، عشان ما تتجمع نسخها المؤقتة في الذاكرة */ alone?: boolean; /** false = keep 8 bit RGBA */ compress?: boolean; label?: string; /** several pictures stacked vertically become the layers of an array */ layers?: number }
 
 export class Textures {
   private mipPipe: GPUComputePipeline; private bcPipe: GPUComputePipeline; private modes: Record<string, GPUBuffer> = {}; bytes = 0;
@@ -130,7 +130,9 @@ export class Textures {
   }
 
   /** File bytes (AVIF, WebP, PNG, JPEG) to a texture. */
-  async image(bytes: Uint8Array, o: TextureOptions): Promise<GPUTexture> {
+  private line: Promise<unknown> = Promise.resolve();
+  async image(bytes: Uint8Array, o: TextureOptions): Promise<GPUTexture> { if (!o.alone) return this.single(bytes, o); const p = this.line.then(async () => { const t = await this.single(bytes, o); await this.gpu.device.queue.onSubmittedWorkDone(); return t; }); this.line = p.catch(() => {}); return p; }
+  private async single(bytes: Uint8Array, o: TextureOptions): Promise<GPUTexture> {
     const bmp = await half(await createImageBitmap(new Blob([bytes as BlobPart]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }), o.layers, o.full); const t = this.source(bmp, o); bmp.close(); return t;
   }
 
@@ -140,8 +142,8 @@ export class Textures {
   }
 
   /** Picture or raw RGBA8 pixels to a texture with mip-maps, block compressed when the device can do it. */
-  source(src: ImageBitmap | ImageBitmap[] | { width: number; height: number; data: Uint8Array | Uint8ClampedArray }, o: TextureOptions): GPUTexture {
-    const list = Array.isArray(src) ? src : null, img = list ? list[0] : src as ImageBitmap | { width: number; height: number; data: Uint8Array }, d = this.gpu.device, w = img.width, layers = o.layers ?? 1, h = list ? img.height : img.height / layers, big = Math.max(w, h), mips = o.mips === false ? 1 : Math.max(1, Math.floor(Math.log2(big)) + 1), U = GPUTextureUsage;
+  source(src: ImageBitmap | HTMLCanvasElement | (ImageBitmap | HTMLCanvasElement)[] | { width: number; height: number; data: Uint8Array | Uint8ClampedArray }, o: TextureOptions): GPUTexture {
+    const list = Array.isArray(src) ? src : null, img = list ? list[0] : src as ImageBitmap | { width: number; height: number; data: Uint8Array }, d = this.gpu.device, w = img.width, layers = o.layers ?? 1, h = list ? img.height : img.height / layers, big = Math.max(w, h), mips = o.mips === false ? 1 : Math.min(typeof o.mips === 'number' ? o.mips : 99, Math.max(1, Math.floor(Math.log2(big)) + 1)), U = GPUTextureUsage;
     if (h !== Math.floor(h)) throw new Error(`${o.label}: height ${img.height} is not divisible by ${layers}`);
     const few = !this.gpu.bc && (o.kind === 'normal' || o.kind === 'gray') ? (o.kind === 'normal' ? 2 : 1) : 0, astc = this.gpu.astc, comp = !few && o.compress !== false && (this.gpu.bc || astc) && w % 4 === 0 && h % 4 === 0, srgb = o.kind === 'color';
     const raw: GPUTextureFormat = srgb ? 'rgba8unorm-srgb' : 'rgba8unorm', fmt: GPUTextureFormat = few ? (few === 2 ? 'rg8unorm' : 'r8unorm') : !comp ? raw : astc ? (srgb ? 'astc-4x4-unorm-srgb' : 'astc-4x4-unorm') : o.kind === 'normal' ? 'bc5-rg-unorm' : o.kind === 'gray' ? 'bc4-r-unorm' : srgb ? 'bc7-rgba-unorm-srgb' : 'bc7-rgba-unorm';
@@ -151,7 +153,7 @@ export class Textures {
     const unit = o.kind === 'gray' && !astc ? 8 : 16, trash: GPUBuffer[] = []; let bytes = 0;
     for (let layer = 0; layer < layers; layer++) {
       if ('data' in img) d.queue.writeTexture({ texture: tmp }, img.data as BufferSource, { offset: layer * h * w * 4, bytesPerRow: w * 4, rowsPerImage: h }, [w, h]);
-      else d.queue.copyExternalImageToTexture({ source: list ? list[layer] : img, origin: [0, list ? 0 : layer * h] }, { texture: tmp, premultipliedAlpha: false }, [w, h]);
+      else d.queue.copyExternalImageToTexture({ source: list ? list[layer] : img, origin: [0, list ? 0 : layer * h] }, { texture: tmp, premultipliedAlpha: !!o.premul }, [w, h]);
       const enc = d.createCommandEncoder();
       for (let m = 1; m < mips; m++) {
         const p = enc.beginComputePass(); p.setPipeline(this.mipPipe); p.setBindGroup(0, d.createBindGroup({ layout: this.mipPipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: tmp.createView({ baseMipLevel: m - 1, mipLevelCount: 1 }) }, { binding: 1, resource: tmp.createView({ baseMipLevel: m, mipLevelCount: 1 }) }, { binding: 2, resource: { buffer: this.modes[o.kind] } }] }));
