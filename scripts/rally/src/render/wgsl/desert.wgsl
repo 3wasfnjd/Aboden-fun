@@ -75,9 +75,9 @@ fn near_uv(rel: vec2f, size: f32) -> vec2f { return rel / size + fract(V.cam.xy 
 fn near_turned(rel: vec2f, a: f32, size: f32) -> vec2f { return turned(rel, a) / size + fract(turned(V.cam.xy, a) / size); }
 /** ظل التماس تحت السيارة: بدونه تبان طايرة */
 fn under_car(w: vec3f) -> f32 {
-  let r = w - F.carPos; if (dot(r, r) > 25) { return 1.0; } let l = vec3f(dot(r, F.carX), dot(r, F.carY), dot(r, F.carZ)); let q = max(abs(l.xy) - vec2f(.55, 1.95), vec2f(0)); let body = exp(-dot(q, q) * 5.5); var feet = 0.0;
-  for (var k = 0; k < 4; k++) { let c = l.xy - vec2f(select(-.8, .8, (k & 1) == 1), select(-1.45, 1.5, k > 1)); feet = max(feet, exp(-dot(c * vec2f(4.2, 2.6), c * vec2f(4.2, 2.6)))); }
-  return 1 - max(.78 * body, .85 * feet) * exp(-max(-l.z - .10, 0) * 2.4);
+  let r = w - F.carPos; if (dot(r, r) > 25) { return 1.0; } let l = vec3f(dot(r, F.carX), dot(r, F.carY), dot(r, F.carZ)); let q = max(abs(l.xy) - vec2f(CAR_SIDE - .35, CAR_AXLE + .45), vec2f(0)); let down = -vec3f(F.carX.z, F.carY.z, F.carZ.z); let fall = normalize(down.yz + vec2f(0, -1e-4)); let body = exp(-dot(q, q) * 5.5); var feet = 0.0;
+  for (var k = 0; k < 4; k++) { let hub = vec3f(select(-CAR_HALF, CAR_HALF, (k & 1) == 1), select(-CAR_AXLE, CAR_AXLE, k > 1), CAR_TYRE); let c = l - hub - vec3f(clamp(down.x * 6, -1, 1) * CAR_WIDE * .45, fall * CAR_TYRE); let gap = max(dot(c, down), 0); let e = vec2f(c.x * 4.6, dot(c.yz, vec2f(-fall.y, fall.x)) * 3.0); feet = max(feet, exp(-dot(e, e)) * exp(-gap * 9)); }
+  return 1 - max(.78 * body * exp(-max(-l.z - .10, 0) * 2.4), .92 * feet);
 }
 /** ارتفاع أثر الكفر: حفرة وحافتان */
 fn rut(p: vec2f) -> vec2f { let t = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).rg; return t; }
@@ -165,17 +165,27 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
   if (gloss > 0) { let r = reflect(-v, n); let f = fresnel1(.04, max(dot(n, v), .02)) * gloss; var m = sky_color(vec3f(r.xy, abs(r.z))); if (r.z < 0) { m = MAP_SAND * .55 * F.air.x; } c = mix(c, m, f) + sun * NoL * ggx(sat(dot(n, normalize(F.sunDir + v))), NoL, max(dot(n, v), .05), .22) * .04 * gloss; } return vec4f(c, 1);
 }
 /** ظل بسيط تحت الأشياء، ممدود بعكس الشمس */
-struct ShadeOut { @builtin(position) pos: vec4f, @location(0) at: vec2f, @location(1) @interpolate(flat) k: f32 }
+struct ShadeOut { @builtin(position) pos: vec4f, @location(0) at: vec2f, @location(1) @interpolate(flat) k: f32, @location(2) @interpolate(flat) car: vec4f }
+/** وسط السيارة على طولها، ونصف عرضها وطولها */
+fn car_box(big: f32) -> vec3f { return select(vec3f(0, .93, 2.45), vec3f(-2.46, 1.25, 6.85), big > 1.5); }
+fn soft_box(p: vec2f, h: vec2f, r: f32) -> f32 { let d = abs(p) - h; return 1 - smoothstep(-r, r, max(d.x, d.y)); }
 @vertex fn shade_vertex(@builtin(vertex_index) vi: u32, @builtin(instance_index) id: u32) -> ShadeOut {
   let t = things[id]; let q = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2 - 1; let kind = u32(t.b.w + .5); var o: ShadeOut; let sun = -normalize(F.sunDir.xy) / max(F.sunDir.z / length(F.sunDir.xy), .3); var half = vec2f(1.05, 2.6); var high = 1.0; if (kind == 2u) { half = vec2f(.55) * t.b.x; high = .5 * t.b.x; } if (kind == 4u) { half = vec2f(1.4, 8.2); high = 2.2; } if (kind == 5u) { half = vec2f(4.2, 3.4); high = 1.9; } if (kind == 1u || kind == 3u || kind == 7u) { half = vec2f(0); }
-  let c = cos(t.a.w); let s = sin(t.a.w); let l = q * half * 1.35; var p = t.a.xy + vec2f(l.x * c + l.y * s, -l.x * s + l.y * c) + sun * high * .5 * (.5 + .5 * dot(normalize(q + 1e-4), normalize(sun))) * 1.6; let z = ground_height(p) + .035; let rel = vec3f(p, z) - V.cam; o.pos = V.viewProj * vec4f(rel * (1 - .0012), 1); o.at = q; o.k = select(.62, .4, kind == 2u) * smoothstep(500, 200, length(rel)); return o;
+  let c = cos(t.a.w); let s = sin(t.a.w);
+  // السيارات: الظل يبدأ من كفراتها ويمتد عكس الشمس، على ارتفاعها هي، فما تبان طايرة
+  if (kind == 4u || kind == 6u || kind == 8u) { let big = select(1.0, 2.0, kind == 4u); let b = car_box(big); let sv = vec2f(sun.x * c - sun.y * s, sun.x * s + sun.y * c) * select(1.25, 2.9, kind == 4u); let lo = vec2f(-b.y, b.x - b.z) + min(sv, vec2f(0)) - .5; let hi = vec2f(b.y, b.x + b.z) + max(sv, vec2f(0)) + .5; let m = mix(lo, hi, q * .5 + .5); let p = t.a.xy + vec2f(m.x * c + m.y * s, -m.x * s + m.y * c); let flat_ = t.a.z + m.y * tan(t.b.y); let g = ground_height(p); let rel = vec3f(p, select(flat_, max(g, flat_), abs(g - flat_) < .25) + .02) - V.cam; o.pos = V.viewProj * vec4f(rel * (1 - .0028), 1); o.at = m; o.car = vec4f(sv, big, 0); o.k = smoothstep(500, 200, length(rel)); return o; }
+  let l = q * half * 1.35; var p = t.a.xy + vec2f(l.x * c + l.y * s, -l.x * s + l.y * c) + sun * high * .5 * (.5 + .5 * dot(normalize(q + 1e-4), normalize(sun))) * 1.6; let z = ground_height(p) + .035; let rel = vec3f(p, z) - V.cam; o.pos = V.viewProj * vec4f(rel * (1 - .0012), 1); o.at = q; o.k = select(.62, .4, kind == 2u) * smoothstep(500, 200, length(rel)); return o;
 }
-@fragment fn shade_fragment(i: ShadeOut) -> @location(0) vec4f { let e = 1 - abs(i.at); let a = smoothstep(0, .5, e.x) * smoothstep(0, .3, e.y) * i.k; return vec4f(0, 0, 0, a); }
+@fragment fn shade_fragment(i: ShadeOut) -> @location(0) vec4f {
+  if (i.car.z > .5) { let b = car_box(i.car.z); let p = i.at - vec2f(0, b.x); var fall_ = 0.0; for (var k = 0; k < 7; k++) { let u = f32(k) / 6; fall_ = max(fall_, soft_box(p - i.car.xy * u, b.yz * mix(.97, .82, u), mix(.10, .30, u))); }
+    let under = soft_box(p, b.yz * .93, .30); var feet = 0.0; if (i.car.z < 1.5) { let w = vec2f(abs(i.at.x) - .83, min(abs(i.at.y - 1.75), abs(i.at.y + 1.32))) * vec2f(4.4, 2.8); feet = exp(-dot(w, w)); } else { let w = vec2f(abs(i.at.x) - 1.05, min(min(abs(i.at.y - 3.45), abs(i.at.y - .1) - .55), abs(i.at.y + 7.0) - 1.0)); let e = vec2f(w.x, max(w.y, 0)) * vec2f(3.6, 2.6); feet = exp(-dot(e, e)); }
+    return vec4f(0, 0, 0, (1 - (1 - .60 * fall_) * (1 - .55 * under) * (1 - .70 * feet)) * i.k); }
+  let e = 1 - abs(i.at); let a = smoothstep(0, .5, e.x) * smoothstep(0, .3, e.y) * i.k; return vec4f(0, 0, 0, a); }
 
 // ---------------------------------------------------------------- الطرق الفرعية: شريط أسفلت مع كتفه
 struct RoadOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @location(1) p: vec2f, @location(2) n: vec3f, @location(3) c: vec4f, @location(4) lap: f32 }
 /** more.y = وسط الطريق على y: الطريق كله ينتقل مع لفة العالم مرة وحدة، وإلا تمدد مثلث منه بعرض العالم وطلع شارع معلق */
-@vertex fn road_vertex(@location(0) at: vec3f, @location(1) c: vec4f, @location(2) n: vec3f, @location(3) more: vec2f) -> RoadOut { var o: RoadOut; let turns = floor(V.cam.y / PERIOD + .5 - more.y / PERIOD); let w = vec3f(at.x, at.y + turns * PERIOD, at.z); o.rel = w - V.cam; o.p = w.xy; o.n = n; o.c = c; o.lap = more.x; o.pos = V.viewProj * vec4f(o.rel * (1 - .0004), 1); return o; }
+@vertex fn road_vertex(@location(0) at: vec3f, @location(1) c: vec4f, @location(2) n: vec3f, @location(3) more: vec2f) -> RoadOut { var o: RoadOut; let turns = floor(V.cam.y / PERIOD + .5 - more.y / PERIOD); let w = vec3f(at.x, at.y + turns * PERIOD, at.z); o.rel = w - V.cam; o.p = w.xy; o.n = n; o.c = c; let order = floor(more.x * .5 + .001); o.lap = more.x - 2 * order; o.pos = V.viewProj * vec4f(o.rel * (1 - .0004 - .00012 * order), 1); return o; }
 @fragment fn road_fragment(i: RoadOut) -> @location(0) vec4f {
   let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let kind = i.c.w; let yard = kind > 3.5 && kind < 4.5; let w = i.c.z; let e = abs(i.c.x) - w; let d = select(i.c.x, p.x, yard); let s = select(i.c.y, p.y, yard); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(s), 1e-4); let zone = zone_at(p); let damp = damp_at(zone.g); let amp = amp_at(p);
   if (kind < 9.5 && i.n.z > .5) { let f = foot(p); let mir = MAP_OTHER - f.d; if (max(min(f.d - OUR_L, OUR_R - f.d), min(mir - OUR_L, OUR_R - mir)) > 0 && abs(i.rel.z + V.cam.z - f.z) < 1.2) { discard; } if (e > .1 && i.lap > .5) { discard; } }
