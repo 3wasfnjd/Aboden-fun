@@ -66,6 +66,9 @@ def load():
     if CAR.get('cabin'):                                  # موديل بدون داخلية: مقصورة من سيارة ثانية من نفس العائلة، وكنبة ورا وأرضية
         V, N, G, U = [V], [N], [G], [U]; dy, dz, back = CAR['cabin']; z = np.load(f'{W}/cabin.npz')
         for k, d in ((np.ones(len(z['V']), bool), 0), (z['seat'], back)): V.append(z['V'][k] + [0, dy + d, dz]); N.append(z['N'][k]); G.append(np.array([f'body|opaque||{m}' for m in z['m'][k]], dtype=object)); U.append(np.zeros((k.sum(), 3, 2)))
+        V, N, G, U = [np.concatenate(q) for q in (V, N, G, U)]
+    if CAR.get('slabs'):                                  # سطوح بسيطة: أرضية وبطانة
+        V, N, G, U = [V], [N], [G], [U]
         def slab(a, b, c, d, n, mat='liner'): q = np.array([[a, b, c], [a, c, d]], float); V.append(q); N.append(np.tile(np.array(n, float), (2, 3, 1))); G.append(np.array([f'body|opaque||{mat}'] * 2, dtype=object)); U.append(np.zeros((2, 3, 2)))
         for q in CAR['slabs']: slab(*q)
         V, N, G, U = [np.concatenate(q) for q in (V, N, G, U)]

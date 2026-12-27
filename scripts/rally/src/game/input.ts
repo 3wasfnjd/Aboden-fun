@@ -5,8 +5,8 @@ import { newInput } from '../physics/driver.ts';
 import { clamp } from './mat.ts';
 import { touch } from '../mobile/touch.ts';
 
-export type Action = 'pause' | 'camera' | 'restart' | 'reset' | 'hud' | 'shiftUp' | 'shiftDown' | 'away';
-const KEYS: Record<string, Action> = { Escape: 'pause', KeyP: 'pause', KeyC: 'camera', Enter: 'restart', NumpadEnter: 'restart', KeyR: 'reset', Backspace: 'reset', KeyH: 'hud', ShiftLeft: 'shiftUp', ShiftRight: 'shiftUp', KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyZ: 'shiftDown' };
+export type Action = 'lift' | 'pause' | 'camera' | 'restart' | 'reset' | 'hud' | 'shiftUp' | 'shiftDown' | 'away';
+const KEYS: Record<string, Action> = { Escape: 'pause', KeyP: 'pause', KeyC: 'camera', Enter: 'restart', NumpadEnter: 'restart', KeyR: 'reset', KeyT: 'lift', Backspace: 'reset', KeyH: 'hud', ShiftLeft: 'shiftUp', ShiftRight: 'shiftUp', KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyZ: 'shiftDown' };
 /** Keys that would do something in the browser: leave the page for its buttons, open the search. (Ctrl is not used at all: with W it closes the tab.) */
 const EAT = new Set(['Tab', 'Slash', 'Quote']);
 /** Standard mapping: left stick steers, RT throttle, LT brake, A handbrake, B look back, X camera, Y back to the road, RB / LB gears, View restart, Menu pause. */
@@ -83,7 +83,7 @@ export class Input {
       if (wheel.shiftUp) this.actions.add('shiftUp');
       if (wheel.shiftDown) this.actions.add('shiftDown');
     }
-    o.steer = steer; o.throttle = gas; o.brake = brake; o.handbrake = hand; o.clutch = 0; o.shiftUp = this.actions.has('shiftUp'); o.shiftDown = this.actions.has('shiftDown'); o.reset = this.actions.has('reset');
+    o.steer = steer; o.throttle = gas; o.brake = brake; o.handbrake = hand; o.clutch = 0; o.shiftUp = this.actions.has('shiftUp'); o.shiftDown = this.actions.has('shiftDown'); o.reset = this.actions.has('reset'); if (this.enabled && (touch.lift || this.actions.has('lift'))) o.lift = true; touch.lift = false;
     // Looking around: all the way round, with any button of the mouse or with the right stick. While the car drives, the eyes go back to the road a moment after the hand has let go; when it stands, the view stays where it was left.
     const [l, r] = this.reach, all = l === -Infinity, held = this.drag || !!(lx || ly); if (this.mx || this.my) { L.yaw += this.mx * .0050; L.pitch -= this.my * .0034; this.mx = this.my = 0; }
     if (lx || ly) { if (this.moving || !all) { L.yaw += (lx * 1.5 - L.yaw) * (1 - Math.exp(-dt * 7)); L.pitch += (ly * .5 - L.pitch) * (1 - Math.exp(-dt * 7)); } else { L.yaw += lx * 2.6 * dt; L.pitch += ly * 1.2 * dt; } }

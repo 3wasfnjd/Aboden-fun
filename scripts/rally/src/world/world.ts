@@ -71,6 +71,9 @@ export class World extends DesertTrack {
   /** المحطة مستوية تمامًا تحت المظلة والمباني، وتنزل بهدوء إلى مستوى الخط */
   /** وين توقف السيارة عند شباك كشك القهوة */
   private window: { x: number; y: number } | null = null;
+  private readonly along1 = { h: 0, d: 0 }; private readonly near1: Near = { a: 1e9, d: 0, z: 0, w: 0, way: null, i: 0, u: 0 }; private readonly foot1 = { d: 0, s: 0, z: 0, h: 0 };
+  /** الطريق تحتك: h فرق اتجاهه عن وجهك، d بعدك عن وسطه لليمين. null = ما فيه طريق */
+  along(x: number, y: number, yaw: number): { h: number; d: number } | null { const o = this.along1, n = this.near(x, y, this.near1); let h: number; if (n.way && n.a < n.w + 1 && n.way.name !== 'stop' && n.way.name !== 'yard') { h = n.way.h[n.i]; o.d = n.d; } else { const f = this.foot(x, y, this.foot1); if (!this.paved(f.d)) return null; h = f.h; o.d = f.d; } let e = h - yaw; e -= Math.round(e / 6.283185307) * 6.283185307; if (Math.abs(e) > 1.5708) { e -= Math.sign(e) * Math.PI; o.d = -o.d; } o.h = e; return Math.abs(e) < .7 ? o : null; }
   atKiosk(x: number, y: number): boolean { const q = this.window ??= (() => { const w = this.ways.find(v => v.name === 'stop')!, c = this.on('stop', w.s[w.n - 1] / 2), a = KIOSK[0] + .2, d = KIOSK[1] + 4.6; return { x: c.x + Math.sin(c.h) * a + Math.cos(c.h) * d, y: c.y + Math.cos(c.h) * a - Math.sin(c.h) * d }; })(), dy = y - q.y; return hyp(x - q.x, dy - Math.round(dy / PERIOD) * PERIOD) < 2.6; }
   private stopZ(x: number, y: number): number { if (!this.hub) { const h = highwayX(STOP_Y), f = this.foot(h, STOP_Y, this.G); this.hub = [f.s]; this.flat = f.z; } const f = this.foot(x, y, this.G), t = (1 - sst(37, 95, Math.abs(f.s - this.hub[0]))) * sst(14.4, 23, f.d); return f.z + (this.flat - f.z) * t; }
   near(x: number, y: number, o: Near = this.no): Near {

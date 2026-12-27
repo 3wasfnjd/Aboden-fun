@@ -20,7 +20,7 @@ export function setPatrols(on: boolean) { patrols = on; try { localStorage.setIt
 
 /** تسارع انطلاقة الكمين، م/ث² */ const RUSH = 17;
 export class Police {
-  readonly cars: Patrol[] = []; /** ٠ = لا مطاردة */ level = 0; /** ثواني المطاردة */ time = 0; hide = 0; hold = 0; near = 1e9; wrecks = 0;
+  readonly cars: Patrol[] = []; /** تحدي بدون دوريات شغال: ما تلحقك */ quiet = false; /** ٠ = لا مطاردة */ level = 0; /** ثواني المطاردة */ time = 0; hide = 0; hold = 0; near = 1e9; wrecks = 0;
   /** رسالة لمرة واحدة */ note: { text: string; good: boolean } | null = null; /** تنادى لما تمسكك أو تهرب منها */ caught = 0; escaped = 0;
   private ax = 0; private ay = 0; private still = 0; private helped = false; private trail: { x: number; y: number }[] = []; private seen = 0; private calm = 6; private heat = 0; private wait = 0; private forced = false; private tick = 0; private crash = 9;
   constructor(private W: World, private T: Traffic) { for (let i = 0; i < ALL; i++) this.cars.push({ s: 0, d: 0, v: 0, want: 0, lane: 0, side: 0, dv: 0, spin: 0, yaw: 0, hit: 0, model: 1, tint: 0, x: 0, y: -1e6, z: 0, pitch: 0, ours: true, braking: false, passed: false, crush: [0, 0, 0, 0], jolt: 0, on: false, siren: false, wear: 0, at: 0, stuck: 0, stun: 0, up: 0, left: 0, rage: 0, mode: 'hunt' }); }
@@ -41,7 +41,7 @@ export class Police {
   /** ١٢٠ مرة في الثانية. slide = يفحط الآن على الأسفلت */
   step(dt: number, B: Car, slide: boolean) {
     const W = this.W, zq = W.zq, x = B.pos[0], y = B.pos[1], pv = Math.hypot(B.vel[0], B.vel[1]), L = this.trail, e = L[L.length - 1]; this.tick++; if (!e || Math.hypot(e.x - x, e.y - y) > 4) { L.push({ x, y }); if (L.length > 260) { L.shift(); for (const c of this.cars) c.at = Math.max(0, c.at - 1); } }
-    this.crash += dt; if (B.hit > 1.5) this.crash = 0; this.calm -= dt; this.fly(dt, B); this.guard(dt, B, pv); if (this.level) this.hunt(dt, B, pv); else if (patrols) this.watch(dt, B, pv, slide);
+    this.crash += dt; if (B.hit > 1.5) this.crash = 0; this.calm -= dt; this.fly(dt, B); this.guard(dt, B, pv); if (this.level) this.hunt(dt, B, pv); else if (patrols && !this.quiet) this.watch(dt, B, pv, slide);
     this.near = 1e9; for (const c of this.cars) if (c.on) { this.drive(c, dt, B, pv); const l = Math.hypot(c.x - x, c.y - y); if (c.siren && c.wear < 1 && c.mode === 'hunt') this.near = Math.min(this.near, l); if (!c.siren && l > 420 && c.mode === 'hunt') this.away(c); }
     for (let i = 0; i < ALL; i++) for (let j = i + 1; j < ALL; j++) { const a = this.cars[i], b = this.cars[j]; if (!a.on || !b.on) continue; const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, m = 4.6 - l; if (m > 0) { const k = m * .12; a.x -= dx / l * k; a.y -= dy / l * k; b.x += dx / l * k; b.y += dy / l * k; } }
     W.zq = zq;

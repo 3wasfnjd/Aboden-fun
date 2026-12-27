@@ -1,0 +1,39 @@
+/** المشي على كفرين: السيارة ترتفع على جنب وتتوازن فوق كفرين. الوزن فوق نقطة التلامس مثل عصا واقفة: تميل زيادة تنقلب، وتنقص ترجع على الأربع.
+ *  الدركسون يوازنها: تلف لجهة الكفرين اللي على الأرض فتنزل، وتلف عكسها فترتفع. وهي تلف فعلاً مع الدركسون، فلازم تصلّح الخط كل شوي. */
+import { DT, G } from './params.ts';
+import { atan2, cos, sin } from './num.ts';
+import type { Car, Controls } from './car.ts';
+import { VEHICLE } from '../vehicle.ts';
+/** السيارات اللي تقدر */ export const LIFTS = new Set(['lj70']);
+/** زاوية التوازن، وأقل زاوية قبل ما ترجع، وأكبر زاوية قبل ما تنقلب */ export const EVEN = .86, LOW = .34, HIGH = 1.30;
+const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
+export class TwoWheels {
+  on = false; /** الجهة اللي على الأرض: يمين +١ */ side = 1; th = 0; om = 0; /** من بداية الرفعة: ثواني وأمتار */ time = 0; dist = 0; /** مساعدة التوازن ٠ … ١ */ help = .5; /** كيف انتهت آخر مرة */ ended: '' | 'down' | 'flip' | 'hit' = '';
+  /** انقلبت على جنبها: ثواني، ٠ = لا */ fallen = 0; /** موزونة على كفرين واللاعب متحكم */ get up() { return this.on && !this.fallen; } private rising = false; private down = false; private vz = 0; private keep = NaN; private line = 0; /** سرعة خط الكفرين، وآخر سرعة أعطيناها للسيارة: الفرق صدمة */ private v = 0; private was = [0, 0]; /** لفة مستمرة تتوازن معها السيارة لحالها */ private lean = 0; private sd = { s: 0, d: 0 };
+  reset() { this.on = this.rising = this.down = false; this.fallen = this.th = this.om = this.time = this.dist = 0; this.ended = ''; }
+  get able() { return LIFTS.has(VEHICLE.id); }
+  can(c: Car) { return this.able && !this.on && c.speed > 8 && c.speed < 35 && c.air < .05 && c.R[8] > .93 && !c.wheel.back && Math.abs(c.sideSpeed) < 5; }
+  /** زر الرفع: ترفع، أو تنزل على مهلها إذا كانت مرفوعة. turn = الدركسون */
+  ask(c: Car, turn: number) { if (this.on) { if (!this.fallen) this.down = true; return true; } if (!this.can(c)) return false; this.reset(); this.on = this.rising = true; this.side = turn > .15 ? -1 : 1; this.th = Math.max(.02, this.side * c.roll); this.om = 1.2; this.vz = c.vel[2]; this.v = c.speed; this.was[0] = c.vel[0]; this.was[1] = c.vel[1]; this.lean = 0; this.keep = NaN; c.emit('liftOff', .35); return true; }
+  /** خطوة كاملة بدل فيزياء الأربع كفرات */
+  step(c: Car, u: Controls) {
+    const p = c.p, g = c.track, R = c.R, W = c.wheel, e = this.side, hx = e * (p.trackHalf + .10), ym = (p.yFront + p.yRear) / 2, L = p.wheelbase, lx = hx, ly = ym - p.cgY, lz = -p.cgZ;
+    const x0 = c.pos[0], y0 = c.pos[1], z0 = c.pos[2]; let px = x0 + R[0] * lx + R[3] * ly + R[6] * lz, py = y0 + R[1] * lx + R[4] * ly + R[7] * lz; const pz = z0 + R[2] * lx + R[5] * ly + R[8] * lz; let yaw = c.yaw, v = this.v + (c.vel[0] - this.was[0]) * sin(yaw) + (c.vel[1] - this.was[1]) * cos(yaw);
+    // ---- السرعة والاتجاه
+    let kick = W.gas > .02 ? W.gas * c.fit * c.kick * 4.2 * clamp((33 - v) / 6, 0, 1) : -.55; if (this.fallen) kick = this.th > 1.45 ? v > .15 ? -6.5 : -v / DT : -1; v = Math.max(0, v + (kick - (this.fallen ? 0 : W.stop * 5) - .0012 * v * v) * DT); const turn = this.fallen ? 0 : clamp(W.turn, -1, 1); let r = turn * .20 * Math.min(1, v / 10) + c.pull * 2;
+    // على الطريق: تمشي مع خطه لحالها، والدركسون يبعدها عنه شوي ويوازنها
+    { const q = (g as unknown as { along?(x: number, y: number, yaw: number): { h: number; d: number } | null }).along?.(px, py, yaw); if (q) { if (this.keep !== this.keep || Math.abs(q.d - this.keep) > 6) this.keep = this.line = q.d; this.keep += (turn * 1.2 + (this.line - this.keep) * .3) * DT; r += clamp(q.h * 1.1 - (q.d - this.keep) * .05, -.22, .22) * this.help * 2; } else this.keep = NaN; } yaw += r * DT; px += sin(yaw) * v * DT; py += cos(yaw) * v * DT;
+    // ---- الميلان
+    const off = this.th - EVEN; this.lean += (turn - this.lean) * DT / 1.1; let a: number; if (this.fallen) { this.fallen += DT; a = this.th < 1.5 ? 6 : 0; if (this.th >= 1.5 && this.om > 0) { if (this.om > .6) c.emit('hit', .7, this.side); this.om = 0; this.th = 1.505; } } else if (this.down || v < 5) a = 5 * (-1.25 - this.om); else if (this.rising) { a = 9 * (Math.min(1.5, 2.6 * (EVEN - this.th) + .04) - this.om); if (this.th > EVEN - .05) this.rising = false; }
+    else a = (1.2 - 1.7 * this.help) * off - e * (turn - .65 * this.lean) * 1.9 - (.6 + .8 * this.help) * this.om + .11 * sin(this.time * 1.27 + e) + .07 * sin(this.time * 2.9 + 1); this.om = clamp(this.om + a * DT, -2.6, 2.6); this.th = Math.max(0, this.th + this.om * DT);
+    // ---- الأرض تحت الكفرين
+    const cs = cos(yaw), sn = sin(yaw), at = (k: number) => { const x = px + sn * L / 2 * k, y = py + cs * L / 2 * k, i = (k > 0 ? 0 : 2) + (e > 0 ? 1 : 0); g.project(x, y, c.ws[i], this.sd); c.ws[i] = this.sd.s; c.wd[i] = this.sd.d; const z = g.height(this.sd.s, this.sd.d), q = c.look(this.sd.s, this.sd.d); c.cx[i] = x; c.cy[i] = y; c.cz[i] = z; c.soft[i] = q.soft; c.dirt[i] = q.dirt; c.water[i] = q.water; return z; }, hF = at(1), hR = at(-1), z = (hF + hR) / 2, fly = pz + (this.vz - G * DT) * DT, over = z < fly - .03, nz = over ? fly : z; this.vz = clamp((nz - pz) / DT, -9, 9);
+    c.attitude(yaw, atan2(hF - hR, L), e * this.th); c.pos[0] = px - R[0] * lx - R[3] * ly - R[6] * lz; c.pos[1] = py - R[1] * lx - R[4] * ly - R[7] * lz; c.pos[2] = nz - R[2] * lx - R[5] * ly - R[8] * lz; c.vel[0] = clamp((c.pos[0] - x0) / DT, -60, 60); c.vel[1] = clamp((c.pos[1] - y0) / DT, -60, 60); c.vel[2] = clamp((c.pos[2] - z0) / DT, -9, 9); this.v = v; this.was[0] = c.vel[0]; this.was[1] = c.vel[1]; c.rot[0] = -R[2] * r; c.rot[1] = e * this.om - R[5] * r; c.rot[2] = -R[8] * r; c.acc.fill(0);
+    // ---- الكفرات: اللي على الأرض شايلة الوزن، واللي فوق مرتخية وتدور لحالها
+    for (let i = 0; i < 4; i++) { const low = (i & 1 ? 1 : -1) === e, h = low ? .045 : -.095; c.heaveV[i] = 0; c.heave[i] += (h - c.heave[i]) * .012; c.load[i] = low ? 2 * c.load0(i) : 0; c.slipX[i] = 0; c.slipY[i] = low ? .4 * Math.abs(turn) * v * .2 : 0; c.spinV[i] = low ? v / p.tyreR : c.spinV[i] * .99985; c.spin[i] += c.spinV[i] * DT; if (!low) { c.soft[i] = c.dirt[i] = c.water[i] = 0; } }
+    void u; if (this.fallen) return; this.time += DT; this.dist += v * DT;
+    if (over && pz - z > .25) this.end(c, 'down'); else if ((!this.rising || this.down || v < 5) && this.th < LOW && this.om <= 0) this.end(c, 'down'); else if (this.th > HIGH) this.fall('flip');
+  }
+  private fall(why: 'flip') { this.ended = why; this.fallen = DT; this.rising = this.down = false; this.om = Math.max(this.om, .5); }
+  end(c: Car, why: 'down' | 'hit') { this.on = this.rising = this.down = false; this.ended = why; for (let i = 0; i < 4; i++) c.bendX[i] = c.bendY[i] = 0; }
+}

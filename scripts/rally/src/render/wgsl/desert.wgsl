@@ -211,10 +211,12 @@ struct TreeOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
 struct GlowOut { @builtin(position) pos: vec4f, @location(0) q: vec2f, @location(1) @interpolate(flat) c: vec4f }
 @vertex fn glow_vertex(@builtin(vertex_index) vi: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) d: vec4f) -> GlowOut {
   let q = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2 - 1; var o: GlowOut; o.q = q; o.c = b; var rel = a.xyz - V.cam;
-  if (b.w < .5) { let far = length(rel); rel -= rel / max(far, .01) * min(.45, far * .3); let r = max(a.w, far * V.tanX / V.size.x * 2.6); o.c = vec4f(b.rgb * sq(a.w / r) * mix(1.0, 2.2, smoothstep(40, 300, far)), 0); rel += (V.right * q.x + V.up * q.y) * r; } else { let side = vec2f(d.y, -d.x); rel += vec3f(d.xy * ((q.y * .5 + .5) * d.z) + side * (q.x * a.w), d.w * (q.y * .5 + .5) * d.z); }
+  if (b.w > 2.5) { rel += vec3f(q * a.w, 0); } else if (b.w > 1.5) { rel += normalize(vec3f(V.right.xy, 0)) * (q.x * a.w) + vec3f(0, 0, (q.y * .5 + .5) * d.z); } else if (b.w < .5) { let far = length(rel); rel -= rel / max(far, .01) * min(.45, far * .3); let r = max(a.w, far * V.tanX / V.size.x * 2.6); o.c = vec4f(b.rgb * sq(a.w / r) * mix(1.0, 2.2, smoothstep(40, 300, far)), 0); rel += (V.right * q.x + V.up * q.y) * r; } else { let side = vec2f(d.y, -d.x); rel += vec3f(d.xy * ((q.y * .5 + .5) * d.z) + side * (q.x * a.w), d.w * (q.y * .5 + .5) * d.z); }
   o.pos = V.viewProj * vec4f(rel, 1); return o;
 }
 @fragment fn glow_fragment(i: GlowOut) -> @location(0) vec4f {
+  let fr = fwidth(length(i.q)); if (i.c.w > 2.5) { let r = length(i.q); let w = max(fr, .002); let edge = (1 - smoothstep(1 - w * 1.5, 1.0, r)) * smoothstep(.86 - w, .86, r); let turn = .72 + .28 * step(.5, fract(atan2(i.q.y, i.q.x) * 1.9098593 + F.time * .35)); return vec4f(i.c.rgb * (edge * turn * 1.6 + (1 - smoothstep(.9, 1.0, r)) * .10 * (.3 + r * r)), 0); }
+  if (i.c.w > 1.5) { let y = i.q.y * .5 + .5; let x = abs(i.q.x); return vec4f(i.c.rgb * (exp(-x * x * 9) * .35 + (1 - smoothstep(0, .10, x)) * .5) * pow(1 - y, 1.6) * smoothstep(0, .02, y) * (1 - smoothstep(.8, 1.0, x)), 0); }
   if (i.c.w > .5) { let y = i.q.y * .5 + .5; let w = .16 + .84 * y; let x = i.q.x / w; return vec4f(i.c.rgb * exp(-x * x * 3.2) * smoothstep(0, .16, y) * (1 - smoothstep(.25, 1.0, y)) * (1 - smoothstep(.75, 1.0, abs(i.q.x))), 0); }
   let r = dot(i.q, i.q); if (r > 1) { discard; } return vec4f(i.c.rgb * (exp(-r * 34) * 3.2 + exp(-r * 6) * .22) * (1 - r), 0);
 }

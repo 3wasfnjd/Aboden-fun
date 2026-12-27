@@ -6,6 +6,7 @@
  *
  * No DOM in here: everything also runs in Node, much faster than real time.
  */
+import { EVEN, HIGH, LOW } from '../physics/two.ts';
 import { reel } from '../reel.ts';
 import { DESERT, DUNES, LANE, LANES, ROAD, WORLD } from '../map.ts';
 import { PERIOD, type World } from '../world/world.ts';
@@ -26,7 +27,7 @@ import { Drift } from './drift.ts';
 import { Director } from './director.ts';
 import { Helmet } from './helmet.ts';
 import { Input } from './input.ts';
-import { Air } from '../weather.ts';
+import { over, Air } from '../weather.ts';
 import { FINISH, newWeather, paceNotes, SPLITS, START, weatherAt, type Note } from './stage.ts';
 import { fingerprint, Recorder, round, type Recorded } from './record.ts';
 import { Ghost, loadBest, saveBest, Tape, TAPE_HZ, type Best } from './tape.ts';
@@ -86,7 +87,9 @@ export class Game {
   /** تبدأ من مكان: الخط السريع، بداية طريق النفود، أو الطريق الزراعي */
   spawn(p: Place) { const W = this.world!; this.place = p; this.police?.reset(); this.repair(); W.zq = 1e9; const q = p === 'yard' ? W.on('yard', 14, -8) : p === 'highway' ? W.highway.point(W.highway.project(0, 2700).s, LANES[1]) : p === 'nafud' ? W.on('nafud', W.ways[0].s[W.ways[0].n - 1] - 330, -1.9 * -1) : W.on('farm', 235, 1.9); this.traffic?.reset(W.highway.project(q.x, q.y).s); this.put(q.y, q.x, 0, q.h); this.mood = W.mood(q.x, q.y); }
   /** يبدأ تحديًا من القائمة */
-  challenge(c: Challenge) { if (this.phase === 'pause') this.resume(); if (this.phase !== 'drive') this.start(); const q = this.quests!.begin(c), W = this.world!; this.place = c.place; W.zq = 1e9; this.traffic?.reset(W.highway.project(q.x, q.y).s); this.put(q.y, q.x, 0, q.h); this.mood = W.mood(q.x, q.y); this.quests!.start(c, this.traffic, this.car); this.quests!.note = null; this.repair(); this.police?.reset(); if (c.chase) this.police?.begin(c.chase); }
+  challenge(c: Challenge) { if (this.phase === 'pause') this.resume(); if (this.phase !== 'drive') this.start(); const q = this.quests!.begin(c), W = this.world!; this.place = c.place === 'station' ? 'highway' : c.place; W.zq = 1e9; this.traffic?.reset(W.highway.project(q.x, q.y).s); this.put(q.y, q.x, 0, q.h); this.mood = W.mood(q.x, q.y); this.body.write(this.car); this.repair(); this.police?.reset(); this.take(c); this.quests!.note = null; }
+  /** يبدأ التحدي وأنت مكانك */
+  take(c: Challenge) { this.quests!.start(c, this.traffic, this.car); if (c.chase) this.police?.begin(c.chase); }
   /** النفود: كم علم وصلنا له، وآخر مكان سليم نرجع له */
   private flag = 0; private safe = { s: START, d: 0, yaw: 0, at: 0 }; private get flags() { return DUNES ? (this.track as unknown as DesertTrack).flags : []; } readonly traffic: Traffic | null = null; readonly police: Police | null = null;
   // ---------------------------------------------------------------- commands
@@ -154,18 +157,19 @@ export class Game {
 
   // ---------------------------------------------------------------- one picture
   update(realDt: number) {
-    const dt = clamp(realDt, 0, .1), I = this.input; this.events.length = 0; this.events.push(...this.struck.splice(0)); if (realDt > 0) this.fps += (1 / Math.max(realDt, 1e-3) - this.fps) * .05; const G = this.car; I.moving = this.phase !== 'countdown' && Math.hypot(G.vx, G.vy) > 1.6; I.reach = reach(this.view.mode); I.low = lowest(this.view.mode, this.cams.open); I.poll(dt); this.commands();
+    const dt = clamp(realDt, 0, .1), I = this.input; this.events.length = 0; this.events.push(...this.struck.splice(0)); if (realDt > 0) this.fps += (1 / Math.max(realDt, 1e-3) - this.fps) * .05; const G = this.car; I.moving = this.phase !== 'countdown' && Math.hypot(G.vx, G.vy) > 1.6; I.reach = reach(this.view.mode); I.low = lowest(this.view.mode, this.cams.open); I.poll(dt); this.rear = this.phase === 'drive' && this.quests?.active?.kind === 'back'; if (this.rear) I.look.back = true; this.commands();
     if (this.phase === 'replay') this.play(dt); else if (this.phase !== 'pause') this.simulate(dt);
     const c = this.car; weatherAt(c.s, this.weather); if (this.world) this.sky(dt); const ph = this.phase, film = ph === 'replay', line = this.intro && ph === 'countdown' && this.count > COUNT - 2, watch: CameraMode = film ? 'trackside' : ph === 'menu' ? this.menuCamera : line || (ph === 'finish' && this.endT > 1.6) ? 'trackside' : this.camera, V = this.cams; V.shot = ph === 'menu' ? POSTER : line ? LINE : film ? this.director.at(this.playT).shot : !DESERT && ph === 'finish' && c.s > STOP.from ? this.last : this.director.shotAt(c.s); V.side = ph === 'menu' ? 0 : ph === 'finish' ? -.14 : 0; V.outside = ph === 'menu'; I.keep = watch === 'free'; V.jerks = this.hurt.jerks; V.now = film ? this.playT + this.tape.base : this.tick / 480;
     if (watch === 'cinema') { const q = V.cinema.scene, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw); q.sliding = this.sliding; q.chased = !!this.police?.chase; q.cars = this.traffic?.cars ?? []; q.busy = !!this.quests?.active || this.jailed > 0 || !!this.traffic?.cars.some(o => { const dx = o.x - c.x, dy = o.y - c.y, f = dx * sn + dy * cs; return f > -22 && f < 75 && Math.abs(dx * cs - dy * sn) < (f < 20 ? 11 : 5) && Math.abs(o.z - c.z) < 5; }); }
-    if (this.phase !== 'pause' || realDt === 0) this.cams.update(c, watch, this.settings, I.look, dt, this.phase === 'pause' || (film && this.film.hold), film ? this.playRate : 1); this.show(); if (this.phase === 'drive' || this.phase === 'countdown') this.shake(dt);
+    if (this.phase !== 'pause' || realDt === 0) { const k = watch === 'cockpit' || watch === 'bonnet' ? 0 : .95 * sst(.25, .7, Math.abs(c.roll)), sr = Math.sin(c.roll) * k, zr = (1.45 - Math.cos(c.roll)) * k, dx = Math.cos(c.yaw) * sr, dy = -Math.sin(c.yaw) * sr; c.x += dx; c.y += dy; c.z -= zr; this.cams.update(c, watch, this.settings, I.look, dt, this.phase === 'pause' || (film && this.film.hold), film ? this.playRate : 1); c.x -= dx; c.y -= dy; c.z += zr; } this.show(); if (this.phase === 'drive' || this.phase === 'countdown') this.shake(dt);
   }
 
   /** الجو يتغير مع المكان: صحو على الخط والنفود، وعلى الطريق الزراعي غيم ومطر وشمس واطية من بين الشجر */
   readonly air = new Air();
   private sky(dt: number) {
     const c = this.car, o = this.weather, W = this.world!; this.mood += (W.mood(c.x, c.y) - this.mood) * (1 - Math.exp(-dt * .9)); const m = this.mood, t = this.tick / 480, gap = .5 + .5 * Math.sin(t * .11 + 1) * Math.cos(t * .043), e = (1 - m) * 27 + m * 14; o.wet = m; o.rain = sst(.45, .85, m) * (.35 + .5 * sst(.2, .8, .5 + .5 * Math.sin(t * .05))); o.sun = 1 - m * .42 * (1 - gap); o.fog = 1; o.sky = 1 - .22 * m; const A = this.air; A.step(dt, this.phase === 'menu', this.phase === 'pause'); o.air = A; o.rain = Math.max(o.rain, A.rain); o.sunElevation = (e + (A.high - 27) * (e / 27)) * Math.PI / 180; this.body.slick = Math.max(A.wet, m * .8);
-    if (this.quests && this.phase === 'drive' && !this.auto) { this.quests.step(dt, c, this.events, this.traffic, this.body.air, this.drift.points, this.police); this.drift.step(dt, c, this.events); }
+    if (this.quests && this.phase === 'drive' && !this.auto) { const q = this.quests; q.step(dt, c, this.events, { traffic: this.traffic, police: this.police, air: this.body.air, drift: this.drift.points, two: this.body.two }); this.drift.step(dt, c, this.events); }
+    { const q = this.quests; if (this.police) this.police.quiet = !!q?.active && !q.active.chase; over.wx = q?.active?.wx ?? null; over.hour = q?.active?.hour ?? null; (W as unknown as { goal: unknown }).goal = this.phase === 'replay' ? null : q?.target ?? null; }
     { const v = Math.hypot(c.vx, c.vy), side = c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw), w = c.wheels; this.sliding = w[2].contact && w[2].soft < .5 && (v > 5 && Math.abs(side) > v * .22 || this.body.burn > .5 && c.throttle > .3); }
     // وقفة في محطة البنزين تصلح السيارة
     this.parked = this.phase === 'drive' && this.hurt.any && !this.police?.chase && Math.hypot(c.vx, c.vy) < .6 && W.near(c.x, c.y).way?.name === 'stop' ? this.parked + dt : 0; if (this.parked > 1.2) { this.parked = 0; this.repair(); this.told = { text: 'تصلّحت السيارة', good: true }; }
@@ -182,9 +186,10 @@ export class Game {
     if (A.has('restart') && (ph === 'drive' || ph === 'countdown')) this.restart(); else if (A.has('reset') && ph === 'drive') this.reset();
   }
 
+  /** تحدي الريوس: الكاميرا تطالع ورا، واليمين يصير يمين الشاشة */ private rear = false;
   /** What the person does and how it is to be understood, rounded like in the record. */
   private listen() {
-    const I = this.input, m = this.mode, i = this.inp, k = I.drive; m.analogSteer = I.analogSteer; m.analogPedals = I.analogPedals; m.help = this.settings.steeringHelp; m.gearbox = this.settings.gearbox; i.steer = k.steer; i.throttle = k.throttle; i.brake = k.brake; i.handbrake = k.handbrake; i.shiftUp ||= k.shiftUp; i.shiftDown ||= k.shiftDown; round(i, m);
+    const I = this.input, m = this.mode, i = this.inp, k = I.drive; m.analogSteer = I.analogSteer; m.analogPedals = I.analogPedals; m.help = this.settings.steeringHelp; m.gearbox = this.settings.gearbox; i.steer = this.rear ? -k.steer : k.steer; i.throttle = k.throttle; i.brake = k.brake; i.handbrake = k.handbrake; if (k.lift) { i.lift = true; k.lift = false; } i.shiftUp ||= k.shiftUp; i.shiftDown ||= k.shiftDown; round(i, m);
   }
 
   private simulate(dt: number) {
@@ -214,7 +219,7 @@ export class Game {
   /** قيادة حرة: لا عداد وقت ولا عقوبات ولا اتجاه معكوس. نرجّع السيارة وحدها فقط إذا انقلبت أو طاحت برّا العالم. */
   private rules() {
     if (this.phase === 'menu') return; const B = this.body, p = this.safe; if (this.count > 0) { this.count -= DT; if (this.count <= 0) this.count = 0; } this.counting = true; if (this.phase === 'finish') { this.endT += DT; this.rest = Math.abs(B.speed) < .5 ? this.rest + DT : 0; } this.clock += DT; this.top = Math.max(this.top, B.speed);
-    this.flip = B.R[8] < .30 && Math.abs(B.speed) < 9 ? this.flip + DT : 0; if (this.flip > 1.8) { this.put(B.s, B.d, 0, DUNES ? B.yaw : 0); return; }
+    this.flip = B.R[8] < .30 && !B.two.up && Math.abs(B.speed) < 9 ? this.flip + DT : 0; if (this.flip > 1.8) { this.put(B.s, B.d, 0, DUNES ? B.yaw : 0); return; }
     if (WORLD) { const y = B.pos[1], k = y > PERIOD + 600 ? -1 : y < -600 ? 1 : 0; if (k) { const d = k * PERIOD; B.pos[1] += d; B.s += d; for (let i = 0; i < 4; i++) { B.ws[i] += d; B.cy[i] += d; } this.traffic?.shift(k); this.police?.shift(k); this.save(this.a); this.save(this.b); this.tape.jump(); this.cams.jump(); } return; }
     if (this.auto) return; const L = this.track.length; if (ROAD ? Math.abs(B.d) > 900 || B.s < -1200 || B.s > L + 1200 : DUNES ? false : Math.abs(B.d) > 24 || B.s < -20 || B.s > L + 110) { this.back(); return; }
     if (B.R[8] > .955 && B.air === 0 && this.tick % 240 === 0 && Math.abs(B.s - p.s) + Math.abs(B.d - p.d) > 12) { p.at++; if (p.at > 1) { p.s = B.s; p.d = B.d; p.yaw = B.yaw; p.at = 0; } }
@@ -233,7 +238,7 @@ export class Game {
 
   // ---------------------------------------------------------------- interface
   private show() {
-    this.damage.t = this.phase === 'replay' ? this.playT + this.tape.base : this.tick / 480; const h = this.hud, c = this.car, replay = this.phase === 'replay'; if (this.phase === 'countdown' && this.count <= 0 && h.countdown <= 0) this.phase = 'drive'; h.phase = this.phase; h.cinema = this.phase === 'drive' && this.camera === 'cinema'; h.countdown = this.count; h.time = replay ? clamp(this.playT - this.t0, 0, this.clock) : this.clock; h.speed = Math.abs(c.speed); h.gear = c.gear; h.rpm = c.rpm; h.progress = clamp(c.s / this.track.length, 0, 1); h.toGo = Math.max(0, FINISH - c.s); if (DUNES) { h.progress = this.flag / Math.max(1, this.flags.length); const f = this.flags[Math.min(this.flag, this.flags.length - 1)], m = this.view.matrix; const Q = this.quests, q = Q?.target, qy = q ? q.y + Math.floor(c.y / PERIOD) * PERIOD : 0; h.target = q ? { n: Q!.value + 1, of: Q!.active!.goal, distance: Math.hypot(q.x - c.x, qy - c.y), angle: turn(Math.atan2(-m[8], -m[9]), Math.atan2(q.x - c.x, qy - c.y)) } : null; h.quest = Q?.active ? { title: Q.active.title, text: Q.text } : null; { const D = this.drift; h.drift = { points: Math.round(D.points), mult: D.mult, last: D.last, shown: D.shown, best: D.best, record: D.record }; } h.offer = !replay && Q?.offer ? Q.offer.id : ''; if (Q?.note) { h.say = Q.note; Q.note = null; } const P = this.police; if (P?.note) { if (!Q?.note && !h.say) h.say = P.note; P.note = null; } if (this.told) { h.say = this.told; this.told = null; } h.chase = replay ? null : P?.chase ?? null; h.wear = replay ? 0 : this.hurt.wear; void f; if (0) h.target = f && this.flag < this.flags.length ? { n: this.flag + 1, of: this.flags.length, distance: Math.hypot(f.x - c.x, f.y - c.y), angle: turn(Math.atan2(-m[8], -m[9]), Math.atan2(f.x - c.x, f.y - c.y)) } : null; (this.track as unknown as { taken: number }).taken = this.flag; } h.passed = this.traffic?.passed ?? 0; h.penalties = this.pen; h.fps = this.fps; this.note(c, h);
+    this.damage.t = this.phase === 'replay' ? this.playT + this.tape.base : this.tick / 480; const h = this.hud, c = this.car, replay = this.phase === 'replay'; if (this.phase === 'countdown' && this.count <= 0 && h.countdown <= 0) this.phase = 'drive'; h.phase = this.phase; h.cinema = this.phase === 'drive' && this.camera === 'cinema'; h.countdown = this.count; h.time = replay ? clamp(this.playT - this.t0, 0, this.clock) : this.clock; h.speed = Math.abs(c.speed); h.gear = c.gear; h.rpm = c.rpm; h.progress = clamp(c.s / this.track.length, 0, 1); h.toGo = Math.max(0, FINISH - c.s); if (DUNES) { h.progress = this.flag / Math.max(1, this.flags.length); const f = this.flags[Math.min(this.flag, this.flags.length - 1)], m = this.view.matrix; const Q = this.quests, q = Q?.target, qy = q ? q.y + Math.floor(c.y / PERIOD) * PERIOD : 0; h.target = q ? { n: Q!.value + 1, of: Q!.active!.goal, distance: Math.hypot(q.x - c.x, qy - c.y), angle: turn(Math.atan2(-m[8], -m[9]), Math.atan2(q.x - c.x, qy - c.y)) } : null; h.quest = Q?.active ? { title: Q.active.title, text: Q.text } : null; { const D = this.drift; h.drift = { points: Math.round(D.points), mult: D.mult, last: D.last, shown: D.shown, best: D.best, record: D.record }; } h.offer = !replay && Q?.offer ? Q.offer.id : ''; h.ended = null; if (Q?.last && !replay) { h.ended = { id: Q.last.c.id, good: Q.last.good, text: Q.last.text }; } if (Q?.note) { h.say = Q.note; Q.note = null; } const P = this.police; if (P?.note) { if (!Q?.note && !h.say) h.say = P.note; P.note = null; } if (this.told) { h.say = this.told; this.told = null; } h.chase = replay ? null : P?.chase ?? null; h.wear = replay ? 0 : this.hurt.wear; void f; if (0) h.target = f && this.flag < this.flags.length ? { n: this.flag + 1, of: this.flags.length, distance: Math.hypot(f.x - c.x, f.y - c.y), angle: turn(Math.atan2(-m[8], -m[9]), Math.atan2(f.x - c.x, f.y - c.y)) } : null; (this.track as unknown as { taken: number }).taken = this.flag; } h.passed = this.traffic?.passed ?? 0; { const t = this.body.two; h.two = !replay && t.up ? { lean: clamp(t.th < EVEN ? (t.th - EVEN) / (EVEN - LOW) : (t.th - EVEN) / (HIGH - EVEN), -1, 1), side: t.side, dist: t.dist } : null; h.canLift = t.can(this.body); } h.penalties = this.pen; h.fps = this.fps; this.note(c, h);
     const at = 'menu' as Phase; if ((at === 'drive' || (at === 'countdown' && this.count <= 0)) && this.best?.ghost && !this.auto) { this.ghost = this.clock < this.best.ghost.seconds ? this.ghostCar : null; if (this.ghost) { this.best.ghost.at(this.clock, this.ghost); this.ghostShow = sst(4.5, 11, hypot(this.ghost.x - c.x, this.ghost.y - c.y)); } } else this.ghost = null;
   }
 

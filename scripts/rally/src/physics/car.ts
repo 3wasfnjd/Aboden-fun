@@ -2,13 +2,14 @@
  *
  * World: X east, Y north, Z up. Car space: X right, Y forward, Z up, origin on the ground between the axles. Fixed step of 1/480 s, semi-implicit Euler, no memory is allocated while driving, the same input always gives the same drive. */
 import type { CarEvent, CarEventType, CarState } from '../types.ts';
+import { TwoWheels } from './two.ts';
 import { centrePoint, surfacePoint, type CentrePoint, type StagePoint, type Track } from '../world/track.ts';
 import { CAR, DT, G, type CarParams } from './params.ts';
 import { Rim, rimAngle } from './hands.ts';
 import { Grip, mixGrip, tyreForce } from './tyre.ts';
 import { Powertrain } from './powertrain.ts';
 import { Collider } from './collide.ts';
-import { law, type Pace } from './law.ts';
+import { handbrake, law, type Pace } from './law.ts';
 import { DESERT, WORLD } from '../map.ts';
 import { VEHICLE } from '../vehicle.ts';
 import { asin, atan2, cos, exp, pow, sin } from './num.ts';
@@ -40,6 +41,7 @@ const DRAG = DESERT ? .028 : .10;
 const RIGHT = .5;
 
 export class Car {
+  /** المشي على كفرين */ readonly two = new TwoWheels(); load0(i: number) { return this.rest[i] + this.p.cornerMass * G; } look(s: number, d: number) { return this.track.surface(s, d, this.sf); }
   readonly p: CarParams; readonly track: Track; readonly drive: Powertrain; readonly body: Collider;
   /** centre of mass in the world, velocity in the world, turning speed in car space (about X, Y, Z), attitude (x, y, z, w) and its matrix (columns: right, forward, up) */
   readonly pos = new Float64Array(3); readonly vel = new Float64Array(3); readonly rot = new Float64Array(3); readonly q = new Float64Array([0, 0, 0, 1]); readonly R = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -60,7 +62,7 @@ export class Car {
   /** بعد الحوادث: قوة المكينة الباقية، وسحب الدركسون لجهة بالراديان */ fit = 1; pull = 0; /** زلق الأسفلت وقت المطر ٠ … ١ */ slick = 0;
   /** القيادة بقانون كساب وهجولة: الدركسون يتحكم بسرعة لف السيارة، والجنب يتلاشى بمعدل ثابت، وزر التفحيط يرخيه. النوابض والأرض تبقى حقيقية. من driver.ts:
    *  turn = الدركسون، gas/stop = الدواسات، hand = زر التفحيط، back = رجوع */
-  readonly wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false, /** هاند بريك: الخلفية واقفة */ lock: false, round: 0, left: 0 }; /** أقصى سرعة م/ث، وقوة الانطلاق */ top = 60; kick = 1;
+  readonly wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false, /** هاند بريك: الخلفية واقفة */ lock: false }; /** أقصى سرعة م/ث، وقوة الانطلاق */ top = 60; kick = 1;
   /** لف حر والسيارة ماشية ٠ … ١، وسرعته بالراديان */ twirl = 0; rate = 0;
   /** التفحيط: دوران الكفرات بالمكان ٠ … ١، ولفّة حول المقدمة −١ … ١، ودفع مع الحركة */ burn = 0; whirl = 0; push = 0; /** نهاية الدوران: يهدأ بدل ما يكمل لف */ settle = 0;
   /** seconds in the air; seconds since the last hit; hardest hit and scrape of the last step in m/s and the side of it */
@@ -78,7 +80,7 @@ export class Car {
   }
 
   /** Put the car on the road, standing (or rolling with speed v). */
-  place(s: number, d: number, headOff = 0, v = 0) {
+  place(s: number, d: number, headOff = 0, v = 0) { this.two.reset();
     const g = this.track, r = g.sample(s, this.road), cs = cos(r.heading), sn = sin(r.heading), x = r.x + cs * d, y = r.y - sn * d, yaw = r.heading + headOff, c = cos(yaw), q = sin(yaw), z: number[] = [];
     for (let i = 0; i < 4; i++) { const px = x + this.wx[i] * c + this.wy[i] * q, py = y - this.wx[i] * q + this.wy[i] * c; g.project(px, py, s, this.sd); const a = this.ws[i] = this.sd.s, b = this.wd[i] = this.sd.d; z.push((g.height(a + FOOT_S, b + FOOT_D) + g.height(a + FOOT_S, b - FOOT_D) + g.height(a - FOOT_S, b + FOOT_D) + g.height(a - FOOT_S, b - FOOT_D)) / 4); }
     const pitch = atan2((z[0] + z[1] - z[2] - z[3]) / 2, this.p.yFront - this.p.yRear), roll = atan2((z[0] + z[2] - z[1] - z[3]) / 2, 2 * this.p.trackHalf); this.attitude(yaw, pitch, roll);
@@ -111,7 +113,7 @@ export class Car {
     const p = this.p, g = this.track, R = this.R, pos = this.pos, vel = this.vel, rot = this.rot, rx0 = R[0], ry0 = R[1], rz0 = R[2], fx0 = R[3], fy0 = R[4], fz0 = R[5], ux = R[6], uy = R[7], uz = R[8]; this.inp = c; this.t += DT; if (this.drive.shiftTime === 0) this.emit(this.drive.shiftDir > 0 ? 'shiftUp' : 'shiftDown', .35 + .65 * this.drive.boost);
     const ox = rx0 * rot[0] + fx0 * rot[1] + ux * rot[2], oy = ry0 * rot[0] + fy0 * rot[1] + uy * rot[2], oz = rz0 * rot[0] + fz0 * rot[1] + uz * rot[2];                 // turning speed in the world
     const vfwd = vel[0] * fx0 + vel[1] * fy0 + vel[2] * fz0, speed = Math.sqrt(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
-    if (WORLD) (g as unknown as { zq: number }).zq = pos[2]; g.sample(this.s, this.road); const head = this.road.heading, curv = this.road.curvature;
+    if (WORLD) (g as unknown as { zq: number }).zq = pos[2]; if (this.two.on) { this.lean(c); return; } g.sample(this.s, this.road); const head = this.road.heading, curv = this.road.curvature;
     // ---- steering: the wheel inside the bend turns further
     { const st = this.steerNow = clamp(c.steer + this.pull, -p.steerMax, p.steerMax), k = p.ackermann * st * st * p.trackHalf / p.wheelbase; this.steer[0] = st - k; this.steer[1] = st + k; }
     this.rim.step(rimAngle(this.steerNow, p.steerMax));
@@ -193,10 +195,16 @@ export class Car {
     if (sumLoad < 400) { this.air += DT; if (this.air > .06 && !this.lifted) { this.lifted = true; this.emit('liftOff', speed / 30); } this.fall = Math.min(this.fall, vel[2]); } else { if (this.lifted) this.emit('land', -this.fall / 3.5); this.air = 0; this.lifted = false; this.fall = vel[2]; }
   }
 
-  private A = { x: 0, y: 0, w: 0 }; private pace: Pace = { top: 60, kick: 1, fit: 1, pull: 0, soft: 0 };
+  /** خطوة وهي على كفرين: الحركة من two.ts، والمكينة والتصادم نفسها */
+  private lean(c: Controls) {
+    const T = this.two, p = this.p; this.steerNow = clamp(c.steer, -p.steerMax, p.steerMax); this.steer[0] = this.steer[1] = this.steerNow; this.rim.step(rimAngle(this.steerNow, p.steerMax)); T.step(this, c); this.roadT.fill(0); this.brakeT.fill(1); this.drive.step(c.throttle * this.fit, 0, this.spinV, this.roadT, this.brakeT, 0, 0); if (this.drive.pop > 0) { this.emit('backfire', this.drive.pop); this.drive.pop = 0; }
+    this.hit = 0; this.hitSolid = this.scrapeSolid = -1; this.scrape = 0; this.jolt.fill(0); this.body.step(); this.sinceHit += DT; if (this.hit > .6) { if (this.sinceHit > .12) this.emitHit(this.hit / 9, this.hitSide, this.hitSolid); this.sinceHit = 0; if (T.up && this.hit > 1.3) T.end(this, 'hit'); }
+    this.track.project(this.pos[0], this.pos[1], this.s, this.sd); this.s = this.sd.s; this.d = this.sd.d; this.air = 0; this.lifted = false; this.fall = 0;
+  }
+  private axles = { a: 1, b: 1, k2: 1 }; private A = { x: 0, y: 0, w: 0 }; private pace: Pace = { top: 60, kick: 1, fit: 1, pull: 0, soft: 0 };
   /** قانون الحركة: vF للأمام، vS لليمين، nx/ny = ما تعطيه الأرض من ميلانها. يرجع التسارع الأفقي وتسارع اللف */
   private ride(vF: number, vS: number, nx: number, ny: number) {
-    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.wet = this.slick; P.soft = (this.soft[2] + this.soft[3]) * .5; const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
+    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.wet = this.slick; P.soft = (this.soft[2] + this.soft[3]) * .5; if (this.wheel.lock) { const X = this.axles, q = this.p; X.a = q.yFront - q.cgY; X.b = q.cgY - q.yRear; X.k2 = q.Iyaw / (q.bodyMass + 4 * q.cornerMass); const B = handbrake(this.wheel, P, X, vF, vS, -this.rot[2], this.A); B.w = -B.w; return B; } const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
     A.y += this.p.drag * Math.hypot(vF, vS) * vF / (this.p.bodyMass + 4 * this.p.cornerMass); A.w = -(A.w + this.rot[2]) * 8; return A;
   }
 

@@ -12,6 +12,7 @@ export interface DriveInput {
   shiftUp: boolean;
   shiftDown: boolean;
   reset: boolean;
+  /** ارفعها على كفرين، أو نزّلها: ضغطة */ lift?: boolean;
 }
 
 /** One road wheel. Order everywhere: front left, front right, rear left, rear right. */
@@ -133,10 +134,11 @@ export interface HudState {
   /** نقاط التفحيط */ drift?: { points: number; mult: number; last: number; shown: number; best: number; record: boolean };
   /** المطاردة: كم دورية، وأقربها بالمتر، وكم باقي للهرب أو المسك (٠ … ١) */ chase?: { level: number; near: number; hide: number; hold: number } | null; /** تلف السيارة ٠ … ١ */ wear?: number;
   /** تحدي قريب تقدر تبدأه */ offer?: string;
-  /** التحدي الشغال، ورسالة لمرة واحدة */ quest?: { title: string; text: string } | null; say?: { text: string; good: boolean } | null;
+  /** التحدي الشغال، ورسالة لمرة واحدة */ quest?: { title: string; text: string } | null; /** تحدي انتهى الآن */ ended?: { id: string; good: boolean; text: string } | null; say?: { text: string; good: boolean } | null;
   target?: { n: number; of: number; distance: number; angle: number } | null;
   /** الخط السريع: كم سيارة تجاوزنا */
   passed?: number;
+  /** على كفرين: الميلان من −١ (بترجع) إلى ١ (بتنقلب)، ٠ = موزونة، والجهة اللي على الأرض */ two?: { lean: number; side: number; dist: number } | null; /** السيارة تقدر ترفع الآن */ canLift?: boolean;
   phase: Phase;
   /** 3, 2, 1, 0 = go; only in the countdown */
   countdown: number;

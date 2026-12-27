@@ -23,6 +23,7 @@ const HOURS: Record<Hour, { top: V3; low: V3; sun: V3; glow: number; light: numb
 /** الدورة التلقائية بالثواني */
 const DAY: [Hour, number][] = [['day', 330], ['dusk', 70], ['night', 200], ['dusk', 60]], TURNS: Wx[] = ['clear', 'cloudy', 'rain', 'clear', 'haze', 'clear', 'storm', 'clear'];
 
+/** جو التحدي يغلب اختيارك لين يخلص */ export const over: { wx: Wx | null; hour: Hour | null } = { wx: null, hour: null };
 export class Air {
   readonly wx: Record<Wx, number> = { clear: 1, cloudy: 0, rain: 0, haze: 0, storm: 0 }; readonly hour: Record<Hour, number> = { day: 1, dusk: 0, night: 0 };
   readonly top: V3 = [0, 0, 0]; readonly low: V3 = [0, 0, 0]; readonly tint: V3 = [1, 1, 1];
@@ -32,8 +33,8 @@ export class Air {
   /** calm = القائمة: نهار صافي حتى تبان السيارة. quick = اللعبة موقفة والجو يتغير قدامه */
   step(dt: number, calm: boolean, quick = false) {
     if (!calm && !quick) { this.clock += dt; if ((this.next -= dt) < 0) { this.at = (this.at + 1) % TURNS.length; this.next = TURNS[this.at] === 'clear' ? 110 : TURNS[this.at] === 'storm' ? 40 : 70; } }
-    let h: Hour = 'day'; { let t = this.clock % 660; for (const [k, l] of DAY) { h = k; if ((t -= l) < 0) break; } } const w: Wx = calm ? 'clear' : sky.wx === 'auto' ? TURNS[this.at] : sky.wx; if (calm) h = 'day'; else if (sky.hour !== 'auto') h = sky.hour;
-    const key = w + h, first = !this.was || quick && this.seen !== changed.n, asked = quick || first || calm; this.was = key; this.seen = changed.n; const ease = first ? 1 : 1 - Math.exp(-dt / (asked ? .5 : 6)); let sw = 0, sh = 0; for (const k in this.wx) sw += this.wx[k as Wx] += ((k === w ? 1 : 0) - this.wx[k as Wx]) * ease; for (const k in this.hour) sh += this.hour[k as Hour] += ((k === h ? 1 : 0) - this.hour[k as Hour]) * ease;
+    let h: Hour = 'day'; { let t = this.clock % 660; for (const [k, l] of DAY) { h = k; if ((t -= l) < 0) break; } } const w: Wx = calm ? 'clear' : over.wx ? over.wx : sky.wx === 'auto' ? TURNS[this.at] : sky.wx; if (calm) h = 'day'; else if (over.hour) h = over.hour; else if (sky.hour !== 'auto') h = sky.hour;
+    const key = w + h, first = !this.was || quick && this.seen !== changed.n, asked = quick || first || calm; this.was = key; this.seen = changed.n; const ease = first ? 1 : 1 - Math.exp(-dt / (asked ? .5 : over.wx || over.hour ? 1.2 : 6)); let sw = 0, sh = 0; for (const k in this.wx) sw += this.wx[k as Wx] += ((k === w ? 1 : 0) - this.wx[k as Wx]) * ease; for (const k in this.hour) sh += this.hour[k as Hour] += ((k === h ? 1 : 0) - this.hour[k as Hour]) * ease;
     const A = this.top.fill(0) as unknown as V3, B = this.low.fill(0) as unknown as V3, T = this.tint.fill(0) as unknown as V3, a: V3 = [0, 0, 0], b: V3 = [0, 0, 0]; let glow = 0, light = 0; this.high = 0; for (const k in this.hour) { const q = this.hour[k as Hour] / sh, H = HOURS[k as Hour]; glow += H.glow * q; light += H.light * q; this.high += H.high * q; for (let i = 0; i < 3; i++) { a[i] += H.top[i] * q; b[i] += H.low[i] * q; T[i] += H.sun[i] * q; } }
     this.sun = this.fog = this.cloud = this.dust = this.rain = 0; let g = 0, l = 0; for (const k in this.wx) { const q = this.wx[k as Wx] / sw, L = WX[k as Wx]; this.sun += L.sun * q; this.fog += Math.log(L.fog) * q; this.cloud += L.cloud * q; this.dust += L.dust * q; this.rain += L.rain * q; g += L.glow * q; l += L.light * q; for (let i = 0; i < 3; i++) { A[i] += L.top[i] * q; B[i] += L.low[i] * q; } }
     // المغرب مع الغيم رمادي مو برتقالي
