@@ -7,7 +7,7 @@ import { centrePoint, type Track } from '../world/track.ts';
 
 export interface Vehicle { s: number; d: number; v: number; want: number; lane: number; side: number; /** سرعة جانبية ودوران بعد الصدمة */ dv: number; spin: number; yaw: number; hit: number; model: number; tint: number; x: number; y: number; z: number; pitch: number; ours: boolean; braking: boolean; passed: boolean; /** انبعاج: قدام، ورا، يسار، يمين */ crush: number[]; /** قوة آخر صدمة، م/ث */ jolt: number; /** ٠ سيارة عادية، ١ دورية تمشي مع الطريق، ٢ دورية سرية */ cop: number }
 const OURS_N = 15, OTHER_N = 10, AHEAD = 620, BEHIND = -190, SPEED = [23.5, 27, 30.5, 35];
-/** سيارات الشرطة بين سيارات الخط: دوريتان وسرية معنا، ودورية وسرية في الاتجاه الثاني */ const COPS: Record<number, number> = { 3: 1, 9: 2, 12: 1, 17: 1, 21: 2 };
+/** سيارات الشرطة بين سيارات الخط: دوريتان وسرية معنا، ودورية وسرية في الاتجاه الثاني */ const COPS: Record<number, number> = { 3: 1, 9: 2, 12: 1, 16: 1, 21: 2 };
 export class Traffic {
   /** دورية طلعت من السير تطارد: مكانها يدخل من بعيد */ leave(c: Vehicle) { if (c.ours) this.enter(c, c.s + 520); else this.other(c, c.s - 520); this.place(c); }
   readonly cars: Vehicle[] = []; /** كم سيارة تجاوزها اللاعب */ passed = 0; private P = centrePoint(); private seed = 1;
