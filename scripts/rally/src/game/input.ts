@@ -5,8 +5,8 @@ import { newInput } from '../physics/driver.ts';
 import { clamp } from './mat.ts';
 import { touch } from '../mobile/touch.ts';
 
-export type Action = 'lift' | 'pause' | 'camera' | 'restart' | 'reset' | 'hud' | 'shiftUp' | 'shiftDown' | 'away';
-const KEYS: Record<string, Action> = { Escape: 'pause', KeyP: 'pause', KeyC: 'camera', Enter: 'restart', NumpadEnter: 'restart', KeyR: 'reset', KeyT: 'lift', Backspace: 'reset', KeyH: 'hud', ShiftLeft: 'shiftUp', ShiftRight: 'shiftUp', KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyZ: 'shiftDown' };
+export type Action = 'hazard' | 'lift' | 'pause' | 'camera' | 'restart' | 'reset' | 'hud' | 'shiftUp' | 'shiftDown' | 'away';
+const KEYS: Record<string, Action> = { Escape: 'pause', KeyP: 'pause', KeyC: 'camera', Enter: 'restart', NumpadEnter: 'restart', KeyR: 'reset', KeyT: 'lift', KeyF: 'hazard', Backspace: 'reset', KeyH: 'hud', ShiftLeft: 'shiftUp', ShiftRight: 'shiftUp', KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyZ: 'shiftDown' };
 /** Keys that would do something in the browser: leave the page for its buttons, open the search. (Ctrl is not used at all: with W it closes the tab.) */
 const EAT = new Set(['Tab', 'Slash', 'Quote']);
 /** Standard mapping: left stick steers, RT throttle, LT brake, A handbrake, B look back, X camera, Y back to the road, RB / LB gears, View restart, Menu pause. */

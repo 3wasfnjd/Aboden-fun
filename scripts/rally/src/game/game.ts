@@ -169,6 +169,7 @@ export class Game {
   private sky(dt: number) {
     const c = this.car, o = this.weather, W = this.world!; this.mood += (W.mood(c.x, c.y) - this.mood) * (1 - Math.exp(-dt * .9)); const m = this.mood, t = this.tick / 480, gap = .5 + .5 * Math.sin(t * .11 + 1) * Math.cos(t * .043), e = (1 - m) * 27 + m * 14; o.wet = m; o.rain = sst(.45, .85, m) * (.35 + .5 * sst(.2, .8, .5 + .5 * Math.sin(t * .05))); o.sun = 1 - m * .42 * (1 - gap); o.fog = 1; o.sky = 1 - .22 * m; const A = this.air; A.step(dt, this.phase === 'menu', this.phase === 'pause'); o.air = A; o.rain = Math.max(o.rain, A.rain); o.sunElevation = (e + (A.high - 27) * (e / 27)) * Math.PI / 180; this.body.slick = Math.max(A.wet, m * .8);
     if (this.quests && this.phase === 'drive' && !this.auto) { const q = this.quests; q.step(dt, c, this.events, { traffic: this.traffic, police: this.police, air: this.body.air, drift: this.drift.points, two: this.body.two }); this.drift.step(dt, c, this.events); }
+    this.flash(dt);
     { const q = this.quests; if (this.police) this.police.quiet = !!q?.active && !q.active.chase; over.wx = q?.active?.wx ?? null; over.hour = q?.active?.hour ?? null; (W as unknown as { goal: unknown }).goal = this.phase === 'replay' ? null : q?.target ?? null; }
     { const v = Math.hypot(c.vx, c.vy), side = c.vx * Math.cos(c.yaw) - c.vy * Math.sin(c.yaw), w = c.wheels; this.sliding = w[2].contact && w[2].soft < .5 && (v > 5 && Math.abs(side) > v * .22 || this.body.burn > .5 && c.throttle > .3); }
     // وقفة في محطة البنزين تصلح السيارة
@@ -179,10 +180,14 @@ export class Game {
     if (this.jailed > 0 && this.phase === 'drive') { const was = this.jailed; this.jailed += dt; if (was < .01) this.told = { text: 'مسكتك الدورية', good: false }; if (this.jailed > 2.4) { this.jailed = 0; if (this.quests?.active) this.quests.stop(); this.drift.clear(); this.spawn('yard'); } }
   }
   private order = 0; private served = 0; private sliding = false; private jailed = 0;
+  /** الفليشر: الإشارات الأربع تومض مع بعض. lit = سطوعها الآن ٠ … ١ */
+  hazard = false; private blinkT = 0; private lit = 0; private beat = false;
+  private flash(dt: number) { if (this.phase !== 'pause') this.blinkT += dt; const on = this.hazard && this.blinkT % .72 < .38; this.lit += ((on ? 1 : 0) - this.lit) * (1 - Math.exp(-dt / (on ? .025 : .045))); if (on !== this.beat) { this.beat = on; if (this.phase === 'drive') this.events.push({ type: 'flip', strength: on ? .32 : .22, side: 0, wheel: -1, t: this.car.t } as unknown as CarEvent); } (this.track as unknown as { hazard: number }).hazard = this.lit; this.hud.hazard = this.hazard ? on ? 2 : 1 : 0; }
   private commands() {
     const A = this.input.actions, ph = this.phase; if (!A.size) return;
     if (A.has('away')) this.pause(); if (A.has('pause')) { if (ph === 'replay') this.endReplay(); else if (ph === 'pause') this.resume(); else this.pause(); }
     if (A.has('camera')) { if (ph === 'drive' || ph === 'countdown') { this.intro = false; if (this.camera === 'chase' && this.cams.far < 2) this.cams.far++; else { this.cams.far = 0; this.camera = CYCLE[(CYCLE.indexOf(this.camera) + 1) % CYCLE.length]; if (this.camera === 'cinema') this.told = { text: 'كاميرا سينمائية', good: true }; } } }
+    if (A.has('hazard') && (ph === 'drive' || ph === 'countdown')) { this.hazard = !this.hazard; this.blinkT = 0; }
     if (A.has('restart') && (ph === 'drive' || ph === 'countdown')) this.restart(); else if (A.has('reset') && ph === 'drive') this.reset();
   }
 

@@ -137,6 +137,7 @@ export interface HudState {
   /** التحدي الشغال، ورسالة لمرة واحدة */ quest?: { title: string; text: string } | null; /** تحدي انتهى الآن */ ended?: { id: string; good: boolean; text: string } | null; say?: { text: string; good: boolean } | null;
   target?: { n: number; of: number; distance: number; angle: number } | null;
   /** الخط السريع: كم سيارة تجاوزنا */
+  /** الفليشر: ٠ طافي، ١ شغال بين ومضتين، ٢ مضيء */ hazard?: number;
   passed?: number;
   /** على كفرين: الميلان من −١ (بترجع) إلى ١ (بتنقلب)، ٠ = موزونة، والجهة اللي على الأرض */ two?: { lean: number; side: number; dist: number } | null; /** السيارة تقدر ترفع الآن */ canLift?: boolean;
   phase: Phase;

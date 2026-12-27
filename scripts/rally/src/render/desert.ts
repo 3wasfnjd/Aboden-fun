@@ -19,7 +19,7 @@ import { drawSigns } from './desert_signs';
 
 import { burning } from '../damage/parts';
 import { VEHICLE } from '../vehicle';
-const GLOWS = 420, WARM = [1, .90, .70], RED = [1, .035, .012], STREET = [1, .72, .40];
+const GLOWS = 420, WARM = [1, .90, .70], RED = [1, .035, .012], AMBER = [1, .30, .015], STREET = [1, .72, .40];
 const PATCHES = 420, THINGS = 1100, TRACK_PX = 2048, TRACK_M = 102.4, NEAR = 8, LEVELS = 9, PLANES_AT = 92;
 /** خريطة الأرض (ميل، شمس، سماء) تُصنع مرة وتُستعمل في كل البرامج: group 0، binding 9 */
 let field: GPUTexture | null = null;
@@ -134,10 +134,15 @@ export class Desert implements WorldPart {
     for (const e of [-1, 1]) { const f = face(F, e), b = -face(B, e); if (f > .02) at(F[0] * e, F[1] + .02, F[2], .46, WARM, on * (.7 * f + 6 * f ** 12)); if (b > .02) { at(B[0] * e, B[1], B[2], .34, RED, (on * .55 + brake * 2.6) * b ** .6); if (back) at(B[0] * e - e * .14, B[1], B[2], .28, WARM, b * 1.1); } }
     if (pool > .01 && this.glowN < GLOWS) this.glows.set([M[12] + M[4] * F[1], M[13] + M[5] * F[1], M[14] + .06, 5.2, .17 * pool, .152 * pool, .12 * pool, 1, M[4], M[5], 22, 0], this.glowN++ * 12);
   }
+  /** الفليشر: أربع إشارات برتقالية تنشاف من قدام وورا ومن الجنب، ونورها على الأرض بالليل */
+  private hazards(cam: ArrayLike<number>, M: ArrayLike<number>, k: number, dark: number) {
+    VEHICLE.blink.forEach((p, back) => { for (const e of [-1, 1]) { const w = [0, 1, 2].map(a => M[12 + a] + M[a] * p[0] * e + M[4 + a] * p[1] + M[8 + a] * p[2]), d = w.map((x, a) => cam[a] - x), l = Math.hypot(d[0], d[1], d[2]) || 1, f = (d[0] * M[4] + d[1] * M[5] + d[2] * M[6]) / l * (back ? -1 : 1), s = (d[0] * M[0] + d[1] * M[1] + d[2] * M[2]) / l * e, see = Math.max(0, Math.min(1, .25 + f * 1.1 + Math.max(0, s) * .45)); this.glow(w[0], w[1], w[2], .30, AMBER, k * 2.4 * see * (.55 + .45 * dark)); this.glow(w[0], w[1], w[2], .95, AMBER, k * .22 * see * dark); } });
+    if (dark > .2) for (const e of [1, -1]) if (this.glowN < GLOWS) { const y = VEHICLE.blink[e > 0 ? 0 : 1][1] + .2 * e, q = .05 * k * dark; this.glows.set([M[12] + M[4] * y, M[13] + M[5] * y, M[14] + .06, 3.4, AMBER[0] * q, AMBER[1] * q, AMBER[2] * q, 1, M[4] * e, M[5] * e, 7, 0], this.glowN++ * 12); }
+  }
   /** كل الأنوار لهذه الصورة */
   private shine(cam: ArrayLike<number>, f: Float32Array) {
     const i = this.i!, A = i.air, night = A?.[7] ?? 0, ball = (x: number, y: number, z: number, r: number) => { for (let o = PLANES_AT; o < PLANES_AT + 20; o += 4) if (f[o] * (x - cam[0]) + f[o + 1] * (y - cam[1]) + f[o + 2] * (z - cam[2]) + f[o + 3] < -r) return false; return true; }; this.glowN = 0; if (!A) return; const on = this.others += ((night > .25 || A[11] > .3 || (A[10] > .6 && A[8] < .7) ? 1 : 0) - this.others) * .08, dark = .12 + .88 * night;
-    { const lit = burning(i.damage, [1, 1, 1]), C = i.car, V = VEHICLE, s = i.state; if (i.cockpit === false) this.carLight(cam, C, V.lamp, V.rear, (i.lamps?.head ?? 0) * dark * lit[0], (s?.brake ?? 0) > .04 ? (.25 + .75 * dark) * lit[2] : 0, s && s.gear < 0 ? 1 : 0, 0); }
+    { const lit = burning(i.damage, [1, 1, 1]), C = i.car, V = VEHICLE, s = i.state; if (i.cockpit === false) this.carLight(cam, C, V.lamp, V.rear, (i.lamps?.head ?? 0) * dark * lit[0], (s?.brake ?? 0) > .04 ? (.25 + .75 * dark) * lit[2] : 0, s && s.gear < 0 ? 1 : 0, 0); const z = (this.T as unknown as { hazard?: number }).hazard ?? 0; if (z > .01 && i.cockpit === false) this.hazards(cam, C, z, dark); }
     const car = (c: { x: number; y: number; z: number; side: number; yaw: number; pitch?: number; model: number; braking: boolean }, k: number) => { const l = Math.hypot(c.x - cam[0], c.y - cam[1]), q = this.spots['car' + c.model]; if (!q || l > 1000 || !ball(c.x, c.y, c.z, 14) || (k < .01 && !c.braking)) return; const M = this.level, h = c.side + c.yaw, S = Math.sin(h), Q = Math.cos(h), p = c.pitch ?? 0, sp = Math.sin(p), cp = Math.cos(p); M[0] = Q; M[1] = -S; M[2] = 0; M[4] = S * cp; M[5] = Q * cp; M[6] = sp; M[8] = -S * sp; M[9] = -Q * sp; M[10] = cp; M[12] = c.x; M[13] = c.y; M[14] = c.z; this.carLight(cam, M, q[0], q[1], k * dark, c.braking ? .25 + .75 * dark : 0, 0, l < 260 ? k * night : 0); };
     for (const c of ((Track.last as any).traffic as { cars: any[] } | undefined)?.cars ?? []) car(c, on); for (const c of ((Track.last as any).police as Police | undefined)?.cars ?? []) if (c.on) car(c, c.wear < 1 ? on : 0);
     if (night > .3 && WORLD) { const k = Math.min(1, (night - .3) / .5), gx = Math.floor(cam[0] / 64), gy = Math.floor(cam[1] / 64), PY = PERIOD / 64; for (let b = -13; b <= 13; b++) for (let a = -2; a <= 2; a++) for (const o of this.groups.get(`${gx + a},${(((gy + b) % PY) + PY) % PY}`) ?? []) { if (o.name !== 'lamp' && o.name !== 'flood') continue; const y = (o.home ?? o.y) + Math.floor((gy + b) / PY) * PERIOD, c = Math.cos(o.yaw), s = Math.sin(o.yaw); if (Math.hypot(o.x - cam[0], y - cam[1]) > 820 || !ball(o.x, y, o.z + 9, 5)) continue; if (o.name === 'lamp') for (const e of [-1, 1]) this.glow(o.x + c * e * this.arm[0], y - s * e * this.arm[0], o.z + this.arm[1], 1.1, STREET, 1.3 * k); else this.glow(o.x, y, o.z + this.arm[2], 1.5, WARM, 1.5 * k); } }
