@@ -87,3 +87,6 @@ Normal map from Poly Haven, https://polyhaven.com
 --- Driver's head, CC0 ---
 Sculpted from the MakeHuman base mesh, http://www.makehumancommunity.org
 Changes: subdivided, face reshaped, brows, beard, eyes and skin colour added by us.
+
+--- Tyre squeal, MIT ---
+skid.mp3 from Starter Kit Racing, Copyright (c) 2023 Kenney, Copyright (c) 2026 mrdoob, https://github.com/3wasfnjd/hajwala (MIT licence)
