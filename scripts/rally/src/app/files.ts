@@ -57,6 +57,11 @@ export class Files extends Loader {
   private next() { const q = this.queue.shift(); if (!q) return; const p = this.here.get(q.path)!, on = () => this.next(); this.start(q); p.then(on, on); }
 
   // ---------------------------------------------------------------- one file
+  /** اللعبة انتقلت من ‎/games/rally/‎ إلى ‎/games/ezbin/‎: ملفاتها المحفوظة تنتقل معها بدل ما تتحمل مرة ثانية */
+  private async moved(s: Cache) {
+    const now = '/games/ezbin/', was = '/games/rally/'; if (!location.pathname.includes(now)) return;
+    try { const good = new Set(this.every.map(q => this.key(q))); for (const r of await s.keys()) if (r.url.includes(was)) { const url = r.url.replace(was, now); if (good.has(url) && !await s.match(url)) { const a = await s.match(r); if (a) await s.put(url, a); } await s.delete(r); } } catch { /* تتحمل من جديد */ }
+  }
   private key(q: Item) { return new URL(`${this.base}${q.path}?h=${q.hash}`, location.href).href; }
   private async load(q: Item): Promise<Uint8Array> {
     let last = 0; const tell = (n: number) => { this.sum += n - last; last = n; this.onProgress(this.sum / this.all, q.path); };
@@ -78,7 +83,7 @@ export class Files extends Loader {
   /** The store of the browser: large and lasting. When the disk is full, or in a private window, the ordinary cache has to do. */
   private async open() {
     try {
-      if (!('caches' in self)) return; const s = await caches.open(STORE), have = new Set((await s.keys()).map(r => r.url)); let missing = 0; for (const q of this.items) if (!have.has(this.key(q))) missing += q.bytes; this.store = s;
+      if (!('caches' in self)) return; const s = await caches.open(STORE); await this.moved(s); const have = new Set((await s.keys()).map(r => r.url)); let missing = 0; for (const q of this.items) if (!have.has(this.key(q))) missing += q.bytes; this.store = s;
       const e = await navigator.storage?.estimate?.().catch(() => null); this.keep = !e?.quota || e.quota - (e.usage ?? 0) > missing * 1.2;
     } catch { this.store = null; this.keep = false; }
   }
