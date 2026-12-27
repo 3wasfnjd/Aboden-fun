@@ -55,7 +55,7 @@ export class UI {
 
   constructor(root: HTMLElement, settings: Settings, private on: UIEvents) {
     this.s = { ...settings }; const logo = h('img', 'logo') as HTMLImageElement; logo.src = 'brand/aboden-games-white.svg'; logo.alt = 'عبودين قيمز';
-    this.loadEl = h('section', 'load', logo, h('div', 'track', this.bar), h('div', 'state', this.stepEl, this.pct), lite && crashed ? h('p', 'small', 'توقفت المرة السابقة، فنجرب الآن الرسوم الخفيفة.') : null);
+    this.loadEl = h('section', 'load', logo, h('h1', 'title', 'ازبن'), h('div', 'track', this.bar), h('div', 'state', this.stepEl, this.pct), lite && crashed ? h('p', 'small', 'توقفت المرة السابقة، فنجرب الآن الرسوم الخفيفة.') : null);
     const L = btn('pad left', ICON.left, 'يسار'), R = btn('pad right', ICON.right, 'يمين'), G = btn('pad gas', ICON.gas, 'بنزين'), B = this.brake = btn('pad brake', ICON.hand, 'هاند بريك، وللرجوع إذا وقفت'), H = btn('pad drift', ICON.drift, 'تفحيط'), U = this.lift = btn('pad lift', ICON.lift, 'على كفرين');
     const knob = h('i', 'knob'), base = h('div', 'wheel', svg(ICON.left), svg(ICON.right), knob), pull = h('div', 'zone pull', base), steer = h('div', 'zone steer', L, R), feet = h('div', 'zone feet', H, B, U, G); this.drop = [slider(pull, base, knob), zone(steer, [[L, 'left'], [R, 'right']]), zone(feet, [[G, 'gas'], [B, 'brake'], [H, 'hand'], [U, 'lift']])];
     this.map = new MiniMap(() => this.on.world()); this.map.el.setAttribute('role', 'button'); this.map.el.setAttribute('aria-label', 'الخريطة'); this.map.el.addEventListener('click', () => this.bigMap());
