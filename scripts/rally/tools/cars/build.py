@@ -117,6 +117,7 @@ def geometry():
         c_ = P.mean(1); q_ = np.zeros(len(P), bool); mt = np.array([n.split('|')[3] for n in names])[gid]
         for m_, lo_, hi_ in CAR['shell']: q_ |= np.isin(mt, m_) & (c_ > lo_).all(1) & (c_ < hi_).all(1)
         seen |= q_; both |= q_
+    if CAR.get('slabs'): l_ = np.array(['|liner' in n for n in names])[gid]; seen |= l_; flip &= ~l_; both &= ~l_   # الأرضية المضافة تبقى كاملة: كانت تنحذف أجزاؤها اللي ما تبان من نقاط الفحص
     log('never seen', int((~seen).sum()), 'turned', int((flip & seen).sum()), 'two sides', int((both & seen).sum()))
     def side(k, turned): q, w, f, u = P[k].copy(), N[k].copy(), fn[k].copy(), U0[k].copy(); s = np.where(turned[k], -1.0, 1.0)[:, None]; r = turned[k]; q[r] = q[r][:, ::-1]; w[r] = w[r][:, ::-1]; u[r] = u[r][:, ::-1]; f = f * s; d = np.sign((w * f[:, None]).sum(-1, keepdims=True)); w = w * np.where(d == 0, 1, d); return q, w, gid[k], u
     A = side(seen, flip); B = side(seen & both, ~flip); B = (B[0] - unit(np.cross(B[0][:, 1] - B[0][:, 0], B[0][:, 2] - B[0][:, 0]))[:, None] * (-np.where(q_[seen & both], .004, .0004)[:, None, None] if CAR.get('shell') else -.0004), B[1], B[2], B[3]); P, N, gid, U0 = [np.concatenate(x) for x in zip(A, B)]
