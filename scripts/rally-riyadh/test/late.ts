@@ -1,0 +1,13 @@
+// @ts-nocheck
+/** كم يتأخر صوت الصدمة عن لحظة اللمس، وهل فيه ضربة ثانية توهم بالتأخير. node test/late.ts pack */
+import { readFileSync, writeFileSync } from 'fs'; import { execFileSync } from 'child_process'; import { World } from '../src/world/world.ts'; import { Game } from '../src/game/game.ts'; import { unpackClips } from '../src/audio/clips.ts'; import { Crash } from '../src/audio/crash.ts'; import { C, EV, MADE } from '../src/audio/controls.ts'; import { FRAME } from '../src/audio/dsp.ts';
+const pack = process.argv[2] ?? 'public/assets/audio/crash.pack', c = await unpackClips(new Uint8Array(readFileSync(pack)), ogg => { const o = execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], { input: ogg, maxBuffer: 1e9 }); return new Float32Array(new Uint8Array(o).buffer); });
+const W = new World(); let bad = 0; const SHOW = process.argv.includes('-v');
+for (const [name, v, metal] of [['wall', 14, 0], ['wall', 16, 0], ['wall', 30, 0], ['car', 14, 1], ['car', 18, 1]]) {
+  const G = new Game(W as never), I = G.input.drive as any; G.input.poll = () => {}; G.police!.step = () => {}; G.traffic!.step = () => {}; for (const k of G.traffic!.cars) k.y = -1e5; G.start(); W.zq = 1e9; G.put(700, 1.8, v, .6); G.count = 0;
+  const K = new Crash(); K.give(c); const x = new Float64Array(C.size), out = []; let t0 = -1, ev = [], after = 0;
+  for (let f = 0; f < 400 && after < 60; f++) { I.throttle = .2; I.steer = 0; I.brake = 0; const v0 = Math.hypot(G.car.vx, G.car.vy); G.update(1 / 60); for (const e of G.events) if (['hit', 'crunch', 'shatter', 'torn'].includes(e.type)) { if (t0 < 0) t0 = f; ev.push(`${((f - t0) * 16.7) | 0}:${e.type} ${e.strength.toFixed(2)}`); K.event(EV[e.type], e.strength, e.side, e.type === 'shatter' || e.type === 'torn' ? e.part : metal ? MADE.metal : MADE.stone); } if (t0 >= 0) { after++; x[C.speed] = v0; for (let k = 0; k < 800 / FRAME; k++) { K.frame(x); out.push(...K.body); } } }
+  const e = [], n = 240; for (let i = 0; i + n < out.length; i += n) { let s = 0; for (let k = 0; k < n; k++) s += out[i + k] ** 2; e.push(Math.sqrt(s / n)); } const top = Math.max(...e), first = e.findIndex(q => q > .5 * top) * 5, peak = e.indexOf(top) * 5; let second = 0, dip = 1; for (let i = 14; i < e.length; i++) { dip = Math.min(dip, e[i] / top); if (e[i] / top > .85) second = Math.max(second, i * 5); }
+  const ok = first <= 15 && peak <= 45 && second === 0; if (!ok) bad++; console.log(ok ? 'ok ' : 'BAD', name, v, `half ${first} ms, loudest ${peak} ms, loud again ${second || '-'} ms`, SHOW ? ev.slice(0, 9).join(' | ') : '');
+}
+console.log(bad ? `${bad} BAD` : 'ALL OK');

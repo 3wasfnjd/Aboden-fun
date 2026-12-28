@@ -5,7 +5,7 @@ import type { Car } from '../physics/car.ts';
 
 /** ثقب في إحداثيات السيارة. side: ٠ ورا (u عرض، v ارتفاع)، ١ يمين، ٢ يسار (u على الطول) */
 export interface Hole { t: number; end: number; side: number; u: number; v: number; r: number }
-/** رمية: من أي دورية، وهل صابت، ووش صابت */ export interface Fire { t: number; car: number; hit: '' | 'body' | 'glass' | 'tyre'; hole: Hole | null }
+/** رمية: من أي دورية، وهل صابت، ووش صابت */ export interface Fire { t: number; car: number; hit: '' | 'body' | 'glass' | 'tyre'; hole: Hole | null; /** رشاش، وإلا مسدس */ auto: boolean }
 export interface Gunner { on: boolean; siren: boolean; wear: number; stun: number; x: number; y: number; z: number; side: number; v: number; mode: string }
 /** ثواني من بداية المطاردة إلى الإنذار، ومنه إلى أول طلقة */ export const WARN = 7, MERCY = 4;
 /** أكثر عدد ثقوب تنرسم */ export const HOLES = 24;
@@ -14,7 +14,7 @@ const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 export class Shots {
   readonly holes: Hole[] = []; readonly fires: Fire[] = []; /** هواء الكفرات الناقص: قدام يسار، قدام يمين، ورا يسار، ورا يمين */ readonly flat = [0, 0, 0, 0]; /** المكينة ٠ … ١ */ engine = 0;
   /** ثواني رفض الوقوف */ defy = 0; warned = false; note: string | null = null;
-  private left = 0; private wait = 0; private who = -1; private seed = 77; private bend = 0; private last = 0;
+  private auto = false; private left = 0; private wait = 0; private who = -1; private seed = 77; private bend = 0; private last = 0;
   private rnd() { this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296; }
   get any() { return this.engine > 0 || this.flat.some(x => x > 0) || this.holes.some(h => h.end === Infinity); }
   /** قوة المكينة الباقية، وسحب الدركسون */
@@ -33,9 +33,9 @@ export class Shots {
     // وقف؟ يوقف الرمي
     if (pv < 5) { this.defy = Math.max(0, this.defy - dt * 2.5); this.left = 0; return; } this.defy += dt; if (this.defy < WARN) return; if (!this.warned) { this.warned = true; this.wait = MERCY; this.note = 'وقّف وإلا بنرمي!'; return; }
     this.wait -= dt; if (this.wait > 0) return;
-    if (this.left <= 0) { let best = 0; this.who = -1; cars.forEach((c, k) => { const a = this.aim(c, B); if (a > best) { best = a; this.who = k; } }); if (this.who < 0) { this.wait = .4; return; } this.left = 2 + Math.floor(this.rnd() * (1.2 + level)); }
+    if (this.left <= 0) { let best = 0; this.who = -1; cars.forEach((c, k) => { const a = this.aim(c, B); if (a > best) { best = a; this.who = k; } }); if (this.who < 0) { this.wait = .4; return; } this.auto = level >= 3; this.left = this.auto ? 6 + Math.floor(this.rnd() * 5) : 2 + Math.floor(this.rnd() * (1.2 + level)); }
     const c = cars[this.who], a = c ? this.aim(c, B) : 0; if (a <= 0) { this.left = 0; this.wait = .5; return; }
-    this.shoot(t, c, this.who, B, a, pv); this.left--; this.wait = this.left > 0 ? .17 + .13 * this.rnd() : 3.4 - .5 * level + 2.2 * this.rnd();
+    this.shoot(t, c, this.who, B, a, pv); this.left--; this.wait = this.left > 0 ? this.auto ? .092 + .012 * this.rnd() : .2 + .16 * this.rnd() : 3.4 - .5 * level + 2.2 * this.rnd();
   }
   /** فرصة الإصابة. صفر = ما يقدر يرمي من مكانه */
   private aim(c: Gunner, B: Car): number {
@@ -44,7 +44,7 @@ export class Shots {
     return clamp(.62 - l / 125 - this.bend * .85, .07, .6);
   }
   private shoot(t: number, c: Gunner, k: number, B: Car, chance: number, pv: number) {
-    const f: Fire = { t, car: k, hit: '', hole: null }; this.fires.push(f); if (this.fires.length > 400) this.fires.splice(0, 100); if (this.rnd() > chance) return;
+    const f: Fire = { t, car: k, hit: '', hole: null, auto: this.auto }; this.fires.push(f); if (this.fires.length > 400) this.fires.splice(0, 100); if (this.rnd() > chance * (this.auto ? .42 : 1)) return;
     // من أي جهة جت في إحداثيات السيارة
     const R = B.R, dx = c.x - B.pos[0], dy = c.y - B.pos[1], r = dx * R[0] + dy * R[1], y = dx * R[3] + dy * R[4], V = VEHICLE, side = y < 0 && Math.abs(r) < -y * 1.2 ? 0 : r > 0 ? 1 : 2, q = this.rnd(), roof = V.roof - .12;
     const h: Hole = { t, end: Infinity, side, u: 0, v: V.floor + .16 + (roof - V.floor - .16) * (q < .72 ? q / .72 * .62 : .62 + (q - .72) / .28 * .38), r: .013 + .004 * this.rnd() }; if (side === 0) h.u = (this.rnd() * 2 - 1) * (V.side - .16); else h.u = V.tail + .35 + (V.nose - V.tail - .9) * this.rnd();

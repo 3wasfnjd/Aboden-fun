@@ -30,7 +30,7 @@ const small = (g: number, h: number): Part => ['tear_small', 'bounce_small', g, 
 const PART: Record<number, Part> = { [ID.bumperF]: bumper(.35), [ID.bumperR]: bumper(.4), [ID.bonnet]: ['tear_bonnet', 'bounce_bonnet', 1, 1.1, 1], [ID.pod]: small(.8, .6), [ID.mirrorL]: small(.55, 1), [ID.mirrorR]: small(.55, 1), [ID.spoiler]: small(.8, 1.4), [ID.scoop]: small(.6, 1.5), [ID.skirtL]: small(.75, .2), [ID.skirtR]: small(.75, .2), [ID.flapFL]: small(.35, .2), [ID.flapFR]: small(.35, .2), [ID.flapRL]: small(.35, .2), [ID.flapRR]: small(.35, .2) };
 
 /** Every recording that is played here (tests). */
-export const SOUNDS = [...new Set([...Object.values(HIT).flat(), 'hit_sign', ...CRUMPLE, ...CRUSH, ...Object.values(PART).flatMap(p => [p[0], p[1]]), 'part_loose', 'settle', 'glass_lamp', 'glass_fall_road', 'glass_fall_cabin', 'window_crack', 'window_burst', 'windscreen_crack', 'windscreen_craze', 'windscreen_out', ...LOOPS])];
+export const SOUNDS = [...new Set([...Object.values(HIT).flat(), 'hit_sign', 'crumple_tail', ...CRUMPLE, ...CRUSH, ...Object.values(PART).flatMap(p => [p[0], p[1]]), 'part_loose', 'settle', 'glass_lamp', 'glass_fall_road', 'glass_fall_cabin', 'window_crack', 'window_burst', 'windscreen_crack', 'windscreen_craze', 'windscreen_out', ...LOOPS])];
 
 /** A sound that is still to come: v = speed of the thing when it left the car, far = how far it is behind by now, again = how many times more, every `gap` seconds. */
 interface Later { on: boolean; wait: number; name: string; g: number; step: number; bus: number; v: number; far: number; again: number; gap: number }
@@ -64,14 +64,17 @@ export class Crash {
 
   /** Metal gives way. s = speed that was lost / 16 m/s; a long contact tells it many times. */
   private press(s: number, side: number, what: number, roof: boolean) {
-    const r = this.r, all = this.load = Math.min(this.load + s, 2.4); if (s < .01) return; const v = 16 * all, k = v < FROM[1] ? 0 : v < FROM[2] ? 1 : 2, g = db(loud(v) - BASE[k]), m = FOLD * sst(.4, 5, v), fresh = this.quiet > .12 || what !== this.what, P = this.play; this.quiet = 0; this.side = side;
+    const r = this.r, all = this.load = Math.min(this.load + s, 2.4); if (s < .01) return;
+    // نزلة على رمل: دقّة مكتومة بدون حديد
+    if (what === MADE.earth && this.soil > .5) { this.load = Math.min(this.load, .3); if (this.quiet > .12) this.at('hit_ground_soft', .55 + .6 * Math.min(all, 1), 0, side, .82); this.quiet = 0; return; }
+    const v = 16 * all, k = v < FROM[1] ? 0 : v < FROM[2] ? 1 : 2, g = db(loud(v) - BASE[k]), m = FOLD * sst(.4, 5, v), fresh = this.quiet > .12 || what !== this.what, P = this.play; this.quiet = 0; this.side = side;
     if (fresh || k > this.tier) {
       // the harder, the deeper; the metal starts a moment after the thing
-      const deep = 1.05 - .10 * Math.min(all, 1.5); if (fresh) this.more = 0; else { P.turn(this.hit, 0, .03); P.turn(this.fold, 0, .05); } this.what = what; this.tier = k; this.hit = this.at(HIT[what][k], g, 0, side, deep); this.fold = this.at((roof ? CRUSH : CRUMPLE)[k], g * m, r.range(.001, .010) * SR, side, deep, METAL); P.turn(this.fold, .35 * g * m, 1.1);
+      const deep = 1.05 - .10 * Math.min(all, 1.5); if (fresh) this.more = 0; else { P.turn(this.hit, 0, .03); P.turn(this.fold, 0, .05); } this.what = what; this.tier = k; this.hit = this.at(HIT[what][k], g, 0, side, deep); this.fold = this.at((roof ? CRUSH : CRUMPLE)[k], g * m, 0, side, deep, METAL); P.turn(this.fold, .35 * g * m, 1.1);
       if (fresh && what === MADE.tree && v > 2) this.at('hit_bush', .5 * g, r.range(.02, .06) * SR, 0);
     } else { P.turn(this.hit, g, .012); P.turn(this.fold, .8 * g * m, .02); }
     // what is behind the bumper follows: longer and heavier the more speed there was
-    if (v > 10 && !this.more) this.more = this.at(CRUMPLE[2], .6 * db(loud(v)) * sst(8, 20, v), r.range(.07, .13) * SR, .4 * side, .78, METAL);
+    if (v > 10 && !this.more) this.more = this.at('crumple_tail', .9 * db(loud(v)) * sst(8, 20, v), 0, .4 * side, .95, METAL);
     if (all > .2) this.settle = r.range(.7, 1.1); this.hold = Math.max(this.hold, .08 + .34 * Math.min(all, 1)); this.back = Math.max(this.back, .82 * sst(.10, .9, all));
   }
   /** In a light touch the pieces do not fly far: glass and parts are quieter than in a crash. */
@@ -80,8 +83,8 @@ export class Crash {
   private soon(name: string, g: number, wait: number, bus = ROAD, again = 0, gap = 0) { let q = this.later[0]; for (const o of this.later) { if (!o.on) { q = o; break; } if (o.g < q.g) q = o; } q.on = true; q.name = name; q.g = g; q.wait = wait; q.bus = bus; q.step = this.r.lognormal(0, .06); q.v = this.speed; q.far = 0; q.again = again; q.gap = gap; }
   private shatter(part: number, s: number, side: number) {
     const r = this.r, late = r.range(.004, .03) * SR;
-    if (part === ID.windscreen) { if (s >= .8) { this.pane('windscreen_out', .62, late, side); this.soon('glass_fall_cabin', .8, r.range(.16, .28), CABIN); this.soon('glass_fall_road', .5, r.range(.30, .42)); } else this.pane(s > .5 ? 'windscreen_craze' : 'windscreen_crack', .75, late, side); }
-    else if (part >= FIRST_PANE) { if (s > .5) { this.pane('window_burst', .7, late, side); if (this.panes < 2) { this.soon('glass_fall_road', .8, r.range(.32, .45)); this.soon('glass_fall_cabin', .6, r.range(.22, .34), CABIN); } } else this.pane('window_crack', .7, late, side); }
+    if (part === ID.windscreen) { if (s >= .8) { this.pane('windscreen_out', .45, late, side); this.soon('glass_fall_cabin', .8, r.range(.16, .28), CABIN); this.soon('glass_fall_road', .5, r.range(.30, .42)); } else this.pane(s > .5 ? 'windscreen_craze' : 'windscreen_crack', .75, late, side); }
+    else if (part >= FIRST_PANE) { if (s > .5) { this.pane('window_burst', .42, late, side); if (this.panes < 2) { this.soon('glass_fall_road', .8, r.range(.32, .45)); this.soon('glass_fall_cabin', .6, r.range(.22, .34), CABIN); } } else this.pane('window_crack', .7, late, side); }
     // a nose full of lamps, all windows at once: each one more adds less
     else if (part >= FIRST_LAMP) { const g = this.hard / (1 + .9 * this.lamps); if (this.lamps < 3.5) this.at('glass_lamp', .9 * g, late + .02 * this.lamps * SR, side); if (this.lamps < 1.5) this.soon('glass_fall_road', .5 * g, r.range(.26, .36)); this.lamps++; }
   }

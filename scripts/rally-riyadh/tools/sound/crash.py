@@ -24,8 +24,17 @@ V={'crumple_hard':[cut(EXT,3.62,2.1),mix((cut(INT,3.6,2.0),1,0),(cut(EXT,3.62,1.
 'hit_car_hard':[mix((cut(EXT,3.62,.8,step=s),1,0),(cut(INT,3.6,.7,step=2-s),.7,0)) for s in(1,.92,1.08,.96,1.04)]}
 # الجدار الخرساني: ضربة مكتومة من نفس الحادث فوق الصوت السابق
 for k,ln in(('hit_stone_hard',.55),('hit_stone_mid',.4)): V[k]=[mix((o/np.abs(o).max(),.45,0),(cut([EXT,INT,REAL][i%3],[3.62,3.6,.78][i%3],ln,'highpass=f=30,lowpass=f=3800',.9+.05*i),1,0)) for i,o in enumerate(clips[k])]
+# تبدأ من ضربتها: يُقص ما قبلها، وأي ضربة ثانية داخل التسجيل تنزل حتى ما تنسمع الصدمة متأخرة أو مرتين
+def snap(y,hold=.014,fall=.13,floor=.14):
+    n=96; e=np.array([np.abs(y[i:i+n]).max() for i in range(0,len(y)-n,n)]); w=e[:int(.15*SR/n)] if len(e)>75 else e; k=int(np.argmax(w>=.72*w.max())); y=y[max(0,k*n-30):].copy(); y[:24]*=np.linspace(0,1,24)
+    m=int(.004*SR); q=np.abs(y); env=np.array([q[max(0,i-m):i+m].max() for i in range(0,len(y),48)]); t=np.arange(len(env))/1000; top=env[:25].max(); lim=top*np.where(t<hold,1,(.5*np.exp(-(t-hold)/fall)+floor)); g=np.minimum(1,lim/np.maximum(env,1e-6)); g=np.convolve(np.pad(g,6,'edge'),np.ones(13)/13,'valid'); return (y*np.interp(np.arange(len(y)),np.arange(len(g))*48,g)).astype(np.float32)
+V={k:[snap(y) for y in L] for k,L in V.items()}
+# بقايا الحادث بعد الضربة: حطام وصاج يستقر، بدون ضربة فيه
+def tail(i,a,l,step=1.0):
+    y=pcm(['-ss',str(a),'-t',str(l*step),'-i',f'{src}/{i}.mp3','-af','highpass=f=60']); y=np.interp(np.arange(0,len(y)-1,step),np.arange(len(y)),y).astype(np.float32); m=int(.004*SR); q=np.abs(y); env=np.array([q[max(0,i-m):i+m].max() for i in range(0,len(y),48)]); t=np.arange(len(env))/1000; lim=np.median(env)*2.2*np.exp(-t/(.45*l)); g=np.minimum(1,lim/np.maximum(env,1e-6)); g=np.convolve(np.pad(g,6,'edge'),np.ones(13)/13,'valid'); y=y*np.interp(np.arange(len(y)),np.arange(len(g))*48,g); f=int(.05*SR); y[:f]*=np.linspace(0,1,f)**2; k=len(y)//3; y[-k:]*=np.cos(np.linspace(0,np.pi/2,k))**2; return y.astype(np.float32)
+V['crumple_tail']=[tail(EXT,3.86,1.7),tail(INT,3.86,1.5),tail(EXT,3.95,1.6,.92),tail(INT,3.95,1.4,1.08)]
 loud=lambda y: np.sqrt(max(np.convolve(y.astype(np.float64)**2,np.ones(4800)/4800,'valid').max(),1e-12)) if len(y)>4800 else np.sqrt((y**2).mean())
-REF={'hit_car_soft':'hit_stone_soft','hit_car_mid':'hit_stone_mid','hit_car_hard':'hit_stone_hard'}
+REF={'hit_car_soft':'hit_stone_soft','hit_car_mid':'hit_stone_mid','hit_car_hard':'hit_stone_hard','crumple_tail':'crumple_soft'}
 for k,L in V.items():
     r=np.mean([loud(o) for o in clips[REF.get(k,k)]]); out=[]
     for y in L:

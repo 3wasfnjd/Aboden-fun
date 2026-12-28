@@ -22,6 +22,7 @@ import { useVehicle, VEHICLE, VEHICLES } from '../vehicle';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
 import { boot, lite, setSimple, smooth } from '../mobile/settings';
 import { Recorder } from '../mobile/recorder';
+import { ShotFX } from '../mobile/shotfx';
 import { Track } from '../world/track';
 import { Files } from './files';
 import { FilmMoment } from './film';
@@ -43,7 +44,7 @@ const MODERATE = 1100 * 510;
 const SETTLE = 24;
 
 export class App {
-  /** تسجيل الإعادة فيديو */ readonly tape = new Recorder(); settings: Settings; readonly pace = new Pace(); readonly sound = new Sound(); ui: UI | null = null; gpu!: Gpu; scene!: Scene; track!: Track; stats!: Stats; game: Game | null = null; film: FilmMoment | null = null; times: Record<string, number> = {}; readonly files = new Files('assets/');
+  /** تسجيل الإعادة فيديو */ readonly tape = new Recorder(); settings: Settings; readonly pace = new Pace(); readonly sound = new Sound(); ui: UI | null = null; private fx: ShotFX | null = null; gpu!: Gpu; scene!: Scene; track!: Track; stats!: Stats; game: Game | null = null; film: FilmMoment | null = null; times: Record<string, number> = {}; readonly files = new Files('assets/');
   private robot: Robot | null = null; private raf = 0; private last = 0; private lastDraw = 0; private time = 0; private since = 0; private pictures = 0; private settle = SETTLE; private dead = false; private faults = 0; private phase: Phase | '' = ''; private idleMouse = 0; private wake: WakeLockSentinel | null = null; private outside = mat4.create(); /** the look of the damaged car has arrived */ private damaged: Promise<void> = Promise.resolve();
 
   constructor(readonly canvas: HTMLCanvasElement, readonly p: Params) {
@@ -140,7 +141,7 @@ export class App {
 
   private drawGame(now: number) {
     const G = this.game!, S = this.scene, p = this.p, t0 = performance.now(), real = this.last ? now - this.last : 1000 / 60; this.last = now; const dt = p.step ? 1 / p.step : Math.min(this.pace.smooth(real), 100) / 1000; this.since += dt; this.robot?.update(this.since);
-    G.input.enabled = !this.ui?.modal; const hudKey = G.input.actions; G.update(dt); if (hudKey.has('hud')) this.toggleHud(); const h: HudState = G.hud; if (h.phase !== this.phase) this.enter(h.phase); this.ui?.update(h); if (p.audio) this.sound.update(G, h, dt, G.flow === 0, S.wiperPhase); this.mouse(dt);
+    G.input.enabled = !this.ui?.modal; const hudKey = G.input.actions; G.update(dt); if (hudKey.has('hud')) this.toggleHud(); const h: HudState = G.hud; if (h.phase !== this.phase) this.enter(h.phase); this.ui?.update(h); if (p.audio) this.sound.update(G, h, dt, G.flow === 0, S.wiperPhase); if (this.ui && G.police) { this.fx ??= new ShotFX(this.ui.el, this.canvas); if (h.phase === 'drive' && !this.ui.modal) this.fx.prepare(); this.fx.update(G.damage.t, h.phase === 'drive' && !this.ui.modal, G.view.matrix, G.police.shots.fires, G.police.cars); } this.mouse(dt);
     const sized = S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, now); if (sized) this.settle = SETTLE;
     // in the pause the picture stays as it is; it is drawn again only when something has changed
     const paused = h.phase === 'pause'; if (this.skyAt !== changed.n) { this.skyAt = changed.n; this.settle = Math.max(this.settle, 14); } if (paused && this.settle <= 0) { this.lastDraw = 0; if (p.stats) this.stats.show(now); return; } if (paused) this.settle--; const step = paused ? 0 : dt * G.flow; this.time += step; S.frame.flow = G.flow;

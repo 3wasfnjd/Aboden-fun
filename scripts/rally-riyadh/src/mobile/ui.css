@@ -97,3 +97,12 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.2em 1em}dt{opacity:.8}dd{fon
 .load .foot{position:absolute;left:calc(var(--sl) + var(--u)*8);right:calc(var(--sr) + var(--u)*8);bottom:calc(var(--sb) + var(--u)*5);display:grid;gap:calc(var(--u)*1.6)}.load .state,.load .track{width:100%}.load .state{opacity:1;font-weight:600;text-shadow:0 1px 4px #000}.load .track{height:4px;background:#ffffff33}.load .track i{background:linear-gradient(90deg,#d8322f,#f4c02c)}.load .small{position:absolute;inset:auto 0 calc(var(--sb) + var(--u)*18)}
 
 .tints button{display:flex;align-items:center;gap:.5em}.tints i{width:1.5em;height:1em;border-radius:.25em .55em .15em .15em;border:1px solid #f3efe499;background:rgb(6 8 10/var(--k))}
+
+/* تأثير الطلقات */
+.shotfx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict}
+.shotfx>*{position:absolute}
+.shotfx .glow,.shotfx .edge{inset:0;opacity:0;will-change:opacity}
+.shotfx .glow{background:radial-gradient(75% 62% at var(--x,50%) 108%,#ffd9a0cc,#ff9a3c55 38%,transparent 72%)}
+.shotfx .edge{--c:214,22,26;background:radial-gradient(90% 58% at var(--x,50%) 112%,rgba(var(--c),.72),transparent 70%),radial-gradient(120% 120% at 50% 45%,transparent 58%,rgba(var(--c),.55))}
+.shotfx .edge.tyre{--c:244,150,20}
+.shotfx .hole canvas{width:100%;height:100%;display:block}
