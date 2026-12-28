@@ -76,7 +76,7 @@ export class Scene {
   private lod = 1;
   /** How fine everything is that does not belong to the size of the picture. */
   quality(q: Preset) {
-    this.lod = q.lod; const p = this.parts.get('probes')?.options, b = this.parts.get('sun')?.beams; if (p) { p.mirrorScale = q.mirror; p.lod = q.mirrorLod; } if (b) b.steps = q.beams; this.R.car.options.shadowLod = q.shadowLod;
+    this.lod = q.lod; const p = this.parts.get('probes')?.options, b = this.parts.get('sun')?.beams; if (p) { p.mirrorScale = q.mirror; p.lod = q.mirrorLod; } if (b) b.steps = q.beams; { const D = (this.parts.get('desert') as { shafts?: { steps: number } | null } | undefined)?.shafts; if (D) D.steps = q.beams < 8 ? 0 : q.beams - 2; } this.R.car.options.shadowLod = q.shadowLod;
   }
   /** The picture follows the size of the window; size and scale: see pace.ts. While somebody pulls at the window the old one is stretched. Returns true when the size has changed. */
   /** لوحة ضيقة (مقطع طولي) بنفس عدد بكسلات الشاشة كاملة */ boost = 1;

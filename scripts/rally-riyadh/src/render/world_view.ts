@@ -9,7 +9,7 @@ export interface Tree { x: number; y: number; z: number; yaw: number; size: numb
 export const TREE_NAMES = ['tree_palm', 'tree_athl', 'tree_sidr'];
 const TX = 512, TY = 3840, TS = 3;
 export class OpenWorld {
-  readonly trees: Tree[] = []; readonly boxes = new Map<number, Tree[]>(); shade!: Uint8Array; shadeTex!: GPUTexture; treeTex!: GPUTexture; classTex!: GPUTexture; shopTex!: GPUTexture; /** شمس واطية: الشوارع كلها ظل */ low = 0;
+  readonly trees: Tree[] = []; readonly boxes = new Map<number, Tree[]>(); shade!: Uint8Array; /** ظل العصر الطويل */ gold!: Uint8Array; /** ٠ شمس الظهر، ١ شمس العصر */ late = 0; shadeTex!: GPUTexture; treeTex!: GPUTexture; classTex!: GPUTexture; shopTex!: GPUTexture; /** شمس واطية: الشوارع كلها ظل */ low = 0;
   private readonly src = { x: 0, y: 0 }; private seed = 9; private rnd() { this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296; }
   constructor(private W: World) {
     // نخيل الجزيرة الوسطية في العليا، ونخيل أرصفة خدمة الملك فهد
@@ -25,12 +25,12 @@ export class OpenWorld {
     for (const t of this.trees) { const h = [8.6, 4.6, 4.4][t.kind] * t.size, w = [3.3, 3.0, 2.5][t.kind] * t.size; for (let q = 0; q < (t.kind ? 9 : 6); q++) { const o = (rnd() - .5) * w * 1.5, e = h * (1 + (rnd() - .5) * (t.kind ? .7 : .22)) * run; blot(t.x + dx * e + dy * o, t.y + dy * e - dx * o, 1.7 * run * .7 + 1, 1.5, .62); } for (let s = 0; s < h * run; s += 1.1) blot(t.x + dx * s, t.y + dy * s, 1.3, .75, .55); } return A;
   }
   /** الظل عند نقطة: متوسط صغير بحجم السيارة. داخل الخندق يُسأل عن فتحته فوق */
-  shadeAt(x: number, y: number): number { let s = 0; for (const [a, b] of [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.4], [0, -1.4]]) { const o = this.src; if (!source(x + a, y + b, o)) { s += 255; continue; } s += this.shade[Math.floor(o.y / CELL_SHADE) * (WIDE / CELL_SHADE) + Math.floor((o.x - WEST) / CELL_SHADE)]; } s /= 1275; return s + (Math.min(s, .22) - s) * this.low; }
+  shadeAt(x: number, y: number): number { let s = 0; for (const [a, b] of [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.4], [0, -1.4]]) { const o = this.src; if (!source(x + a, y + b, o)) { s += 255; continue; } const k = Math.floor(o.y / CELL_SHADE) * (WIDE / CELL_SHADE) + Math.floor((o.x - WEST) / CELL_SHADE); s += this.shade[k] + (this.gold[k] - this.shade[k]) * this.late; } s /= 1275; return s + (Math.min(s, .22) - s) * this.low; }
 
   async load(d: GPUDevice, loader: Loader, textures: Textures, az: number, el: number) {
     const raw = await loader.bytes('city/ground.bin'), C = new Uint8Array(await new Response(new Blob([raw as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); this.parks(C);
     { const M = 6, t = this.classTex = d.createTexture({ label: 'city ground', size: [TX, TY], format: 'rgba8unorm', mipLevelCount: M, usage: 6 }); let a = C, w = TX, h = TY; for (let m = 0; m < M; m++) { d.queue.writeTexture({ texture: t, mipLevel: m }, a as BufferSource, { bytesPerRow: w * 4 }, [w, h]); const W = w >> 1, H = h >> 1, b = new Uint8Array(W * H * 4); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let c = 0; c < 4; c++) { const o = (2 * j * w + 2 * i) * 4 + c; b[(j * W + i) * 4 + c] = (a[o] + a[o + 4] + a[o + w * 4] + a[o + w * 4 + 4] + 2) >> 2; } a = b; w = W; h = H; } }
-    this.shade = this.shadows(az, el); this.shadeTex = d.createTexture({ label: 'city shade', size: [WIDE / CELL_SHADE, CITY / CELL_SHADE], format: 'r8unorm', usage: 6 }); d.queue.writeTexture({ texture: this.shadeTex }, this.shade as BufferSource, { bytesPerRow: WIDE / CELL_SHADE }, [WIDE / CELL_SHADE, CITY / CELL_SHADE]);
+    this.shade = this.shadows(az, el); this.gold = this.shadows(az, 17 * Math.PI / 180); const both = new Uint8Array(this.shade.length * 2); for (let k = 0; k < this.shade.length; k++) { both[k * 2] = this.shade[k]; both[k * 2 + 1] = this.gold[k]; } this.shadeTex = d.createTexture({ label: 'city shade', size: [WIDE / CELL_SHADE, CITY / CELL_SHADE], format: 'rg8unorm', usage: 6 }); d.queue.writeTexture({ texture: this.shadeTex }, both as BufferSource, { bytesPerRow: WIDE / CELL_SHADE * 2 }, [WIDE / CELL_SHADE, CITY / CELL_SHADE]);
     const img = await createImageBitmap(new Blob([await loader.bytes('desert/trees.webp') as BlobPart], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); this.treeTex = textures.source(img, { kind: 'data', mips: 6, label: 'trees' }); img.close(); this.shopTex = textures.source(shops(), { kind: 'color', mips: 6, label: 'shops' });
   }
 }

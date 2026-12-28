@@ -1,4 +1,5 @@
 /** The car: cabin, driver, steering wheel, outside. Baked materials, light from 24 directions measured in the live surroundings, sun with shadows. */
+import { ACROSS, Cloth, DOWN, STEP, TOP } from './cloth';
 import { headFolder, windows } from '../driver_look';
 import { VEHICLE } from '../vehicle';
 import { glassTint, DECAL, drawDecals, paintColor, paintVersion, paint } from '../paint';
@@ -23,6 +24,7 @@ interface SetMeta { nodes: NodeMeta[]; /** skeleton of the driver: the 4th value
 
 export const SETS = ['driver', 'wheel', 'shemagh', 'exterior'] as const; export type SetName = typeof SETS[number];
 /** numbers of the nodes: those of the sets, the bones of the driver, the parts of the damaged car (hurt.ts) */
+/** قماش الشماغ */ export const CLOTH = `const CLOTH_ACROSS = ${ACROSS}u; const CLOTH_DOWN = ${DOWN}u; const CLOTH_TOP = ${TOP.toFixed(4)}; const CLOTH_STEP = ${STEP.toFixed(4)};`;
 const NODE_FLOATS = 32, MAX_NODES = 64, BONES = 40, ALL_NODES = 170; export const HURT_NODES = MAX_NODES + BONES;
 
 interface Node { meta: NodeMeta; id: number; rest: Mat4; inv: Mat4; local: Mat4 }
@@ -42,7 +44,7 @@ export class Car {
     const { sto, tex, uni } = entry; const d = gpu.device;
     this.layout = layoutOf(gpu, 'car', [sto(0), sto(1), tex(2, 'float', 'cube'), tex(3), tex(4, 'depth'), uni(5), tex(6), tex(7), tex(8), tex(9, 'float', '3d')]);
     this.setLayout = layoutOf(gpu, 'car set', [tex(0), tex(1), tex(2), tex(3, 'float', '2d-array'), tex(4, 'float', '2d-array'), tex(5), tex(6), uni(7), sto(8), sto(9)]);
-    for (let b = 0; b < BONES; b++) for (let k = 0; k < 3; k++) this.bones[b * 12 + k * 5] = 1; this.nodeBuf = d.createBuffer({ size: NODE_FLOATS * ALL_NODES * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'car nodes' }); this.code = `${shared}\n${commonCode}\nconst GRID_LO = vec3f(${LO.join(', ')}); const GRID_SIZE = vec3f(${SIZE.join(', ')});\n${carCode}`; this.module = shader(d, this.code, 'car');
+    for (let b = 0; b < BONES; b++) for (let k = 0; k < 3; k++) this.bones[b * 12 + k * 5] = 1; this.nodeBuf = d.createBuffer({ size: NODE_FLOATS * ALL_NODES * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'car nodes' }); this.code = `${shared}\n${commonCode}\n${CLOTH}\nconst GRID_LO = vec3f(${LO.join(', ')}); const GRID_SIZE = vec3f(${SIZE.join(', ')});\n${carCode}`; this.module = shader(d, this.code, 'car');
   }
 
   async load(loader: Loader, textures: Textures, name: string) { this.install(await this.make(loader, textures, name)); }
@@ -65,7 +67,7 @@ export class Car {
     // light scales, morph table
     const u = new Float32Array(168), uu = new Uint32Array(u.buffer); for (let i = 0; i < 24; i++) { u[i] = m.prtScale?.[i] ?? 1; u[24 + i] = m.indScale?.[i] ?? 1; } u[48] = m.fillScale ?? 0; u[49] = m.emitScale ?? 0; u[51] = m.plain ? 1 : 0;
     if (m.morph) { uu[52] = m.morph.first ?? 0; uu[53] = m.morph.count ?? p.shape('morph_pos')[1]; u[54] = m.morph.scale; uu[55] = m.morph.angles.length; uu[56] = m.morph.grip?.first ?? 0; uu[57] = m.morph.grip?.count ?? 0; }
-    if (name !== 'exterior') u.set(VEHICLE.driver, 60);
+    if (name !== 'exterior') u.set(VEHICLE.driver, 60); if (name === 'shemagh') u[71] = 1;
     const nodes: Node[] = m.nodes.map(meta => { const a = meta.axes ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]], c = meta.pivot ?? [0, 0, 0], rest = mat4.create(); for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) rest[k * 4 + i] = a[k][i]; rest[12] = c[0]; rest[13] = c[1]; rest[14] = c[2]; return { meta, id: 0, rest, inv: mat4.invert(mat4.create(), rest), local: mat4.create() }; });
     const uniform = bufferOf(d, u, U.UNIFORM), pad = (x: Uint8Array | null) => bufferOf(d, x ?? new Uint8Array(16), U.STORAGE), mpb = pad(mp), mnb = pad(mn), all = [base, nrm, orm, prt, ind, emit, fill];
     const bind = (u: GPUBuffer, [base, nrm, orm, prt, ind, emit, fill] = all) => d.createBindGroup({ layout: this.setLayout, label: name, entries: [...[base, nrm, orm].map((t, binding) => ({ binding, resource: t.createView() as GPUBindingResource })), { binding: 3, resource: prt.createView({ dimension: '2d-array' }) }, { binding: 4, resource: ind.createView({ dimension: '2d-array' }) }, { binding: 5, resource: emit.createView() }, { binding: 6, resource: fill.createView() }, { binding: 7, resource: { buffer: u } }, { binding: 8, resource: { buffer: mpb } }, { binding: 9, resource: { buffer: mnb } }] });
@@ -92,6 +94,7 @@ export class Car {
   /** الثقوب: تنكتب فقط لما تتغير */ holes: { seen(t: number, out: Float32Array): number } | null = null; holesAt = 0; private pierced = -1; private shade = [-1, -1]; private punch = new Float32Array(96); private punchWas = new Float32Array(96);
   private pierce() { const s = this.sets.get('exterior'); if (!s?.decals) return; const n = this.holes?.seen(this.holesAt, this.punch) ?? 0, k = glassTint(); if (this.painted !== 0 && k[0] === this.shade[0] && k[1] === this.shade[1] && n === this.pierced && this.punch.every((x, i) => i >= n * 4 || x === this.punchWas[i])) return; this.pierced = n; this.shade = k; this.punchWas.set(this.punch); this.gpu.queue.writeBuffer(s.uniform, 272, new Float32Array([n, k[0], k[1], 0])); if (n) this.gpu.queue.writeBuffer(s.uniform, 288, this.punch); }
   /** اللون والملصقات المختارة إلى معالج الرسوم، فقط إذا تغيرت */
+  readonly cloth = new Cloth(); /** حركة القماش لهذي الصورة */ drape(s: CarState, dt: number, open: boolean) { const q = this.sets.get('shemagh'); if (!q || VEHICLE.closed) return; this.cloth.step(s, dt, open); this.gpu.queue.writeBuffer(q.uniform, 288, this.cloth.out); }
   repaint() {
     this.replate();
     this.pierce();

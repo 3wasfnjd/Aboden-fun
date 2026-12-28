@@ -27,8 +27,13 @@ fn normal_at(i: u32) -> vec3f { return oct_decode(unpack4x8snorm(morphNrm[i >> 1
 fn grips(v: CarIn) -> bool { return U.gripCount > 0u && v.vi >= U.gripFirst && v.vi < U.gripFirst + U.gripCount; }
 fn grip_at(v: CarIn, k: u32) -> u32 { return U.morphAngles * U.morphCount + k * U.gripCount + v.vi - U.gripFirst; }
 /** Place before the bones: sleeves, gloves and belts follow the steering wheel, the right glove also what the hand holds. */
+/** قماش الشماغ: إزاحة أقرب أربع عقد من شبكة cloth.ts */
+fn cloth(p: vec3f) -> vec3f {
+  if (U.paint2.w < .5) { return vec3f(0); } let row = (CLOTH_TOP - p.z) / CLOTH_STEP; if (row <= 0) { return vec3f(0); } let r = min(row, f32(CLOTH_DOWN) - 1.001); let a = fract(atan2(p.x + .365, p.y + .43) / 6.283185 + 1) * f32(CLOTH_ACROSS); let j = u32(r); let i = u32(a) % CLOTH_ACROSS; let k = (i + 1) % CLOTH_ACROSS; let e = fract(a); let t = r - f32(j);
+  return mix(mix(U.holes[j * CLOTH_ACROSS + i].xyz, U.holes[j * CLOTH_ACROSS + k].xyz, e), mix(U.holes[(j + 1) * CLOTH_ACROSS + i].xyz, U.holes[(j + 1) * CLOTH_ACROSS + k].xyz, e), t);
+}
 fn posed(v: CarIn, N: Node, steer: f32, arm: f32, grip: vec4f) -> vec3f {
-  let p = N.lo.xyz + N.size.xyz * v.pos.xyz; if (!morphs(v)) { return p; }
+  let p = N.lo.xyz + N.size.xyz * v.pos.xyz; if (!morphs(v)) { return p + cloth(p); }
   let k = shape(v, steer, arm); let a = u32(k); let i = a * U.morphCount + v.vi - U.morphFirst; var d = mix(offset(i), offset(i + U.morphCount), k - f32(a));
   if (grips(v)) { let w = grip.x + grip.y + grip.z; if (w > 0) { d = d * (1 - w) + offset(grip_at(v, 0u)) * grip.x + offset(grip_at(v, 1u)) * grip.y + offset(grip_at(v, 2u)) * grip.z; } } return p + d * U.morphScale;
 }
@@ -130,6 +135,11 @@ fn car_shade(i: CarOut, m: Mat) -> vec3f {
   // sharp reflections from the picture of the surroundings, wide ones from the lobes, which know what is hidden from this very point
   let wide = smoothstep(.28, .5, m.rough) * select(.0, 1.0, inside); let F1 = F0 * eb.x + eb.y; var c = body * soft * mix(1, m.cavity, .6) + mix(mirror * F1, L.spec * F0 * mix(1, m.cavity, .8) + mirror * F1 * .35, wide);
   if (m.coat > .01) { let gn = normalize(mix(m.n, m.g, .7)); let rc = reflect(-v, gn); let NgV = max(dot(gn, v), .02); let f = fresnel1(.04, NgV) * m.coat; var w: vec3f; if (inside) { w = inside_mirror(i.p, rc, film); } else { w = outside_mirror(rc, film) * sat(L.open * 1.3 + .1); } c = c * (1 - f) + w * f * sat(1 + dot(rc, m.g)); }
+  // تشتت تحت السطح: الجلد ما يسود عند حد الظل ويميل للأحمر، والقماش الخفيف يعدّي النور من وراه
+  if (C.sun > 0 && U.paint.w < .5 && (U.plain > .5 || U.morphCount > 0u) && U.shift.w > -1) {
+    let l = C.sunDir; let raw_ = dot(m.g, l); let fabric = U.paint2.w > .5; let skin = select(smoothstep(.02, .10, m.base.r - m.base.b) * step(m.base.b, .32), 0.0, fabric); let wrap = max(sat((raw_ + .45) / 1.45) - sat(raw_), 0.0); let through_ = pow(sat(dot(-v, normalize(l + m.g * .35))), 3.0) * sat(.6 - raw_); let open_ = own_shadow(i.p + l * .16, l, i.pos.xy) * sun_visible(i.rel, vec3f(0), i.pos.xy);
+    c += C.sunColor * C.sun * open_ / PI * (skin * vec3f(1.0, .36, .20) * m.base * (wrap * .9 + through_ * .8) + select(0.0, 1.0, fabric) * m.base * (wrap * .30 + through_ * .75));
+  }
   if (C.sun > 0) {
     let l = C.sunDir; let NoL = dot(n, l); if (NoL > 0 && dot(m.g, l) > -.05) {
       let sh = own_shadow(i.p, m.g, i.pos.xy); if (sh > .002) { let h = normalize(l + v); let e = C.sunColor * C.sun * sh * NoL * sun_visible(i.rel, vec3f(0), i.pos.xy); c += e * (body / PI + fresnel(F0, sat(dot(v, h))) * ggx(sat(dot(n, h)), NoL, NoV, max(m.rough, .09))); if (m.coat > .01) { let hc = sat(dot(m.g, h)); c += e * m.coat * fresnel1(.04, sat(dot(v, h))) * ggx(hc, max(dot(m.g, l), .01), NoV, max(film, .1)); } }

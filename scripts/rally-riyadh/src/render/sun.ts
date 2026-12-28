@@ -102,7 +102,7 @@ export class Sun {
 
   /** Beams, between the world and its fog. */
   encode(enc: GPUCommandEncoder, i: FrameInput) {
-    const R = this.R, b = this.beams, d = R.gpu.device, P = this.pipes; if (!P || this.active < 0 || i.sun < .01 || b.strength <= 0) { R.shaft = null; return; }
+    const R = this.R, b = this.beams, d = R.gpu.device, P = this.pipes; if (!P || this.active < 0 || i.sun < .01 || b.strength <= 0) { if (!DESERT) R.shaft = null; return; }
     if (this.bound !== R.t.color) {
       const w = Math.ceil(R.rw / 2), h = Math.ceil(R.rh / 2), t = (k: number, w: number, h: number) => d.createTexture({ size: [Math.max(w, 1), Math.max(h, 1)], format: AIR, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT, label: 'shaft ' + k }); this.bound = R.t.color; this.air.forEach(x => x.destroy());
       this.air = [t(0, w, h), t(1, w, h), t(2, Math.ceil(w / 8), Math.ceil(h / 8)), t(3, Math.ceil(w / 8), Math.ceil(h / 8))]; const v = this.air.map(x => x.createView()), color = R.t.color.createView(), depth = R.t.depth.createView(), white = R.white.createView();

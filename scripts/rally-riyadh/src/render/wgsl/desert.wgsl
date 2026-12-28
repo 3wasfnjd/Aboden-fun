@@ -52,7 +52,12 @@ fn street(p: vec2f) -> vec3f {
   let q = p - vec2f(YARD_AT.x, YARD_AT.y + round((p.y - YARD_AT.y) / PERIOD) * PERIOD); e += 1.5 * exp(-dot(q, q) / 1500); return vec3f(1, .76, .47) * (e + select(.02, .13, s0.ok)) * night();
 }
 /** ظل المباني: محسوب لشمس الظهر، ووقت المغرب الشوارع كلها ظل */
-fn shade_at(p: vec2f) -> f32 { let q = spot(p); if (!q.ok) { return 1.0; } let s = textureSampleLevel(shadeTex, linearRepeat, city_uv(q), 0).r; return mix(s, min(s, .22), smoothstep(.45, .2, F.sunDir.z)); }
+fn shade_read(uv: vec2f) -> f32 { let s = textureSampleLevel(shadeTex, linearRepeat, uv, 0).rg; return mix(s.g, s.r, golden_mix()); }
+/** ظل ناعم: حاد عند أصل المبنى ويتوسع كل ما بعدنا عنه، مثل ظل الشمس الحقيقي */
+fn shade_at(p: vec2f) -> f32 {
+  let q = spot(p); if (!q.ok) { return 1.0; } let uv = city_uv(q); let near = textureSampleLevel(classTex, linearRepeat, uv, 0).b * 16 - 8; let r = mix(.5, mix(3.6, 1.9, golden_mix()), smoothstep(-1.0, -7.5, near)); let k = r / vec2f(CITY_WIDE, CITY); var s = shade_read(uv) * 2;
+  s += shade_read(uv + k * vec2f(.92, .38)) + shade_read(uv + k * vec2f(-.38, .92)) + shade_read(uv + k * vec2f(-.92, -.38)) + shade_read(uv + k * vec2f(.38, -.92)); s /= 6; return mix(s, min(s, .22), smoothstep(.27, .17, F.sunDir.z));
+}
 
 struct SandOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @location(1) p: vec2f, @location(2) n: vec3f }
 @vertex fn sand_vertex(@location(0) g: vec2f, @location(1) at: vec2f, @location(2) size: vec2f) -> SandOut {
@@ -82,6 +87,8 @@ fn dashes(s: f32, pl: f32) -> f32 { let q = fract(s / 9) * 9; return mix(smooths
 /** بُعد داخل مستطيل طريق: موجب جوّا */
 fn cross_in(y: f32) -> vec2f { var b = -1e3; var w = 0.0; for (var i = 0; i < CROSS_N; i++) { var d = y - CROSS[i].x; d -= round(d / PERIOD) * PERIOD; let e = CROSS[i].y - abs(d); if (e > b) { b = e; w = d; } } return vec2f(b, w); }
 
+/** نتوءات الأسفلت: حصى صغير وتموج واسع من نفس خريطة العمودي */
+fn road_bump(rel: vec3f, far: f32) -> vec2f { let a = ripples(near_uv(rel.xy, .61)).xy * 2 - 1; let b = ripples(near_uv(rel.yx, 6.7)).xy * 2 - 1; return a * .075 * smoothstep(24, 4, far) + b * .030 * smoothstep(110, 20, far); }
 struct Paint { base: vec3f, n: vec3f, rough: f32, spec: f32, tar: f32, sand: f32 }
 fn rg(p: vec2f, dx: vec2f, dy: vec2f, size: f32) -> vec4f { return textureSampleGrad(ripple, linearRepeat, p / size, dx / size, dy / size); }
 /** رمل البر: تموج وحبيبات وآثار كفرات، يخف مع البعد */
@@ -95,6 +102,7 @@ fn sand_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f) -
 fn city_paint(p: vec2f, rel: vec3f, far: f32, nw: vec3f) -> Paint {
   let s0 = spot(p); let dx = dpdx(p); let dy = dpdy(p); let x = select(1e4, s0.x, s0.ok); let y = loop_y(p.y); let uvs = vec2f(CITY_WIDE, CITY); let c = select(vec4f(-8), (textureSampleGrad(classTex, linearRepeat, city_uv(s0), dx / uvs, dy / uvs) * 255 - 127.5) / 127.5 * 8, s0.ok); let px = max(max(fwidth(p.x), fwidth(p.y)), 1e-4); let pl = max(fwidth(p.y), 1e-4); let pc = max(fwidth(p.x), 1e-4);
   let grit = ripples(near_uv(rel.xy, 1.9)).b; let r3 = ripples(near_uv(rel.xy, .43)).xyz * 2 - 1; let big = ripples(p / 71.0).b; let wide = ripples(p / vec2f(31.0, 190.0)).b; let close = smoothstep(40, 8, far);
+  let bumps = road_bump(rel, far);
   let od = x - OLAYA; let sd = abs(x - MAP_WALL) - SERVICE; var ci = cross_in(y); if (!s0.ok) { ci = select(vec2f(-1e3, 0), vec2f(21 - abs(y - RING), y - RING), p.x > 0 && p.x < END - 40); } let onring = abs(y - RING) < 24; let olaya = OLAYA_W - abs(od); let quiet = y > QUIET_A && y < QUIET_B; let serve = select(SERVICE_W - abs(sd), -1e3, quiet); let main_ = max(olaya, max(serve, ci.x)); let yq = vec2f(x - YARD_AT.x, max(abs(y - YARD_AT.y) - YARD_L, 0.0)); let yard = YARD_R - length(yq); let east = east_road(p); let gore = select(min(.95 - abs(abs(x - MAP_WALL) - HALF - .78), -ci.x - 5), -1.0, quiet); let cw = ci.x + abs(ci.y);
   // الجزيرة الوسطية في العليا تنقطع عند التقاطعات
   let isle = max(select(-1.0, min(1.25 - abs(od), -ci.x - 9), olaya > 0), max(gore, select(-1.0, min(1.15 - abs(ci.y), min(abs(od) - OLAYA_W, abs(x - MAP_WALL) - SERVICE - SERVICE_W) - 9), cw > 20 && ci.x > 0 && p.x < END - 70))); let road = max(max(max(c.x, main_), yard), east); let on = smoothstep(-px * .5, px * .5, road) * (1 - smoothstep(-px * .5, px * .5, isle));
@@ -121,7 +129,7 @@ fn city_paint(p: vec2f, rel: vec3f, far: f32, nw: vec3f) -> Paint {
   // برا المدينة رمل، يزحف على طرف الأسفلت
   if (!s0.ok) { let g = sand_paint(p, rel, far, nw, dx, dy); let creep = (big - .5) * 1.6 + (grit - .5) * .8; let edge = smoothstep(-.12, .12, road + creep * smoothstep(3.0, 0.0, road) - .5); let dust = smoothstep(4.0, .3, road + creep) * .35; o = g; o.base = mix(g.base, mix(tar, sand_at(p.x) * .9, dust), edge * on); o.tar = edge * on; o.n = normalize(mix(g.n, normalize(vec3f((vec2f(grit, big) - .5) * .10 * smoothstep(50, 10, far), 1)), o.tar)); o.rough = mix(.85, .50, o.tar); o.spec = mix(.35, 1.0, o.tar); o.sand = 1 - o.tar; return o; }
   // تحت الحافة ظل خفيف
-  tar *= 1 - .25 * exp(-max(road, 0.0) * 5) * step(isle, 0.0); o.base = mix(land, tar, on); o.tar = on; o.n = normalize(vec3f((vec2f(grit, big) - .5) * .10 * smoothstep(50, 10, far) + r3.xy * .10 * green * (1 - on) * smoothstep(26, 5, far), 1)); o.rough = mix(.82, .50, on); o.spec = mix(.45, 1.0, on); return o;
+  tar *= 1 - .25 * exp(-max(road, 0.0) * 5) * step(isle, 0.0); o.base = mix(land, tar, on); o.tar = on; { let paved = (1 - on) * (1 - green) * smoothstep(3.9, 3.6, -road) * smoothstep(22, 6, far); let edge_ = (1 - smoothstep(vec2f(0), vec2f(.10), cell) - smoothstep(vec2f(.90), vec2f(1), cell)) * .32; o.n = normalize(vec3f(bumps * on + (vec2f(grit, big) - .5) * .08 * (1 - on) * smoothstep(50, 10, far) + edge_ * vec2f(-1, -1) * paved + r3.xy * .10 * green * (1 - on) * smoothstep(26, 5, far), 1)); } o.rough = mix(.82, .50, on); o.spec = mix(.45, 1.0, on); return o;
 }
 fn kerb_ao(p: vec2f) -> f32 { let q = spot(p); if (!q.ok) { return 1.0; } let b = textureSampleLevel(classTex, linearRepeat, city_uv(q), 0).b; return 1 - .45 * smoothstep(.02, .5, b); }
 /** لون طريق الملك فهد نفسه: أربع مسارات في كل اتجاه */
@@ -129,7 +137,7 @@ fn high_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f) -> Paint {
   let d = p.x; let mir = MAP_OTHER - d; let side = select(d, mir, d < MAP_WALL); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(p.y), 1e-4); let grit = ripples(near_uv(rel.xy, 1.9)).b; let seam = ripples(vec2f(p.y / 190, side / 31)).b; let big = ripples(vec2f(p.y / 60, side / 24)).b; let worn = exp(-pow((abs(fract(side / MAP_LANE) - .5) * MAP_LANE - .85) / .34, 2)); let close = smoothstep(40, 8, far);
   var tar = vec3f(.066, .065, .065) * (.94 + .45 * (grit - .5) * close + .16 * (seam - .5)) * (1 - .15 * worn * step(abs(side), 7.3)); let scuff = .66 + .34 * smoothstep(.30, .55, big + (grit - .5) * .6);
   let lanes = (stripe(side + MAP_LANE, .15, px) + stripe(side, .15, px) + stripe(side - MAP_LANE, .15, px)) * dashes(p.y, pl); tar = mix(tar, vec3f(.62, .61, .59), sat(lanes + stripe(side - 7.46, .17, px)) * scuff); tar = mix(tar, vec3f(.62, .40, .06), stripe(side + 7.46, .17, px) * scuff);
-  let mid = smoothstep(-px, px, OUR_L - side); let conc = vec3f(.36, .345, .31) * (.9 + .3 * (grit - .5) + .25 * (big - .5)); var o: Paint; o.base = mix(tar, conc, mid); o.tar = 1 - mid; o.n = normalize(n0 + vec3f((vec2f(grit, big) - .5) * .10 * smoothstep(50, 10, far), 0)); o.rough = mix(.46, .8, mid); o.spec = 1 - .5 * mid; return o;
+  let mid = smoothstep(-px, px, OUR_L - side); let conc = vec3f(.36, .345, .31) * (.9 + .3 * (grit - .5) + .25 * (big - .5)); var o: Paint; o.base = mix(tar, conc, mid); o.tar = 1 - mid; o.n = normalize(n0 + vec3f(road_bump(rel, far), 0)); o.rough = mix(.46, .8, mid); o.spec = 1 - .5 * mid; return o;
 }
 /** إضاءة الأرض: شمس وظل مبانٍ وأنوار الشوارع، والبلل يلمع */
 fn ground_lit(i: SandOut, pix: vec2f, q: Paint, sun0: f32, ao: f32, lamp: vec3f) -> vec4f {
@@ -217,8 +225,8 @@ struct TreeOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
   let turn = atan2(f.x, f.y) - a.w; let view = floor(fract(turn / 6.283185 + 1.0625) * 8); var o: TreeOut; o.rel = vec3f(a.xy + side * ((q.x - .5) * wide + sway), a.z + q.y * high) - V.cam; o.pos = V.viewProj * vec4f(o.rel, 1); o.q = q * 2 - 1; o.cell = vec2f(view, f32(kind)); o.uv = vec2f((view + q.x) / 8, (f32(kind) + 1 - q.y) / 3); o.tint = vec3f(.85 + .3 * fract(a.x * 7.13), .85 + .3 * fract(a.y * 3.7), .9 + .2 * fract(a.x * 1.7)); return o;
 }
 @fragment fn tree_fragment(i: TreeOut) -> @location(0) vec4f {
-  let t = textureSample(treeTex, linearClamp, i.uv); let a = t.a * (1 + .35 * smoothstep(0, 3, log2(max(fwidth(i.uv.x) * 2048, 1)))); if (a < .42) { discard; } let base = t.rgb * t.rgb * i.tint; let v = normalize(-i.rel); let r = normalize(cross(vec3f(0, 0, 1), v)); let n = normalize(r * i.q.x * .9 + vec3f(0, 0, 1) * (i.q.y * .5 + .15) + v * .55); let E = F.sunColor * F.sun; let nl = max(dot(n, F.sunDir), 0); let thru = pow(sat(dot(-v, F.sunDir)), 4.0); let low = mix(.55, 1.0, sat(i.q.y + .9));
-  let amb = ambient_eval(ambient_fetch(vec2f(0), 2), n) * low; return vec4f(base * (amb + E * shade_at((i.rel + V.cam).xy) * (nl * .75 + .12 + thru * 1.1) * .31831) + base * (headlight(i.rel, n) + street((i.rel + V.cam).xy) * .5), 1);
+  let t = textureSample(treeTex, linearClamp, i.uv); let a = t.a * (1 + .35 * smoothstep(0, 3, log2(max(fwidth(i.uv.x) * 2048, 1)))); if (a < .42) { discard; } let base = t.rgb * t.rgb * i.tint; let v = normalize(-i.rel); let r = normalize(cross(vec3f(0, 0, 1), v)); let n = normalize(r * i.q.x * .9 + vec3f(0, 0, 1) * (i.q.y * .5 + .15) + v * .55); let E = F.sunColor * F.sun; let nl = max(dot(n, F.sunDir), 0); let thru = pow(sat(dot(-v, F.sunDir) * .5 + .5), 5.0) * smoothstep(.20, .9, i.uv.y * 0 + sat(i.q.y * .5 + .7)); let leaf = base * vec3f(1.45, 1.30, .45); let low = mix(.55, 1.0, sat(i.q.y + .9));
+  let amb = ambient_eval(ambient_fetch(vec2f(0), 2), n) * low; return vec4f(base * (amb + E * shade_at((i.rel + V.cam).xy) * (nl * .75 + .12) * .31831 + leaf * E * shade_at((i.rel + V.cam).xy) * thru * 1.25 * .31831 / max(base, vec3f(.004))) + base * (headlight(i.rel, n) + street((i.rel + V.cam).xy) * .5), 1);
 }
 
 // ---------------------------------------------------------------- أنوار السيارات والأعمدة: وهج، وبقعة على الأرض

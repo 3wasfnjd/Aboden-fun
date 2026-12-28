@@ -75,7 +75,7 @@ export class FrameBuilder {
     const k = Math.min(1.5, Math.max(.72, wide / i.tanX * 1.45)); i.tanX *= k; i.tanY *= k;
   }
   /** بالليل العدسة تفتح أكثر */ private nightLook = { ...DAY };
-  private dark(L: typeof DAY, k: number) { if (k < .02) return L; Object.assign(this.nightLook, L); this.nightLook.ev = L.ev + .75 * k; return this.nightLook; }
+  private dark(L: typeof DAY, k: number) { if (k < .02) return L; Object.assign(this.nightLook, L); this.nightLook.ev = L.ev + .10 * k; return this.nightLook; }
   private styled() { const S = reel.style, q = this.style; if (q.of !== S) { q.of = S; q.look = { ...DAY, ...S.film, ev: DAY.ev + (S.film.ev ?? 0) }; } return q.look; }
   constructor(track: Track, private over: Overrides = {}) { this.plane = new RoadPlane(track); }
 

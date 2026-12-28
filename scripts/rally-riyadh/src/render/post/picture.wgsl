@@ -13,6 +13,7 @@
 @group(0) @binding(8) var pattern: texture_2d<f32>;
 
 override SAME_SIZE = true;       // picture in and out have the same size: green needs no interpolation
+const ACES = true;               // منحنى الألوان: ACES بدل جدول الفلم
 override ENCODED = true;         // false: the target converts to sRGB itself
 
 struct V { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
@@ -50,7 +51,13 @@ fn negative(v: V) -> @location(0) vec4f {
 }
 
 /** Density curve, hues and sRGB encoding. e = exposure of the layers in stops. The layers hold each other back, which deepens colour like density does; it fades out towards the highlights, so lamps burn to white. */
+/** ACES: منحنى الأكاديمية (تقريب ستيفن هيل للـ RRT و ODT)، الألوان القوية تروح للأبيض بهدوء بدل ما تنحرق */
+fn aces(x: vec3f) -> vec3f {
+  let a = vec3f(dot(x, vec3f(.59719, .35458, .04823)), dot(x, vec3f(.07600, .90834, .01566)), dot(x, vec3f(.02840, .13383, .83777))); let b = (a * (a + .0245786) - .000090537) / (a * (.983729 * a + .4329510) + .238081);
+  return saturate(vec3f(dot(b, vec3f(1.60475, -.53108, -.07367)), dot(b, vec3f(-.10208, 1.10813, -.00605)), dot(b, vec3f(-.00327, -.07276, 1.07602))));
+}
 fn develop(e: vec3f) -> vec3f {
+  if (ACES) { let l = mean(e); let k = 1 + (F.bend.z - 1) * .42; let t = k * (e + (F.bend.w * .55) * saturate((F.fade.x - l) * F.fade.y) * (e - l)); let c = aces(.18 * exp2(t) * 1.55); return select(1.055 * pow(c, vec3f(1 / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308)); }
   let l = mean(e); let z = F.bend.z * (e + F.bend.w * saturate((F.fade.x - l) * F.fade.y) * (e - l)); let up = z > vec3f(0); let q = z * select(vec3f(F.bend.x), vec3f(F.bend.y), up);
   let u = F.table.x + select(vec3f(F.table.y), vec3f(F.table.z), up) * q * inverseSqrt(1 + q * q); return textureSampleLevel(table, lin, (u * (F.table.w - 1) + .5) / F.table.w, 0).rgb;
 }

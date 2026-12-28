@@ -11,6 +11,8 @@ fn closed_gain() -> f32 { return 1.0; }
 fn haze() -> f32 { return 0.0; }
 // ---- fn ambient_fetch
 /** الجو: ٠ صحراء، ١ الطريق الزراعي بعد المطر (F.wet) */
+/** أي خريطة ظل: ١ شمس الظهر، ٠ شمس العصر الذهبي */
+fn golden_mix() -> f32 { return smoothstep(.34, .66, F.sunDir.z); }
 fn air_mood() -> f32 { return select(0.0, F.wet, MAP_WORLD); }
 fn air_top() -> vec3f { return mix(F.airTop.rgb, vec3f(.150, .185, .240) * F.air.x, air_mood()); }
 fn air_low() -> vec3f { return mix(F.airLow.rgb, vec3f(.60, .51, .395) * F.air.x, air_mood()); }
@@ -39,7 +41,7 @@ fn low_sun(dir: vec3f) -> vec3f { let a = acos(clamp(dot(dir, F.sunDir), -1.0, 1
 fn openness(xy: vec2f) -> f32 { return 1.0; }
 // ---- fn fog_between
 fn fog_between(eye: vec3f, p: vec3f) -> Fog {
-  let v = p - eye; let l = length(v); let dir = v / max(l, 1e-4); let low = exp(-max((eye.z + p.z) * .5, 0) * .012); var f: Fog; f.amount = 1 - exp(-pow(l * MAP_HAZE * (1 + 9 * air_mood()) * (.55 + .75 * low), 1.25) * F.fog); f.sky = mix(air_low() * mix(1.0, .62, air_mood()), F.airLow.rgb * .8 + sand_at(p.x) * .22 * F.air.x, .5 * (1 - air_mood())) * F.sky; let c = max(dot(dir, F.sunDir), 0.0); f.sun = sun_tint() * (c * c * mix(.16, .22, air_mood()) + pow(c, 12) * mix(.30, .75, air_mood())); return f;
+  let v = p - eye; let l = length(v); let dir = v / max(l, 1e-4); let low = exp(-max((eye.z + p.z) * .5, 0) * .012); let mid = eye + v * .5; let roll = 1 + .45 * (sky_noise(mid.xy / 140 + F.time * vec2f(.018, .007)) - .5) * smoothstep(60, 260, l); var f: Fog; f.amount = 1 - exp(-pow(l * roll * MAP_HAZE * (1 + 9 * air_mood()) * (.55 + .75 * low), 1.25) * F.fog); f.sky = mix(air_low() * mix(1.0, .62, air_mood()), F.airLow.rgb * .8 + sand_at(p.x) * .22 * F.air.x, .5 * (1 - air_mood())) * F.sky; let c = max(dot(dir, F.sunDir), 0.0); f.sun = sun_tint() * (c * c * mix(.16, .22, air_mood()) + pow(c, 12) * mix(.30, .75, air_mood())); return f;
 }
 // ---- fn ground_light
 fn ground_light(sd: vec2f, lod: f32) -> vec3f { return desert_up(); }
