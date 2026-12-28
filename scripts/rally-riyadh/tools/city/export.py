@@ -1,0 +1,30 @@
+import pickle,numpy as np,base64,gzip,cv2,os
+D=pickle.load(open('/tmp/city/b.pkl','rb')); C=np.load('/tmp/city/out.npz')['C']; o=[]
+# كتلة فاضية ملاصقة لساحة التفحيط تبقى فاضية
+n=0
+from shapely.geometry import Polygon,box,LineString
+from shapely.ops import unary_union
+M=2.5; roads=[box(345.1-14.7-M,-9,345.1+14.7+M,4200),box(-13.6-36.1-M,-9,-13.6+36.1+M,4200)]+[box(-900,y-w-M,900,y+w+M) for y,w in((0,14),(4096,14),(596.7,7.6),(1437.7,12.2),(2269,8),(3503,17.2))]+[LineString([(150,3872),(150,3920)]).buffer(52)]
+roads=unary_union(roads); cutn=0
+def clean(x,y):
+    global cutn
+    p=Polygon(np.c_[x,y]).buffer(0)
+    if not p.intersects(roads): return x,y
+    cutn+=1; p=p.difference(roads); p=max(p.geoms,key=lambda g:g.area) if p.geom_type=='MultiPolygon' else p
+    if p.is_empty or p.area<70 or p.buffer(-2.2).is_empty: return None
+    p=p.simplify(.8); c=np.array(p.exterior.coords)[:-1]; a=np.sum(c[:,0]*np.roll(c[:,1],-1)-c[:,1]*np.roll(c[:,0],-1))
+    q=np.array(list(zip(x,y))); a0=np.sum(q[:,0]*np.roll(q[:,1],-1)-q[:,1]*np.roll(q[:,0],-1))
+    if a*a0<0: c=c[::-1]
+    return c[:,0],c[:,1]
+for q,h,s,r in D['B']:
+    x=q[:,0]-13.6; y=q[:,1]
+    if y.max()>4095.5 or y.min()<.5 : y=np.clip(y,.5,4095.5)
+    z=clean(x,y)
+    if z is None: continue
+    x,y=z
+    o+= [len(x),s,r,int(round(h*10))]; 
+    for a,b in zip(x,y): o+=[int(round((a+500)*20)),int(round(b*10))]
+    n+=1
+a=np.array(o); assert a.min()>=0 and a.max()<65536,(a.min(),a.max()); R='/home/claude/riyadh/'
+open(R+'src/world/city_data.ts','w').write("/** مباني الرياض من الفيصلية إلى شمال المملكة، من خريطة OpenStreetMap (© مساهمو OpenStreetMap، رخصة ODbL). الارتفاعات من عندنا. */\nexport const BUILDINGS = '"+base64.b64encode(gzip.compress(a.astype('<u2').tobytes(),9)).decode()+"', COUNT = "+str(len(a))+";\n")
+os.makedirs(R+'public/assets/city',exist_ok=True); C=cv2.resize(C,(512,2048),interpolation=cv2.INTER_AREA); z=gzip.compress(C.tobytes(),9); open(R+'public/assets/city/ground.bin','wb').write(z); print('cut',cutn,n,len(a),os.path.getsize(R+'src/world/city_data.ts'),len(z),{k:(round(v[0]-13.6,1),round(v[1],1)) for k,v in D['T'].items()})

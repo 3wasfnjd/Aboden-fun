@@ -1,0 +1,14 @@
+// @ts-nocheck
+/** المشي على كفرين */
+import { VEHICLE } from '../src/vehicle.ts'; import { World } from '../src/world/world.ts'; import { Game } from '../src/game/game.ts';
+const W = new World(), G = new Game(W as never), B = G.body, I = G.input.drive as any, T = B.two; G.input.poll = () => {}; G.police!.step = () => {}; G.traffic!.step = () => {}; G.traffic!.cars.length = 0; G.start(); let bad = 0; const say = (ok, ...a) => { console.log(ok ? 'ok  ' : 'FAIL', ...a); if (!ok) bad++; };
+const wrap = a => a - Math.round(a / 6.2831853) * 6.2831853, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const tick = o => { Object.assign(I, { steer: 0, throttle: 0, brake: 0, handbrake: 0 }, o); G.update(1 / 60); G.events.length = 0; };
+if (VEHICLE.id !== 'lj70') { say(!T.ask(B, 0), VEHICLE.id, 'ما يرفع'); process.exit(bad ? 1 : 0); }
+for (const [name, lead, mode] of [['سيدا بدون لمس', 0, 'none'], ['يمين واقف: لاعب يوازن', 1, 'play'], ['يسار: لاعب يوازن', -1, 'play'], ['دركسون للآخر عكس', 0, 'away'], ['دركسون للآخر معها', 0, 'into']]) {
+  const p = W.highway.point(3600, 6); G.repair(); G.put(p.y, p.x, 17, p.h); for (let k = 0; k < 20; k++) tick({ throttle: .3 }); const ok = T.ask(B, lead), side = T.side; let t = 0, min = 9, max = 0, off = 0, low = 9, jump = 0, lz = B.pos[2]; const y0 = p.h;
+  for (; t < 25 && T.up; t += 1 / 60) { const e = T.th - .86, ft = W.foot(B.pos[0], B.pos[1]), q = W.highway.point(ft.s, 0), yaw = wrap(B.yaw - q.h) + (ft.d - 6) * .04, s = mode === 'none' ? 0 : mode === 'away' ? -side : mode === 'into' ? side : clamp(side * (e * 2 + T.om * 1.4) , -1, 1); tick({ throttle: B.speed < 17 ? .7 : 0, steer: s }); if (t > 1.5) { min = Math.min(min, T.th); max = Math.max(max, T.th); } jump = Math.max(jump, Math.abs(B.pos[2] - lz)); lz = B.pos[2]; for (let i = 0; i < 4; i++) if ((i & 1 ? 1 : -1) === side) low = Math.min(low, B.cz[i]); }
+  if (t < 3) console.log('   ', 'v', B.speed.toFixed(1), 'hit', B.hit.toFixed(2), 'fit', B.fit.toFixed(2), 'z', B.pos[2].toFixed(2), 'air', B.air, 'wreck', T.th.toFixed(2)); const why = T.up ? 'باقي فوق' : T.ended; for (let k = 0; k < 150; k++) tick({}); const w = { none: t > 3, play: t > 24, away: why === 'flip', into: why === 'down' }[mode];
+  say(ok && w, name, 'جهة', side, t.toFixed(1) + 'ث', T.dist.toFixed(0) + 'م', why, 'زاوية', (min * 57).toFixed(0), '–', (max * 57).toFixed(0), 'أكبر نقزة', jump.toFixed(3), 'بعدها ميلان', (B.roll * 57).toFixed(0), 'سرعة', (B.speed * 3.6).toFixed(0)); }
+{ const p = W.highway.point(3600, 6); G.repair(); G.put(p.y, p.x, 17, p.h); T.ask(B, 0); for (let k = 0; k < 90; k++) tick({ throttle: .5 }); T.ask(B, 0); let t = 0, vz = 0; for (; t < 4; t += 1 / 60) { tick({ throttle: .3 }); if (!T.on && Math.abs(B.roll) < .05) break; } for (let k = 0; k < 60; k++) tick({}); say(Math.abs(B.roll) < .05 && B.speed > 5, 'ينزل بالزر', t.toFixed(1) + 'ث', (B.speed * 3.6).toFixed(0)); }
+process.exitCode = bad ? 1 : 0;
