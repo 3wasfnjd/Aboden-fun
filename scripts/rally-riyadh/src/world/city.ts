@@ -30,10 +30,10 @@ export const RAMPS: { name: string; p: number[][]; fly: boolean }[] = [
   { name: 'لفة الشرق', fly: false, p: [[20,9448],[70,9447],[108,9434],[131,9402],[134,9370],[120,9334],[92,9311],[55,9303],[26,9312],[13,9332],[10,9356]] }];
 /** الحاجز الوسطي للدائري: فتحاته عند العليا ونظيرتها، وينتهي قبل النفود */ export const barrier = (x: number) => x < 2060 && Math.abs(x - OLAYA) > 27 && Math.abs(x - OLAYA - WIDE) > 27 && Math.abs(x - 1130) > 20 && x > WEST - WIDE + 40;
 /** الثمامة: نهاية الدائري، والنفود حولها */
-export const END = 3430, PLAZA = 36, STATION = { x: 2620, y: 9411 }, TAAS = { x: 3790, y: 9530, h: 44 };
+export const END = 3430, PLAZA = 36, STATION = { x: 2620, y: 9411 }, TAAS = { x: 3790, y: 9530, h: 48 };
 const bell = (q: number) => q >= 1 ? 0 : (1 - q * q) ** 2;
 /** قوة الطعوس عند نقطة: صفر في المدينة وعلى الطريق والمحطة */
-export function sands(x: number, y: number): number { if (x < 2300) return 0; y = mod(y); const a = Math.max(Math.abs(y - RING) - 21, 0), d1 = Math.hypot(Math.max(x - END, 0), a), d2 = Math.hypot(Math.max(Math.abs(x - STATION.x) - 66, 0), Math.max(Math.abs(y - 9410) - 40, 0)), dx = x - TAAS.x, dy = y - TAAS.y; return .75 * sst(2300, 2900, x) * sst(16, 170, Math.min(d1 - (x > END ? PLAZA : 0), d2)) * (1 - .9 * bell(Math.hypot(dx / 270, dy / 270))); }
+export function sands(x: number, y: number): number { if (x < 2300) return 0; y = mod(y); const a = Math.max(Math.abs(y - RING) - 21, 0), d1 = Math.hypot(Math.max(x - END, 0), a), d2 = Math.hypot(Math.max(Math.abs(x - STATION.x) - 66, 0), Math.max(Math.abs(y - 9410) - 40, 0)), dx = x - TAAS.x, dy = y - TAAS.y; return .85 * sst(2300, 2650, x) * sst(16, 170, Math.min(d1 - (x > END ? PLAZA : 0), d2)) * (1 - .9 * bell(Math.hypot(dx / 270, dy / 270))); }
 /** طعس التحدي وحده: وجهه الغربي أطول، والشرقي أوقف */
 export function taas(x: number, y: number): number { const dx = x - TAAS.x, dy = mod(y) - TAAS.y; return TAAS.h * bell(Math.hypot(dx / (dx < 0 ? 165 : 120), dy / 200)); }
 /** كم متر داخل أسفلت الدائري الشرقي والساحة والمحطة، برا المدينة */

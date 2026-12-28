@@ -71,6 +71,10 @@ export class World extends DesertTrack {
   /** الأرض بدون الجسور */
   land(x: number, y: number): number { if (x > 2300) { const k = sands(x, y); return (k > 0 ? k * this.dune(x, y) : 0) + taas(x, y); } const e = Math.max(TRENCH[0] - x, x - TRENCH[1]); if (e > BOWL) return 0; const r = e > 0 ? rim(y) : 0; if (r < -.01) return r * (1 - sst(0, BOWL, e)); if (e > 1) return 0; const z = depth(y); return e <= 0 ? z : z < -WALLED ? 0 : z * (1 - sst(0, 1, e)); }
   override ground(x: number, y: number): number { const z = this.zq > -1.7 && deckAt(x, y) ? 0 : this.land(x, y); return x > -400 && x < 460 ? Math.max(z, this.fly(x, y)) : z; }
+  /** الجسم الصلب يقاس من الأرض نفسها، مو من سطح الكوبري اللي فوقه */
+  override addSolid(...a: Parameters<DesertTrack['addSolid']>) { const zq = this.zq; this.zq = -1; super.addSolid(...a); const q = this.solids[this.solids.length - 1]; q.top = (deckAt(a[0], a[1]) && a[4] !== 'post' ? 0 : this.land(a[0], a[1])) + a[3]; this.zq = zq; return q; }
+  /** على مخرج من مخارج الميدان، أو تحت كوبري منه، أو جنبه بأقل من m متر؟ */
+  under(x: number, y: number, m: number, air = true): boolean { y = mod(y); if (x < -660 || x > 760 || y < 8870 || y > 10060) return false; for (const W of this.ways) if (W.w === RAMP_W) for (let i = 0; i < W.n; i++) if ((W.air[i] || !air) && hyp(W.x[i] - x, W.y[i] - y) < RAMP_W + m) return true; return false; }
   /** أعلى كوبري من كباري الميدان تحت من يسأل، أو −٩٩ */
   fly(x: number, y: number, o?: { way: Way | null; d: number; i: number; z: number }): number {
     y = mod(y); let best = -99; if (o) o.way = null; if (x < -400 || x > 460 || y < 9060 || y > 9690) return best; const L = this.cells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(y / 16)); if (!L) return best;

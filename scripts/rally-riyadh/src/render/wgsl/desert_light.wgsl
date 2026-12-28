@@ -15,7 +15,9 @@ fn air_mood() -> f32 { return select(0.0, F.wet, MAP_WORLD); }
 fn air_top() -> vec3f { return mix(F.airTop.rgb, vec3f(.150, .185, .240) * F.air.x, air_mood()); }
 fn air_low() -> vec3f { return mix(F.airLow.rgb, vec3f(.60, .51, .395) * F.air.x, air_mood()); }
 fn desert_up() -> vec3f { return air_top() * .44 + air_low() * mix(.27, .20, air_mood()); }
-fn desert_bounce() -> vec3f { return mix(MAP_SAND * vec3f(.62, .55, .46), vec3f(.070, .068, .040), air_mood()) * F.air.x; }
+/** بيج حول المدينة، وأحمر في نفود الثمامة */
+fn sand_at(x: f32) -> vec3f { return mix(MAP_SAND, vec3f(.50, .195, .092), smoothstep(2080.0, 2520.0, x)); }
+fn desert_bounce() -> vec3f { return mix(sand_at(F.carPos.x) * vec3f(.62, .55, .46), vec3f(.070, .068, .040), air_mood()) * F.air.x; }
 fn ambient_fetch(sd: vec2f, height: f32) -> AmbientCube {
   let side = air_low() * .24 + air_top() * .15 + desert_bounce() * .46; let d = F.sunDir; let glow = sun_tint() * .16; var c: AmbientCube; c.xp = side + glow * max(d.x, 0); c.xn = side + glow * max(-d.x, 0); c.yp = side + glow * max(d.y, 0); c.yn = side + glow * max(-d.y, 0); c.zp = desert_up() + glow * d.z; c.zn = desert_bounce(); return c;
 }
@@ -37,7 +39,7 @@ fn low_sun(dir: vec3f) -> vec3f { let a = acos(clamp(dot(dir, F.sunDir), -1.0, 1
 fn openness(xy: vec2f) -> f32 { return 1.0; }
 // ---- fn fog_between
 fn fog_between(eye: vec3f, p: vec3f) -> Fog {
-  let v = p - eye; let l = length(v); let dir = v / max(l, 1e-4); let low = exp(-max((eye.z + p.z) * .5, 0) * .012); var f: Fog; f.amount = 1 - exp(-pow(l * MAP_HAZE * (1 + 9 * air_mood()) * (.55 + .75 * low), 1.25) * F.fog); f.sky = mix(air_low() * mix(1.0, .62, air_mood()), F.airLow.rgb * .8 + MAP_SAND * .22 * F.air.x, .5 * (1 - air_mood())) * F.sky; let c = max(dot(dir, F.sunDir), 0.0); f.sun = sun_tint() * (c * c * mix(.16, .22, air_mood()) + pow(c, 12) * mix(.30, .75, air_mood())); return f;
+  let v = p - eye; let l = length(v); let dir = v / max(l, 1e-4); let low = exp(-max((eye.z + p.z) * .5, 0) * .012); var f: Fog; f.amount = 1 - exp(-pow(l * MAP_HAZE * (1 + 9 * air_mood()) * (.55 + .75 * low), 1.25) * F.fog); f.sky = mix(air_low() * mix(1.0, .62, air_mood()), F.airLow.rgb * .8 + sand_at(p.x) * .22 * F.air.x, .5 * (1 - air_mood())) * F.sky; let c = max(dot(dir, F.sunDir), 0.0); f.sun = sun_tint() * (c * c * mix(.16, .22, air_mood()) + pow(c, 12) * mix(.30, .75, air_mood())); return f;
 }
 // ---- fn ground_light
 fn ground_light(sd: vec2f, lod: f32) -> vec3f { return desert_up(); }
