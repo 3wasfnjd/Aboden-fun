@@ -40,7 +40,7 @@ export class DesertTrack {
   /** x, y, z, heading لكل نقطة من خط الطريق */
   readonly line = new Float32Array(LINE_N * 4);
   constructor() {
-    this.tile = WORLD ? new Float32Array(1) : dunes(); let x = 0, y = 0; const L = this.line, bend = (s: number) => ROAD ? .30 * Math.sin((s - 260) / 610) * sst(120, 620, Math.abs(s)) + .10 * Math.sin(s / 233) * sst(120, 620, Math.abs(s)) : 0, rise = (s: number) => ROAD ? 5.2 * Math.sin(s / 290) + 3 * Math.sin(s / 131 + 1) + 6 : 0, i0 = LINE_BACK / LINE_DS;
+    this.tile = dunes(); let x = 0, y = 0; const L = this.line, bend = (s: number) => ROAD ? .30 * Math.sin((s - 260) / 610) * sst(120, 620, Math.abs(s)) + .10 * Math.sin(s / 233) * sst(120, 620, Math.abs(s)) : 0, rise = (s: number) => ROAD ? 5.2 * Math.sin(s / 290) + 3 * Math.sin(s / 131 + 1) + 6 : 0, i0 = LINE_BACK / LINE_DS;
     if (ROAD) { for (const dir of [1, -1]) { x = y = 0; for (let i = i0; i >= 0 && i < LINE_N; i += dir) { const s = (i - i0) * LINE_DS, h = bend(s), o = i * 4; L[o] = x; L[o + 1] = y; L[o + 2] = rise(s); L[o + 3] = h; const m = bend(s + dir * LINE_DS / 2); x += Math.sin(m) * LINE_DS * dir; y += Math.cos(m) * LINE_DS * dir; } } }
     else for (let i = 0; i < LINE_N; i++) { L[i * 4 + 1] = (i - i0) * LINE_DS - MAP.start; }
     if (DUNES && !WORLD) this.plant(); (Track as { last: Track | null }).last = this.as;

@@ -3,20 +3,40 @@ struct Patch { at: vec2f, size: f32, reach: f32 }
 struct Desert { tracks: vec4f, eye: vec4f }
 @group(1) @binding(0) var classTex: texture_2d<f32>;                       // خانة ٢ م: بُعدنا داخل الشارع، الحديقة، المبنى، المواقف (±٨ م)
 @group(1) @binding(1) var ripple: texture_2d<f32>;
+@group(1) @binding(2) var heights: texture_2d<f32>;                        // طعوس الثمامة، تتكرر كل ١٠٢٤ م
 @group(1) @binding(3) var trackTex: texture_2d<f32>;                       // آثار الكفرات: ١٠٢٫٤ × ١٠٢٫٤ م حول السيارة، تلتف
 @group(1) @binding(4) var<uniform> D: Desert;
 @group(1) @binding(5) var shopTex: texture_2d<f32>;                        // لوحات المحلات
 @group(1) @binding(7) var shadeTex: texture_2d<f32>;                       // ظل المباني والأشجار، ١ م
 @group(1) @binding(8) var treeTex: texture_2d<f32>;
 fn loop_y(y: f32) -> f32 { return y - floor(y / PERIOD) * PERIOD; }
-fn loop_x(x: f32) -> f32 { return x - floor((x - CITY_WEST) / CITY_WIDE) * CITY_WIDE; }
+/** مكان النقطة في خريطة المدينة، نفس source() في city.ts. side = داخل النسخ الثلاث بالعرض */
+struct Spot { x: f32, y: f32, ok: bool }
+fn spot(p: vec2f) -> Spot { let y = loop_y(p.y); let k = floor((p.x - CITY_WEST) / CITY_WIDE); let x = p.x - k * CITY_WIDE; if (abs(k) > 1.5) { return Spot(x, 0, false); } if (y > PERIOD - 20) { return Spot(x, .5, true); } if (y >= CITY) { return Spot(x, 0, false); } if (abs(k) < .5 || y < SPLIT + 205.5) { return Spot(x, y, true); } return Spot(x, y - SHIFT, y - SHIFT < SPLIT); }
+fn city_uv(s: Spot) -> vec2f { return vec2f((s.x - CITY_WEST) / CITY_WIDE, s.y / CITY); }
+fn bell(q: f32) -> f32 { return select(sq(1 - q * q), 0.0, q >= 1); }
+fn sands(p: vec2f) -> f32 {
+  if (p.x < 2300) { return 0.0; } let y = loop_y(p.y); let a = max(abs(y - RING) - 21, 0.0); let d1 = length(vec2f(max(p.x - END, 0.0), a)) - select(0.0, PLAZA, p.x > END); let d2 = length(vec2f(max(abs(p.x - STATION.x) - 66, 0.0), max(abs(y - 9410) - 40, 0.0)));
+  return .75 * smoothstep(2300.0, 2900.0, p.x) * smoothstep(16.0, 170.0, min(d1, d2)) * (1 - .9 * bell(length(vec2f(p.x, y) - TAAS.xy) / 270));
+}
+fn taas(p: vec2f) -> f32 { let d = vec2f(p.x, loop_y(p.y)) - TAAS.xy; return TAAS.z * bell(length(vec2f(d.x / select(120.0, 165.0, d.x < 0), d.y / 200))); }
+fn dune(p: vec2f) -> f32 {
+  let i = floor(p + .5); let a = p - i; let k = vec2i(i); let x = vec3f(.5 * (.5 - a.x) * (.5 - a.x), .75 - a.x * a.x, .5 * (.5 + a.x) * (.5 + a.x)); let y = vec3f(.5 * (.5 - a.y) * (.5 - a.y), .75 - a.y * a.y, .5 * (.5 + a.y) * (.5 + a.y)); var h = 0.0;
+  for (var j = 0; j < 3; j++) { h += y[j] * (x.x * textureLoad(heights, (k + vec2i(-1, j - 1)) & vec2i(1023), 0).r + x.y * textureLoad(heights, (k + vec2i(0, j - 1)) & vec2i(1023), 0).r + x.z * textureLoad(heights, (k + vec2i(1, j - 1)) & vec2i(1023), 0).r); } return h;
+}
+fn wild_height(p: vec2f) -> f32 { if (p.x < 2300) { return 0.0; } let a = sands(p); var h = taas(p); if (a > .001) { h += a * dune(p); } return h; }
+/** أسفلت الدائري الشرقي والساحة والمحطة: كم متر جوّا */
+fn east_road(p: vec2f) -> f32 {
+  if (p.x < 540) { return -99.0; } let y = loop_y(p.y); let b = RING - 21 - y; let e = abs(p.x - STATION.x); var r = select(-99.0, 21 - abs(y - RING), p.x < END); r = max(r, PLAZA - length(vec2f(p.x - END, y - RING)));
+  if (b > -8 && e < 156) { r = max(r, max(min(62 - e, 62 - b), min(155 - e, 15 * min(1.0, (155 - e) / 90) - b))); } return r;
+}
 /** عمق طريق الملك فهد عند y */
 fn depth(y0: f32) -> f32 { let y = loop_y(y0); var k = 0.0; for (var i = 0; i < CROSS_N; i++) { if (CROSS[i].z > .5) { var d = abs(y - CROSS[i].x); d = min(d, PERIOD - d); k = max(k, 1 - smoothstep(95.0, 330.0, d)); } } return -DEEP * k; }
 fn rim(y0: f32) -> f32 { let d = abs(loop_y(y0) - RING); if (d > BOWL_L) { return 0.0; } return depth(y0) * smoothstep(45.0, 115.0, d); }
 fn in_bowl(p: vec2f) -> bool { let e = abs(p.x - MAP_WALL) - HALF; return e > 0 && e < BOWL && abs(loop_y(p.y) - RING) < BOWL_L; }
 fn deck_at(p: vec2f) -> bool { let y = loop_y(p.y); for (var i = 0; i < CROSS_N; i++) { if (CROSS[i].z > .5) { let d = abs(y - CROSS[i].x); if (min(d, PERIOD - d) < CROSS[i].y + 2.6) { return true; } } } return false; }
 fn in_band(x: f32) -> bool { return abs(x - MAP_WALL) < HALF; }
-fn ground_height(p: vec2f) -> f32 { if (in_bowl(p)) { return rim(p.y) * (1 - smoothstep(0.0, BOWL, abs(p.x - MAP_WALL) - HALF)); } if (!in_band(p.x) || deck_at(p)) { return 0.0; } return depth(p.y); }
+fn ground_height(p: vec2f) -> f32 { if (p.x > 2300) { return wild_height(p); } if (in_bowl(p)) { return rim(p.y) * (1 - smoothstep(0.0, BOWL, abs(p.x - MAP_WALL) - HALF)); } if (!in_band(p.x) || deck_at(p)) { return 0.0; } return depth(p.y); }
 fn damp_at(z: f32) -> f32 { return max(max(z, .8 * smoothstep(0, .25, z)) * F.wet, F.air.z); }
 /** نور سيارتي: دائرتان قدامها، تكمّل بعيد وتخف */
 fn headlight(rel: vec3f, n: vec3f) -> vec3f {
@@ -28,14 +48,17 @@ fn night() -> f32 { return smoothstep(.3, .9, F.airLow.w); }
 /** أعمدة الشوارع: بقعة تحت كل عمود، ونور عام من المدينة */
 fn pools(y: f32, d: f32, wide: f32) -> f32 { let a = (fract(y / LAMP_GAP + .5) - .5) * LAMP_GAP; let b = max(abs(d) - 3, 0.0); return exp(-a * a / 260 - b * b / wide); }
 fn street(p: vec2f) -> vec3f {
-  if (F.airLow.w < .3) { return vec3f(0); } let x = loop_x(p.x); var e = 1.5 * pools(p.y, x - MAP_WALL, 90) + 1.35 * pools(p.y, x - OLAYA, 80); let s = abs(abs(x - MAP_WALL) - SERVICE) - 2; e += .55 * exp(-max(s, 0.0) * max(s, 0.0) / 30); let y = loop_y(p.y); for (var i = 0; i < CROSS_N; i++) { var d = abs(y - CROSS[i].x); d = max(min(d, PERIOD - d) - CROSS[i].y * .5, 0.0); e += .7 * exp(-d * d / 60) * (.6 + .4 * cos(p.x * .1745)); }
-  let q = p - vec2f(YARD_AT.x, YARD_AT.y + round((p.y - YARD_AT.y) / PERIOD) * PERIOD); e += 1.5 * exp(-dot(q, q) / 1500); return vec3f(1, .76, .47) * (e + .13) * night();
+  if (F.airLow.w < .3) { return vec3f(0); } let s0 = spot(p); let x = select(1e4, s0.x, s0.ok); let yr = loop_y(p.y) - RING; let ring = select(0.0, 1.0, p.x < END && p.x > CITY_WEST - CITY_WIDE); var e = 1.35 * ring * pools(p.x, yr, 90) + 1.5 * pools(p.y, p.x - MAP_WALL, 90) + 1.35 * select(pools(p.y, x - OLAYA, 80), 0.0, !s0.ok); let st = vec2f(p.x, loop_y(p.y)) - STATION; if (dot(st, st) < 14400) { let a = max(abs(st - vec2f(0, 8)) - vec2f(17, 8), vec2f(0)); let b = max(abs(st - vec2f(4, -15)) - vec2f(17, 1), vec2f(0)); let g = st / vec2f(50, 36); e += 1.6 * exp(-dot(a, a) / 60) + 1.0 * exp(-dot(b, b) / 30) + .35 * exp(-dot(g, g)); } let s = abs(abs(x - MAP_WALL) - SERVICE) - 2; e += .55 * exp(-max(s, 0.0) * max(s, 0.0) / 30); let y = loop_y(p.y); for (var i = 0; i < CROSS_N; i++) { var d = abs(y - CROSS[i].x); d = max(min(d, PERIOD - d) - CROSS[i].y * .5, 0.0); e += .7 * exp(-d * d / 60) * (.6 + .4 * cos(p.x * .1745)) * select(0.0, 1.0, s0.ok); }
+  let q = p - vec2f(YARD_AT.x, YARD_AT.y + round((p.y - YARD_AT.y) / PERIOD) * PERIOD); e += 1.5 * exp(-dot(q, q) / 1500); return vec3f(1, .76, .47) * (e + select(.02, .13, s0.ok)) * night();
 }
 /** ظل المباني: محسوب لشمس الظهر، ووقت المغرب الشوارع كلها ظل */
-fn shade_at(p: vec2f) -> f32 { let s = textureSampleLevel(shadeTex, linearRepeat, vec2f((p.x - CITY_WEST) / CITY_WIDE, p.y / PERIOD), 0).r; return mix(s, min(s, .22), smoothstep(.45, .2, F.sunDir.z)); }
+fn shade_at(p: vec2f) -> f32 { let q = spot(p); if (!q.ok) { return 1.0; } let s = textureSampleLevel(shadeTex, linearRepeat, city_uv(q), 0).r; return mix(s, min(s, .22), smoothstep(.45, .2, F.sunDir.z)); }
 
 struct SandOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @location(1) p: vec2f, @location(2) n: vec3f }
-@vertex fn sand_vertex(@location(0) g: vec2f, @location(1) at: vec2f, @location(2) size: vec2f) -> SandOut { let p = at + g * size.x / 16; var o: SandOut; o.rel = vec3f(p, 0) - V.cam; o.p = p; o.pos = V.viewProj * vec4f(o.rel, 1); o.n = vec3f(0, 0, 1); return o; }
+@vertex fn sand_vertex(@location(0) g: vec2f, @location(1) at: vec2f, @location(2) size: vec2f) -> SandOut {
+  let cell = size.x / 16; var p = at + g * cell; let far = distance(p, V.cam.xy); let m = smoothstep(.66, .96, far / size.y); p -= fract(g * .5) * 2 * cell * m; let z = wild_height(p); var o: SandOut; o.rel = vec3f(p, z) - V.cam; o.p = p; o.pos = V.viewProj * vec4f(o.rel, 1); o.n = vec3f(0, 0, 1);
+  if (p.x > 2290) { let e = max(.6, cell * .5); o.n = normalize(vec3f(z - wild_height(p + vec2f(e, 0)), z - wild_height(p + vec2f(0, e)), e)); } return o;
+}
 /** أرض الخندق: شريط بطول العالم، ثلاث لفات */
 @vertex fn band_vertex(@builtin(instance_index) id: u32, @location(0) at: vec4f) -> SandOut { let y = at.y + (floor(V.cam.y / PERIOD) + f32(id) - 1) * PERIOD; var o: SandOut; o.rel = vec3f(at.x, y, at.z) - V.cam; o.p = vec2f(at.x, y); o.n = normalize(vec3f(0, -at.w, 1)); o.pos = V.viewProj * vec4f(o.rel, 1); return o; }
 
@@ -59,23 +82,33 @@ fn dashes(s: f32, pl: f32) -> f32 { let q = fract(s / 9) * 9; return mix(smooths
 /** بُعد داخل مستطيل طريق: موجب جوّا */
 fn cross_in(y: f32) -> vec2f { var b = -1e3; var w = 0.0; for (var i = 0; i < CROSS_N; i++) { var d = y - CROSS[i].x; d -= round(d / PERIOD) * PERIOD; let e = CROSS[i].y - abs(d); if (e > b) { b = e; w = d; } } return vec2f(b, w); }
 
-struct Paint { base: vec3f, n: vec3f, rough: f32, spec: f32, tar: f32 }
+struct Paint { base: vec3f, n: vec3f, rough: f32, spec: f32, tar: f32, sand: f32 }
+fn rg(p: vec2f, dx: vec2f, dy: vec2f, size: f32) -> vec4f { return textureSampleGrad(ripple, linearRepeat, p / size, dx / size, dy / size); }
+/** رمل البر: تموج وحبيبات وآثار كفرات، يخف مع البعد */
+fn sand_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f) -> Paint {
+  let c1 = V.cam.xy; let r1 = textureSampleGrad(ripple, linearRepeat, turned(rel.xy, .5) / 1.9 + fract(turned(c1, .5) / 1.9), turned(dx, .5) / 1.9, turned(dy, .5) / 1.9).xyz * 2 - 1; let r2 = textureSampleGrad(ripple, linearRepeat, turned(rel.xy, -.35) / 5.3 + fract(turned(c1, -.35) / 5.3), turned(dx, -.35) / 5.3, turned(dy, -.35) / 5.3).xyz * 2 - 1; let r3 = textureSampleGrad(ripple, linearRepeat, near_uv(rel.xy, .43), dx / .43, dy / .43).xyz * 2 - 1; let patch_ = rg(p, dx, dy, 71).b; let big = rg(turned(p, 1.1), turned(dx, 1.1), turned(dy, 1.1), 233).b;
+  let steep = smoothstep(.36, .56, length(n0.xy) / n0.z); let fine = (1 - steep * .85) * (.45 + .9 * smoothstep(.34, .66, patch_)); var bump = (r1.xy * .42 + r2.xy * .26) * fine + r3.xy * .16 * smoothstep(26, 5, far); var pressed = 0.0; var rim_ = 0.0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far);
+  if (seen > 0) { let e = max(.05, max(length(dx), length(dy)) * .5); let c = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).rg; let hx = textureSampleLevel(trackTex, linearRepeat, (p + vec2f(e, 0)) / 102.4, 0).rg - textureSampleLevel(trackTex, linearRepeat, (p - vec2f(e, 0)) / 102.4, 0).rg; let hy = textureSampleLevel(trackTex, linearRepeat, (p + vec2f(0, e)) / 102.4, 0).rg - textureSampleLevel(trackTex, linearRepeat, (p - vec2f(0, e)) / 102.4, 0).rg; let k = vec2f(-.075, .045); bump += vec2f(-dot(hx, k), -dot(hy, k)) / (2 * e) * seen; pressed = c.x * seen; rim_ = c.y * seen; bump *= 1 - .35 * pressed; }
+  var o: Paint; o.n = normalize(mix(normalize(n0 + vec3f(bump, 0)), n0, smoothstep(120, 700, far) * .6)); let tone = (big - .5) * .34 + (patch_ - .5) * .26; var base = MAP_SAND * (1 + tone) * mix(vec3f(1), vec3f(1.04, .97, .90), steep); base = mix(base, base * vec3f(.92, .86, .80), sat(rim_ * .5)) * (1 - .20 * pressed); base *= 1 + (r3.x + r3.y) * .06 * smoothstep(30, 8, far); o.base = base; o.rough = .85; o.spec = .35; o.tar = 0; o.sand = 1; return o;
+}
 /** اللون والملمس لنقطة على أرض المدينة */
-fn city_paint(p: vec2f, rel: vec3f, far: f32) -> Paint {
-  let x = loop_x(p.x); let y = loop_y(p.y); let c = (textureSample(classTex, linearRepeat, vec2f((p.x - CITY_WEST) / CITY_WIDE, p.y / PERIOD)) * 255 - 127.5) / 127.5 * 8; let px = max(max(fwidth(p.x), fwidth(p.y)), 1e-4); let pl = max(fwidth(p.y), 1e-4); let pc = max(fwidth(p.x), 1e-4);
+fn city_paint(p: vec2f, rel: vec3f, far: f32, nw: vec3f) -> Paint {
+  let s0 = spot(p); let dx = dpdx(p); let dy = dpdy(p); let x = select(1e4, s0.x, s0.ok); let y = loop_y(p.y); let uvs = vec2f(CITY_WIDE, CITY); let c = select(vec4f(-8), (textureSampleGrad(classTex, linearRepeat, city_uv(s0), dx / uvs, dy / uvs) * 255 - 127.5) / 127.5 * 8, s0.ok); let px = max(max(fwidth(p.x), fwidth(p.y)), 1e-4); let pl = max(fwidth(p.y), 1e-4); let pc = max(fwidth(p.x), 1e-4);
   let grit = ripples(near_uv(rel.xy, 1.9)).b; let r3 = ripples(near_uv(rel.xy, .43)).xyz * 2 - 1; let big = ripples(p / 71.0).b; let wide = ripples(p / vec2f(31.0, 190.0)).b; let close = smoothstep(40, 8, far);
-  let od = x - OLAYA; let sd = abs(x - MAP_WALL) - SERVICE; let ci = cross_in(y); let olaya = OLAYA_W - abs(od); let quiet = y > QUIET_A && y < QUIET_B; let serve = select(SERVICE_W - abs(sd), -1e3, quiet); let main_ = max(olaya, max(serve, ci.x)); let yq = vec2f(x - YARD_AT.x, max(abs(y - YARD_AT.y) - YARD_L, 0.0)); let yard = YARD_R - length(yq); let gore = select(min(.95 - abs(abs(x - MAP_WALL) - HALF - .78), -ci.x - 5), -1.0, quiet); let cw = ci.x + abs(ci.y);
+  let od = x - OLAYA; let sd = abs(x - MAP_WALL) - SERVICE; var ci = cross_in(y); if (!s0.ok) { ci = select(vec2f(-1e3, 0), vec2f(21 - abs(y - RING), y - RING), p.x > 0 && p.x < END - 40); } let onring = abs(y - RING) < 24; let olaya = OLAYA_W - abs(od); let quiet = y > QUIET_A && y < QUIET_B; let serve = select(SERVICE_W - abs(sd), -1e3, quiet); let main_ = max(olaya, max(serve, ci.x)); let yq = vec2f(x - YARD_AT.x, max(abs(y - YARD_AT.y) - YARD_L, 0.0)); let yard = YARD_R - length(yq); let east = east_road(p); let gore = select(min(.95 - abs(abs(x - MAP_WALL) - HALF - .78), -ci.x - 5), -1.0, quiet); let cw = ci.x + abs(ci.y);
   // الجزيرة الوسطية في العليا تنقطع عند التقاطعات
-  let isle = max(select(-1.0, min(1.25 - abs(od), -ci.x - 9), olaya > 0), max(gore, select(-1.0, min(1.15 - abs(ci.y), min(abs(od) - OLAYA_W, abs(x - MAP_WALL) - SERVICE - SERVICE_W) - 9), cw > 20 && ci.x > 0))); let road = max(max(c.x, main_), yard); let on = smoothstep(-px * .5, px * .5, road) * (1 - smoothstep(-px * .5, px * .5, isle));
+  let isle = max(select(-1.0, min(1.25 - abs(od), -ci.x - 9), olaya > 0), max(gore, select(-1.0, min(1.15 - abs(ci.y), min(abs(od) - OLAYA_W, abs(x - MAP_WALL) - SERVICE - SERVICE_W) - 9), cw > 20 && ci.x > 0 && p.x < END - 70))); let road = max(max(max(c.x, main_), yard), east); let on = smoothstep(-px * .5, px * .5, road) * (1 - smoothstep(-px * .5, px * .5, isle));
   var o: Paint; var tar = vec3f(.075, .073, .072) * (.97 + .40 * (grit - .5) * close + .16 * (wide - .5) + .10 * (big - .5));
   // خطوط الشوارع الكبيرة
   var white = 0.0; var gold = 0.0; let clear_ = smoothstep(1.5, 2.5, -ci.x); let clearO = smoothstep(.5, 1.5, abs(od) - OLAYA_W) * smoothstep(.2, 1.0, abs(sd) - SERVICE_W);
   if (olaya > 0) { let a = abs(od); white += (stripe(a - 5.25, .14, pc) + stripe(a - 8.55, .14, pc) + stripe(a - 11.75, .14, pc)) * dashes(y, pl) * clear_ + stripe(a - 14.35, .14, pc) * clear_; gold += stripe(a - 1.65, .14, pc) * clear_; }
   else if (serve > 0) { white += stripe(sd, .13, pc) * dashes(y, pl) * clear_ + stripe(abs(sd) - 4.85, .13, pc) * clear_; }
-  if (ci.x > 0 && (abs(x - MAP_WALL) > SERVICE + SERVICE_W || abs(x - MAP_WALL) < HALF + 1.5)) { let a = abs(ci.y); let w = ci.x + a; gold += stripe(a - .17, .12, pl) * clearO; let ln = max(round(a / 3.65), 1.0); white += stripe(a - ln * 3.65, .14, pl) * step(ln * 3.65, w - 1.6) * dashes(p.x, pc) * clearO + stripe(ci.x - .4, .14, pl) * clearO; }
+  if (ci.x > 0 && (onring || abs(x - MAP_WALL) > SERVICE + SERVICE_W || abs(x - MAP_WALL) < HALF + 1.5)) { let a = abs(ci.y); let w = ci.x + a; gold += stripe(a - .17, .12, pl) * clearO; let ln = max(round(a / 3.65), 1.0); white += stripe(a - ln * 3.65, .14, pl) * step(ln * 3.65, w - 1.6) * dashes(p.x, pc) * clearO + stripe(ci.x - .4, .14, pl) * clearO; }
   // خطوط المشاة قبل التقاطع
   if (olaya > .5 && -ci.x > 2.2 && -ci.x < 6.4 && isle < 0) { white += mix(step(.5, fract(od / 1.1)), .5, smoothstep(.3, 1.1, pc)) * smoothstep(2.2, 2.5, -ci.x) * smoothstep(5.4, 5.1, -ci.x) + stripe(-ci.x - 6.1, .35, pl); }
   if (ci.x > .5 && abs(od) - OLAYA_W > 1.2 && abs(od) - OLAYA_W < 5.4) { let q = abs(od) - OLAYA_W; white += mix(step(.5, fract(ci.y / 1.1)), .5, smoothstep(.3, 1.1, pl)) * smoothstep(1.2, 1.5, q) * smoothstep(4.4, 4.1, q); }
+  // خط أبيض على طرفي المخارج والساحة
+  if (quiet && main_ < 0 && c.x > 0 && abs(y - RING) < 600) { white += stripe(c.x - .55, .15, px); } if (east > 0 && ci.x < 0) { white += stripe(east - .6, .15, px); }
   let scuff = .60 + .40 * smoothstep(.34, .56, grit); let parking = smoothstep(-px, px, min(c.w, 1.5)) * (1 - step(0.0, main_));
   if (parking > 0) { white += (stripe(fract(p.x / 2.7) * 2.7 - 1.35, .11, pc) * step(.35, fract(p.y / 17)) ) * parking * step(.6, c.w); }
   tar = mix(tar, vec3f(.60, .60, .58), sat(white) * scuff); tar = mix(tar, vec3f(.62, .39, .05), sat(gold) * scuff);
@@ -85,10 +118,12 @@ fn city_paint(p: vec2f, rel: vec3f, far: f32) -> Paint {
   let walk = mix(vec3f(.36, .315, .26), vec3f(.27, .20, .165), step(.5, fract(p.x / 6.4 + .25 * step(.5, fract(p.y / 6.4))))) * (1 + ((tile - .5) * .20 - joint * .32) * smoothstep(26, 9, far)); let plot = vec3f(.345, .305, .25) * (.86 + .34 * (big - .5) + .2 * (grit - .5) * close);
   var land = mix(walk, plot, smoothstep(3.6, 3.9, -road)); land = mix(land, vec3f(.42, .405, .37) * (.95 + .2 * (grit - .5)), smoothstep(.34 + px, .34 - px * .2, e)); // الحافة
   let green = smoothstep(-.3, .5, max(c.y, select(min(isle - .45, 1.0), -1.0, gore > -.5)) + (grit - .5) * .5); let grass = vec3f(.088, .108, .044) * (.72 + .55 * grit * close + .6 * (big - .5) + .25); land = mix(land, grass, green * step(.42, e));
+  // برا المدينة رمل، يزحف على طرف الأسفلت
+  if (!s0.ok) { let g = sand_paint(p, rel, far, nw, dx, dy); let creep = (big - .5) * 1.6 + (grit - .5) * .8; let edge = smoothstep(-.12, .12, road + creep * smoothstep(3.0, 0.0, road) - .5); let dust = smoothstep(4.0, .3, road + creep) * .35; o = g; o.base = mix(g.base, mix(tar, MAP_SAND * .9, dust), edge * on); o.tar = edge * on; o.n = normalize(mix(g.n, normalize(vec3f((vec2f(grit, big) - .5) * .10 * smoothstep(50, 10, far), 1)), o.tar)); o.rough = mix(.85, .50, o.tar); o.spec = mix(.35, 1.0, o.tar); o.sand = 1 - o.tar; return o; }
   // تحت الحافة ظل خفيف
   tar *= 1 - .25 * exp(-max(road, 0.0) * 5) * step(isle, 0.0); o.base = mix(land, tar, on); o.tar = on; o.n = normalize(vec3f((vec2f(grit, big) - .5) * .10 * smoothstep(50, 10, far) + r3.xy * .10 * green * (1 - on) * smoothstep(26, 5, far), 1)); o.rough = mix(.82, .50, on); o.spec = mix(.45, 1.0, on); return o;
 }
-fn kerb_ao(p: vec2f) -> f32 { let b = textureSampleLevel(classTex, linearRepeat, vec2f((p.x - CITY_WEST) / CITY_WIDE, p.y / PERIOD), 0).b; return 1 - .45 * smoothstep(.02, .5, b); }
+fn kerb_ao(p: vec2f) -> f32 { let q = spot(p); if (!q.ok) { return 1.0; } let b = textureSampleLevel(classTex, linearRepeat, city_uv(q), 0).b; return 1 - .45 * smoothstep(.02, .5, b); }
 /** لون طريق الملك فهد نفسه: أربع مسارات في كل اتجاه */
 fn high_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f) -> Paint {
   let d = p.x; let mir = MAP_OTHER - d; let side = select(d, mir, d < MAP_WALL); let px = max(fwidth(d), 1e-4); let pl = max(fwidth(p.y), 1e-4); let grit = ripples(near_uv(rel.xy, 1.9)).b; let seam = ripples(vec2f(p.y / 190, side / 31)).b; let big = ripples(vec2f(p.y / 60, side / 24)).b; let worn = exp(-pow((abs(fract(side / MAP_LANE) - .5) * MAP_LANE - .85) / .34, 2)); let close = smoothstep(40, 8, far);
@@ -98,16 +133,16 @@ fn high_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f) -> Paint {
 }
 /** إضاءة الأرض: شمس وظل مبانٍ وأنوار الشوارع، والبلل يلمع */
 fn ground_lit(i: SandOut, pix: vec2f, q: Paint, sun0: f32, ao: f32, lamp: vec3f) -> vec4f {
-  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let w = i.rel + V.cam; var base = q.base; var n = q.n; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far) * step(abs(w.z - F.carPos.z), 3.0); let pressed = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).r * seen; base = mix(base, vec3f(.011), sat(pressed * 1.15) * .86);
+  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let w = i.rel + V.cam; var base = q.base; var n = q.n; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far) * step(abs(w.z - F.carPos.z), 3.0); let pressed = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).r * seen; base = mix(base, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - q.sand));
   let damp = damp_at(0); let pool = smoothstep(.56, .70, ripples(p / 23.0).b * .65 + ripples(p / 6.1).b * .35) * damp * q.tar; base *= 1 - .42 * damp; n = normalize(mix(n, i.n, pool * .9)); let rough = mix(q.rough, .10, max(damp * .55, pool)); let uc = under_car(w);
   let sun = sun0 * sun_car(w + i.n * .01, pix) * mix(1.0, uc, .6); let nl = max(dot(n, F.sunDir), 0); let E = F.sunColor * F.sun * sun; let h = normalize(F.sunDir + v); let glint = ggx(sat(dot(n, h)), max(dot(n, F.sunDir), .02), max(dot(n, v), .05), rough) * fresnel1(.04, sat(dot(v, h)));
   var c = base * (ambient_eval(ambient_fetch(vec2f(0), .2), n) * ao * beside_sky(i.rel) * uc + E * nl * .31831) + E * nl * glint * q.spec; let g = sat(1 - dot(v, n)); var f = q.tar * mix(.02 + .20 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)); let r = reflect(-v, n); let low = asin(clamp(dot(v, i.n), 0, 1)); f = max(f, q.tar * .6 * F.air.x * (1 - F.airTop.w) * smoothstep(.016, .006, low) * smoothstep(140, 320, far));
   c = mix(c, sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))) * uc * mix(.55, 1.0, ao), sat(f)); let lit = headlight(i.rel, n) + lamp; c += base * lit * 1.25 + lit * q.tar * (.012 + .10 * damp * pow(g, 3.0)); return vec4f(c, 1);
 }
 @fragment fn sand_fragment(i: SandOut) -> @location(0) vec4f {
-  let q = city_paint(i.p, i.rel, length(i.rel)); let ao = kerb_ao(i.p); let lamp = street(i.p); let s = shade_at(i.p); if ((in_band(i.p.x) && !deck_at(i.p)) || in_bowl(i.p)) { discard; } return ground_lit(i, i.pos.xy, q, s, ao, lamp);
+  let q = city_paint(i.p, i.rel, length(i.rel), normalize(i.n)); let ao = kerb_ao(i.p); let lamp = street(i.p); var s = shade_at(i.p); var amb = ao; let gx = dpdx(i.p) / 1024; let gy = dpdy(i.p) / 1024; if (i.p.x > 2300) { let k = sat(sands(i.p) * 1.5); let g = textureSampleGrad(sunGround, linearRepeat, i.p / 1024, gx, gy); s = mix(1.0, g.b, k); amb = mix(1.0, g.a, k); } if ((in_band(i.p.x) && !deck_at(i.p)) || in_bowl(i.p)) { discard; } return ground_lit(i, i.pos.xy, q, s, amb, lamp);
 }
-@fragment fn bowl_fragment(i: SandOut) -> @location(0) vec4f { var q = city_paint(i.p, i.rel, length(i.rel)); q.n = normalize(q.n + vec3f(i.n.xy, 0)); return ground_lit(i, i.pos.xy, q, shade_at(i.p), 1.0, street(i.p)); }
+@fragment fn bowl_fragment(i: SandOut) -> @location(0) vec4f { var q = city_paint(i.p, i.rel, length(i.rel), normalize(i.n)); q.n = normalize(q.n + vec3f(i.n.xy, 0)); return ground_lit(i, i.pos.xy, q, shade_at(i.p), 1.0, street(i.p)); }
 @fragment fn band_fragment(i: SandOut) -> @location(0) vec4f {
   let q = high_paint(i.p, i.rel, length(i.rel), i.n); let z = i.rel.z + V.cam.z; let wall = HALF - abs(i.p.x - MAP_WALL); let mid = abs(i.p.x - MAP_WALL);
   // ظل جدار الخندق والجسر فوقه

@@ -3,8 +3,9 @@
 import { OTHER, OURS, WALL } from '../map.ts';
 import { centrePoint, surfacePoint, Track, type CentrePoint, type Solid, type StagePoint, type SurfacePoint, type Vec3 } from './track.ts';
 import { DesertTrack } from './desert.ts';
-import { BOWL, City, CROSS, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, QUIET, rim, SERVICE, SERVICE_W, WEST, WIDE } from './city.ts';
+import { BOWL, City, CITY, CROSS, END, eastRoad, PLAZA, RAMPS, RAMP_W, RING, sands, source, taas, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, QUIET, rim, SERVICE, SERVICE_W, SPLIT, WEST, WIDE } from './city.ts';
 
+export { RING, STATION, TAAS } from './city.ts';
 export const PERIOD = LOOP, LINE_DY = 4, LINE_N = PERIOD / LINE_DY; const TAU = Math.PI * 2;
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mod = (y: number) => y - Math.floor(y / PERIOD) * PERIOD, hyp = Math.hypot;
 /** ساحة التفحيط: أرض فاضية بين طريق الملك فهد والعليا، شمال المملكة */
@@ -31,15 +32,19 @@ export class World extends DesertTrack {
   // ---------------------------------------------------------------- الطرق
   private lay() {
     const line = (x: number, a = 0, b = PERIOD, n = 32) => Array.from({ length: n + 1 }, (_, k) => [x, a + (b - a) * k / n, 0]);
-    this.add('العليا', OLAYA_W, 3, line(OLAYA)); for (const [e, name] of [[1, 'خدمة الملك فهد'], [-1, 'خدمة الملك فهد غرب']] as [number, string][]) { this.add(name, SERVICE_W, 1, line(MID + e * SERVICE, 0, QUIET[0])); this.add(name + ' ٢', SERVICE_W, 1, line(MID + e * SERVICE, QUIET[1], PERIOD, 4)); }
-    for (const c of CROSS) for (const y of c.y ? [c.y] : [0, PERIOD]) { const row = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, k) => [a + (b - a) * k / n, y, 0]); if (c.over) this.add(c.name, c.w, 3, row(WEST, WEST + WIDE, 16), [TRENCH[0] - .4, TRENCH[1] + .4]); else { this.add(c.name + ' غرب', c.w, 3, row(WEST, MID - SERVICE - SERVICE_W, 8)); this.add(c.name, c.w, 3, row(MID + SERVICE + SERVICE_W, WEST + WIDE, 8)); } }
+    this.add('العليا', OLAYA_W, 3, line(OLAYA, 0, CITY)); for (const [e, name] of [[1, 'خدمة الملك فهد'], [-1, 'خدمة الملك فهد غرب']] as [number, string][]) { this.add(name, SERVICE_W, 1, line(MID + e * SERVICE, 0, QUIET[0])); this.add(name + ' ٢', SERVICE_W, 1, line(MID + e * SERVICE, QUIET[1], CITY, 4)); }
+    for (const c of CROSS) for (const y of c.y ? [c.y] : [0, PERIOD]) { const row = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, k) => [a + (b - a) * k / n, y, 0]); if (c.over) this.add(c.name, c.w, 3, row(WEST, c.y === RING ? END : WEST + WIDE, c.y === RING ? 44 : 16), [TRENCH[0] - .4, TRENCH[1] + .4]); else { this.add(c.name + ' غرب', c.w, 3, row(WEST, MID - SERVICE - SERVICE_W, 8)); this.add(c.name, c.w, 3, row(MID + SERVICE + SERVICE_W, WEST + WIDE, 8)); } }
+    for (const r of RAMPS) { const o = { x: 0, y: 0 }; void o; this.add(r.name, RAMP_W, 1, r.p.map(q => [q[0], q[1], q[2] ?? 0]), undefined, true); }
+    this.add('ساحة الثمامة', PLAZA, 1, [[END - 4, RING, 0], [END + 4, RING, 0]]);
     this.add('yard', YARD_R, 4, line(YARD_X, YARD_Y - YARD_L, YARD_Y + YARD_L, 4));
   }
   /** داخل الساحة أو على طرفها؟ */
   inYard(x: number, y: number, more = 0) { const n = this.near(x, y); return n.way?.name === 'yard' && n.a < YARD_R + more; }
-  private add(name: string, w: number, lanes: number, P: number[][], air?: [number, number]) {
-    const x: number[] = [], y: number[] = [], z: number[] = [], at = (i: number) => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), l = hyp(c[0] - b[0], c[1] - b[1]), n = Math.max(2, Math.round(l / 2)), t0 = 0, k = (p: number[], q: number[]) => Math.sqrt(hyp(p[0] - q[0], p[1] - q[1])) || 1e-3, t1 = t0 + k(a, b), t2 = t1 + k(b, c), t3 = t2 + k(c, d); for (let j = 0; j < n; j++) { const t = t1 + (t2 - t1) * j / n, f = (m: number) => { const A = ((t1 - t) * a[m] + (t - t0) * b[m]) / (t1 - t0), B = ((t2 - t) * b[m] + (t - t1) * c[m]) / (t2 - t1), C = ((t3 - t) * c[m] + (t - t2) * d[m]) / (t3 - t2), D = ((t2 - t) * A + (t - t0) * B) / (t2 - t0), E = ((t3 - t) * B + (t - t1) * C) / (t3 - t1); return ((t2 - t) * D + (t - t1) * E) / (t2 - t1); }; x.push(f(0)); y.push(f(1)); const u = j / n; z.push(b[2] + (c[2] - b[2]) * u * u * (3 - 2 * u)); } } const e = P[P.length - 1]; x.push(e[0]); y.push(e[1]); z.push(e[2]);
+  private add(name: string, w: number, lanes: number, P: number[][], air?: [number, number], ramp = false) {
+    const x: number[] = [], y: number[] = [], z: number[] = [], at = (i: number) => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), l = hyp(c[0] - b[0], c[1] - b[1]), n = Math.max(2, Math.round(l / 2)), t0 = 0, k = (p: number[], q: number[]) => Math.sqrt(hyp(p[0] - q[0], p[1] - q[1])) || 1e-3, t1 = t0 + k(a, b), t2 = t1 + k(b, c), t3 = t2 + k(c, d); for (let j = 0; j < n; j++) { const t = t1 + (t2 - t1) * j / n, f = (m: number) => { const A = ((t1 - t) * a[m] + (t - t0) * b[m]) / (t1 - t0), B = ((t2 - t) * b[m] + (t - t1) * c[m]) / (t2 - t1), C = ((t3 - t) * c[m] + (t - t2) * d[m]) / (t3 - t2), D = ((t2 - t) * A + (t - t0) * B) / (t2 - t0), E = ((t3 - t) * B + (t - t1) * C) / (t3 - t1); return ((t2 - t) * D + (t - t1) * E) / (t2 - t1); }; x.push(f(0)); y.push(f(1)); const u = j / n; z.push(b[2] + (c[2] - b[2]) * (ramp ? u : u * u * (3 - 2 * u))); } } const e = P[P.length - 1]; x.push(e[0]); y.push(e[1]); z.push(e[2]);
     const n = x.length, W: Way = { name, w, ww: new Float32Array(n).fill(w), lanes, n, x: new Float32Array(x), y: new Float32Array(y), z: new Float32Array(n), h: new Float32Array(n), s: new Float32Array(n), air: new Uint8Array(n) }; for (let i = 0; i < n; i++) { let a = 0, b = 0; for (let k = -9; k <= 9; k++) { const j = clamp(i + k, 0, n - 1), g = Math.exp(-k * k / 40); a += z[j] * g; b += g; } W.z[i] = a / b; const p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1); W.h[i] = Math.atan2(x[q] - x[p], y[q] - y[p]); W.s[i] = i ? W.s[i - 1] + hyp(x[i] - x[i - 1], y[i] - y[i - 1]) : 0; if (air && x[i] >= air[0] && x[i] <= air[1]) W.air[i] = 1; }
+    if (ramp) for (let k = 0; k < 90; k++) for (let i = 1, p = W.z[0]; i < n - 1; i++) { const q = W.z[i]; W.z[i] = (p + 2 * q + W.z[i + 1]) / 4; p = q; }
+    if (ramp) for (let i = 0; i < n; i++) { const g = this.land(x[i], y[i]), up = W.z[i]; W.air[i] = up > .25 ? 1 : 0; W.z[i] = up > .02 ? Math.max(up, g) : g; }
     const id = this.ways.push(W) - 1; for (let i = 0; i < n - 1; i++) { const r = w + EDGE + 1, a = Math.floor((Math.min(x[i], x[i + 1]) - r) / 16), b = Math.floor((Math.max(x[i], x[i + 1]) + r) / 16), c = Math.floor((Math.min(y[i], y[i + 1]) - r) / 16), d = Math.floor((Math.max(y[i], y[i + 1]) + r) / 16); for (let p = a; p <= b; p++) for (let q = c; q <= d; q++) { const k = (p + 512) * 1024 + q, l = this.cells.get(k); if (l) l.push(id * 65536 + i); else this.cells.set(k, [id * 65536 + i]); } }
   }
   private readonly along1 = { h: 0, d: 0 }; private readonly near1: Near = { a: 1e9, d: 0, z: 0, w: 0, way: null, i: 0, u: 0 }; private readonly foot1 = { d: 0, s: 0, z: 0, h: 0 };
@@ -64,16 +69,21 @@ export class World extends DesertTrack {
   /** سيارة داخل الخندق: كاميرتها تبقى بين جداريه */
   keepIn(cx: number, x: number, cy: number, y: number, z: number): number { const [a, b] = TRENCH, m = .8; if (cx < a || cx > b || z > -.35 || !walled(cy) && !walled(y)) return x; return clamp(x, a + m, b - m); }
   /** الأرض بدون الجسور */
-  land(x: number, y: number): number { const e = Math.max(TRENCH[0] - x, x - TRENCH[1]); if (e > BOWL) return 0; const r = e > 0 ? rim(y) : 0; if (r < -.01) return r * (1 - sst(0, BOWL, e)); if (e > 1) return 0; const z = depth(y); return e <= 0 ? z : z < -WALLED ? 0 : z * (1 - sst(0, 1, e)); }
-  override ground(x: number, y: number): number { return this.zq > -1.7 && deckAt(x, y) ? 0 : this.land(x, y); }
+  land(x: number, y: number): number { if (x > 2300) { const k = sands(x, y); return (k > 0 ? k * this.dune(x, y) : 0) + taas(x, y); } const e = Math.max(TRENCH[0] - x, x - TRENCH[1]); if (e > BOWL) return 0; const r = e > 0 ? rim(y) : 0; if (r < -.01) return r * (1 - sst(0, BOWL, e)); if (e > 1) return 0; const z = depth(y); return e <= 0 ? z : z < -WALLED ? 0 : z * (1 - sst(0, 1, e)); }
+  override ground(x: number, y: number): number { const z = this.zq > -1.7 && deckAt(x, y) ? 0 : this.land(x, y); return x > -400 && x < 460 ? Math.max(z, this.fly(x, y)) : z; }
+  /** أعلى كوبري من كباري الميدان تحت من يسأل، أو −٩٩ */
+  fly(x: number, y: number, o?: { way: Way | null; d: number; i: number; z: number }): number {
+    y = mod(y); let best = -99; if (o) o.way = null; if (x < -400 || x > 460 || y < 9060 || y > 9690) return best; const L = this.cells.get((Math.floor(x / 16) + 512) * 1024 + Math.floor(y / 16)); if (!L) return best;
+    for (const q of L) { const W = this.ways[q >> 16], i = q & 65535; if (!W.air[i] || W.w !== RAMP_W) continue; const ax = W.x[i], ay = W.y[i], bx = W.x[i + 1] - ax, by = W.y[i + 1] - ay, u0 = ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by), u = clamp(u0, 0, 1), ex = x - ax - bx * u0, ey = y - ay - by * u0, a = Math.sqrt(ex * ex + ey * ey), z = W.z[i] + (W.z[i + 1] - W.z[i]) * u; if (u0 < -.12 || u0 > 1.12 || a > RAMP_W + (o ? 3.4 : .35) || z > this.zq + 1.7 || z < best) continue; best = z; if (o) { o.way = W; o.i = i; o.z = z; o.d = ex * by - ey * bx > 0 ? a : -a; } } return best;
+  }
   override height(s: number, d: number): number { return this.ground(d, s); }
   override project(x: number, y: number, _hint = NaN, o: StagePoint = { s: 0, d: 0 }): StagePoint { o.s = y; o.d = x; return o; }
   override sample(s: number, o: CentrePoint = centrePoint()): CentrePoint { o.s = s; o.x = 0; o.y = s; o.z = 0; o.heading = o.curvature = o.slope = o.bank = 0; o.edgeL = o.edgeR = 1e6; o.open = 1; o.lineD = 0; o.lineV = 30; return o; }
   override profile(s: number) { return this.ground(0, s); }
   override toWorld(s: number, d: number, o: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 { o.x = d; o.y = s; o.z = this.ground(d, s); return o; }
-  /** المدينة كلها صلبة تحت الكفر */
-  override surface(_s: number, _d: number, o: SurfacePoint = surfacePoint()): SurfacePoint { o.water = o.patch = o.soft = 0; o.dirt = .05; return o; }
-  /** لا طعوس ولا جو مزارع هنا */ amp(_x: number, _y: number) { return 0; } kind(_x: number, _y: number) { return 0; } mood(_x: number, _y: number) { return 0; }
+  /** على أسفلت أو رصيف؟ برا المدينة رمل */ firm(x: number, y: number): number { if (Math.abs(x - MID) < HALF) return 5; const y0 = mod(y); if (source(x, y, this.src) || (x < WEST + 2 * WIDE && x > WEST - WIDE && (y0 > LOOP - 20 || (y0 > SPLIT && y0 < RING)))) return 5; return eastRoad(x, y); } private readonly src = { x: 0, y: 0 };
+  override surface(s: number, d: number, o: SurfacePoint = surfacePoint()): SurfacePoint { o.water = o.patch = 0; const e = this.firm(d, s); o.soft = e > 0 ? 0 : sst(0, 3.5, -e) * (d > 2300 ? 1 : .5); o.dirt = e > 0 ? .05 : 1; return o; }
+  /** قوة الطعوس */ amp(x: number, y: number) { return sands(x, y); } kind(_x: number, _y: number) { return 0; } mood(_x: number, _y: number) { return 0; }
   /** مساحة فاضية: لا شارع ولا مبنى ولا ساحة */
   free(x: number, y: number, m = 1) { if (this.city.at(x, y)) return false; if (mod(y) > QUIET[0] && mod(y) < QUIET[1] && Math.abs(x - MID) > HALF + 6) { const n = this.near(x, y); return !n.way || n.a > n.w + m; } if (Math.abs(x - MID) < SERVICE + SERVICE_W + m) return false; const n = this.near(x, y); if (n.way && n.a < n.w + m) return false; for (const [a, b] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (this.city.at(x + a, y + b)) return false; return true; }
   /** نقطة على طريق فرعي عند المسافة s، وبُعد d يمينه */
@@ -81,8 +91,6 @@ export class World extends DesertTrack {
   /** أقرب مكان على أسفلت، للرجوع */
   rescue(x: number, y: number): { x: number; y: number; h: number } { const f = this.foot(x, y), q = this.highway.point(f.s, clamp(f.d, -5.4, 5.4)); let best = Math.abs(f.d), o = { x: q.x, y: q.y + y - mod(y), h: f.h }; for (const W of this.ways) if (W.lanes !== 4) for (let i = 6; i < W.n - 6; i += 3) { const l = hyp(W.x[i] - x, W.y[i] - mod(y)); if (l < best) { best = l; o = { x: W.x[i], y: W.y[i] + y - mod(y), h: W.h[i] }; } } return o; }
   override solidsNear(x: number, y: number, r: number, out: Solid[] = []): Solid[] { const y0 = mod(y), off = y - y0; super.solidsNear(x, y0, r, out); if (off) for (let i = 0; i < out.length; i++) out[i] = { ...out[i], y: out[i].y + off }; return out; }
-  /** خريطة الشمس على الأرض: مستوية، فقيمة وحدة تكفي */
-  override field(): Uint16Array[] { return [new Uint16Array(64).map((_, i) => i % 4 > 1 ? 0x3c00 : 0)]; }
 }
 
 /** الخط السريع كطريق مستقل لحركة السيارات: s على طوله و d يمينه */

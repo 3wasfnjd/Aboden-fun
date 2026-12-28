@@ -19,6 +19,8 @@ resi=(cv2.boxFilter(((lab==ix['resi'])).astype(np.float32),-1,(9,9))>.6).astype(
 # غالبية صغيرة تشيل بقايا الكتابة
 def vote(g,r,n=5):
     s=np.stack([cv2.boxFilter((g==i).astype(np.float32),-1,(r,r)) for i in range(n)]); return s.argmax(0).astype(np.uint8)
+# الميدان: مخارجه نرسمها طرق مستقلة في اللعبة، فالأرض تحتها عشب. تبقى طرق الخدمة (برتقالي وأبيض)
+YY,XX=np.ogrid[:HH,:WW]; y_=YY/S; v_=XX/S+V0; tz=cv2.dilate((lab==ix['trunk']).astype(np.uint8),np.ones((5,5)))>0; zone=(y_>8940)&(y_<10080)&(v_>-640)&(v_<576)&(np.abs(v_)>24.5)&(np.abs(y_-9467.5)>22); g[tz&zone&(g==1)]=3
 road0=cv2.morphologyEx((g==1).astype(np.uint8),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))
 g1=vote(g,7); g1[(vote(g,5)==1)]=1; g=g1
 rd=cv2.morphologyEx((g==1).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))); n,cc,st,_=cv2.connectedComponentsWithStats(rd); 

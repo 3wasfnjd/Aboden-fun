@@ -7,8 +7,8 @@ import { newTouch, type Touch } from '../damage/types.ts';
 import type { Car } from './car.ts';
 import type { Traffic, Vehicle } from '../game/traffic.ts';
 import { ROAD, WALL, WORLD } from '../map.ts';
-import { TRENCH, walled, type World } from '../world/world.ts';
-import { CROSS, deckAt, depth, HALF, LOOP, MID, rim } from '../world/city.ts';
+import { TRENCH, walled, type Way, type World } from '../world/world.ts';
+import { barrier, CROSS, deckAt, depth, HALF, LOOP, MID, RAMP_W, rim, RING } from '../world/city.ts';
 /** نقاط محيط السيارة: يمين، وقدام */ const RIM: [number, number][] = [[-1, 1], [0, 1], [1, 1], [-1, .5], [1, .5], [-1, 0], [1, 0], [-1, -.5], [1, -.5], [-1, -1], [0, -1], [1, -1]];
 import { DT } from './params.ts';
 import { turn as turnTo } from './state.ts';
@@ -72,8 +72,12 @@ export class Collider {
     const c = this.car, W = c.track as unknown as World, x = c.pos[0], y = c.pos[1], z = c.pos[2], deep = depth(y), mid = Math.abs(x - MID); if (mid < 4) this.wall(x - WALL, 0, deep);
     if (Math.abs(mid - HALF) < 3.4) { for (const e of [y - 2, y, y + 2]) if (walled(e)) { const over = z > -1.7 && deckAt(x + (mid > HALF ? MID - x : 0) * .3, y); if (!over) for (const q of TRENCH) this.wall(x - q, 0, mid < HALF ? deep : rim(y)); break; } }
     if (z > -1.7 && mid < HALF + 1.5) { const Y = y - Math.floor(y / LOOP) * LOOP; for (const q of CROSS) if (q.over) { let d = Y - q.y; if (d > LOOP / 2) d -= LOOP; for (const e of [-1, 1]) this.wall(-(d - e * (q.w + 2.3)), Math.PI / 2, 0); } }
-    this.houses(W);
+    // حاجز الدائري الوسطي، وأسوار كباري الميدان: من فوق ومن الجنب
+    { const Y = y - Math.floor(y / LOOP) * LOOP - RING; if (z > -1.7 && Math.abs(Y) < 3.4 && barrier(x)) this.wall(-Y, Math.PI / 2, 0); }
+    { const o = this.over; W.fly(x, y, o); const w = o.way; if (w) { const up = o.z - W.land(w.x[o.i], w.y[o.i]); if (up > .5) for (const e of [-1, 1]) { this.wall(o.d - e * (RAMP_W + .25), w.h[o.i], o.z); if (up < 3.6 && z < o.z - 1) this.wall(o.d - e * (RAMP_W + .25), w.h[o.i], W.land(x, y)); } } }
+    if (Math.abs(x) < 4500) this.houses(W);
   }
+  private readonly over = { way: null as Way | null, d: 0, i: 0, z: 0 };
   /** المباني: ١٢ نقطة على محيط السيارة، واللي داخل المبنى تندفع من أقرب جدار */
   private houses(W: World) {
     const c = this.car, R = c.R, p = c.p, x = c.pos[0], y = c.pos[1], C = W.city; if (this.clearFor > 0) { this.clearFor -= Math.hypot(c.vel[0], c.vel[1]) * DT + 1e-4; return; }
