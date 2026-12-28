@@ -3,7 +3,7 @@
 import { OTHER, OURS, WALL } from '../map.ts';
 import { centrePoint, surfacePoint, Track, type CentrePoint, type Solid, type StagePoint, type SurfacePoint, type Vec3 } from './track.ts';
 import { DesertTrack } from './desert.ts';
-import { City, CROSS, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, SERVICE, SERVICE_W, WEST, WIDE } from './city.ts';
+import { BOWL, City, CROSS, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, QUIET, rim, SERVICE, SERVICE_W, WEST, WIDE } from './city.ts';
 
 export const PERIOD = LOOP, LINE_DY = 4, LINE_N = PERIOD / LINE_DY; const TAU = Math.PI * 2;
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mod = (y: number) => y - Math.floor(y / PERIOD) * PERIOD, hyp = Math.hypot;
@@ -11,7 +11,7 @@ const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, ss
 export const YARD_X = 150, YARD_Y = 3896, YARD_L = 24, YARD_R = 40;
 /** هنا الحاجز الوسطي مفتوح؟ */ export const medianOpen = (_y: number) => false;
 const EDGE = .5; export const edgeOf = (_w: number) => EDGE;
-/** طرفا الخندق */ export const TRENCH = [MID - HALF, MID + HALF] as const; /** من هذا العمق يصير فيه جدار */ export const WALLED = .3;
+/** طرفا الخندق */ export const TRENCH = [MID - HALF, MID + HALF] as const; /** من هذا العمق يصير فيه جدار */ export const WALLED = .3; export const walled = (y: number) => rim(y) - depth(y) > WALLED;
 /** طريق فرعي: نقاط كل ٢ م تقريبًا. w نصف عرض الأسفلت، air = كوبري (لا أرض تحته) */
 export interface Way { name: string; /** أوسع نقطة */ w: number; ww: Float32Array; lanes: number; n: number; x: Float32Array; y: Float32Array; z: Float32Array; h: Float32Array; s: Float32Array; air: Uint8Array }
 interface Near { a: number; d: number; z: number; /** نصف عرض الطريق هنا */ w: number; way: Way | null; i: number; u: number }
@@ -30,8 +30,8 @@ export class World extends DesertTrack {
 
   // ---------------------------------------------------------------- الطرق
   private lay() {
-    const line = (x: number, a = 0, b = PERIOD, n = 16) => Array.from({ length: n + 1 }, (_, k) => [x, a + (b - a) * k / n, 0]);
-    this.add('العليا', OLAYA_W, 3, line(OLAYA)); this.add('خدمة الملك فهد', SERVICE_W, 1, line(MID + SERVICE)); this.add('خدمة الملك فهد غرب', SERVICE_W, 1, line(MID - SERVICE));
+    const line = (x: number, a = 0, b = PERIOD, n = 32) => Array.from({ length: n + 1 }, (_, k) => [x, a + (b - a) * k / n, 0]);
+    this.add('العليا', OLAYA_W, 3, line(OLAYA)); for (const [e, name] of [[1, 'خدمة الملك فهد'], [-1, 'خدمة الملك فهد غرب']] as [number, string][]) { this.add(name, SERVICE_W, 1, line(MID + e * SERVICE, 0, QUIET[0])); this.add(name + ' ٢', SERVICE_W, 1, line(MID + e * SERVICE, QUIET[1], PERIOD, 4)); }
     for (const c of CROSS) for (const y of c.y ? [c.y] : [0, PERIOD]) { const row = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, k) => [a + (b - a) * k / n, y, 0]); if (c.over) this.add(c.name, c.w, 3, row(WEST, WEST + WIDE, 16), [TRENCH[0] - .4, TRENCH[1] + .4]); else { this.add(c.name + ' غرب', c.w, 3, row(WEST, MID - SERVICE - SERVICE_W, 8)); this.add(c.name, c.w, 3, row(MID + SERVICE + SERVICE_W, WEST + WIDE, 8)); } }
     this.add('yard', YARD_R, 4, line(YARD_X, YARD_Y - YARD_L, YARD_Y + YARD_L, 4));
   }
@@ -62,9 +62,9 @@ export class World extends DesertTrack {
   // ---------------------------------------------------------------- شكل الأرض
   /** على أسفلت الخط السريع */ paved(d: number) { const m = OTHER - d; return d > OURS[0] && d < OURS[1] || m > OURS[0] && m < OURS[1]; }
   /** سيارة داخل الخندق: كاميرتها تبقى بين جداريه */
-  keepIn(cx: number, x: number, cy: number, y: number, z: number): number { const [a, b] = TRENCH, m = .8; if (cx < a || cx > b || z > -.35 || depth(cy) > -WALLED && depth(y) > -WALLED) return x; return clamp(x, a + m, b - m); }
+  keepIn(cx: number, x: number, cy: number, y: number, z: number): number { const [a, b] = TRENCH, m = .8; if (cx < a || cx > b || z > -.35 || !walled(cy) && !walled(y)) return x; return clamp(x, a + m, b - m); }
   /** الأرض بدون الجسور */
-  land(x: number, y: number): number { const e = Math.max(TRENCH[0] - x, x - TRENCH[1]); if (e > 1) return 0; const z = depth(y); return e <= 0 ? z : z < -WALLED ? 0 : z * (1 - sst(0, 1, e)); }
+  land(x: number, y: number): number { const e = Math.max(TRENCH[0] - x, x - TRENCH[1]); if (e > BOWL) return 0; const r = e > 0 ? rim(y) : 0; if (r < -.01) return r * (1 - sst(0, BOWL, e)); if (e > 1) return 0; const z = depth(y); return e <= 0 ? z : z < -WALLED ? 0 : z * (1 - sst(0, 1, e)); }
   override ground(x: number, y: number): number { return this.zq > -1.7 && deckAt(x, y) ? 0 : this.land(x, y); }
   override height(s: number, d: number): number { return this.ground(d, s); }
   override project(x: number, y: number, _hint = NaN, o: StagePoint = { s: 0, d: 0 }): StagePoint { o.s = y; o.d = x; return o; }
@@ -75,7 +75,7 @@ export class World extends DesertTrack {
   override surface(_s: number, _d: number, o: SurfacePoint = surfacePoint()): SurfacePoint { o.water = o.patch = o.soft = 0; o.dirt = .05; return o; }
   /** لا طعوس ولا جو مزارع هنا */ amp(_x: number, _y: number) { return 0; } kind(_x: number, _y: number) { return 0; } mood(_x: number, _y: number) { return 0; }
   /** مساحة فاضية: لا شارع ولا مبنى ولا ساحة */
-  free(x: number, y: number, m = 1) { if (Math.abs(x - MID) < SERVICE + SERVICE_W + m) return false; const n = this.near(x, y); if (n.way && n.a < n.w + m) return false; for (const [a, b] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (this.city.at(x + a, y + b)) return false; return true; }
+  free(x: number, y: number, m = 1) { if (this.city.at(x, y)) return false; if (mod(y) > QUIET[0] && mod(y) < QUIET[1] && Math.abs(x - MID) > HALF + 6) { const n = this.near(x, y); return !n.way || n.a > n.w + m; } if (Math.abs(x - MID) < SERVICE + SERVICE_W + m) return false; const n = this.near(x, y); if (n.way && n.a < n.w + m) return false; for (const [a, b] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (this.city.at(x + a, y + b)) return false; return true; }
   /** نقطة على طريق فرعي عند المسافة s، وبُعد d يمينه */
   on(name: string, s: number, d = 0): { x: number; y: number; z: number; h: number } { const W = this.ways.find(w => w.name === name)!; let i = 0, j = W.n - 1; while (j - i > 1) { const m = (i + j) >> 1; if (W.s[m] <= s) i = m; else j = m; } const u = clamp((s - W.s[i]) / Math.max(W.s[j] - W.s[i], 1e-3), 0, 1), h = W.h[i] + Math.atan2(Math.sin(W.h[j] - W.h[i]), Math.cos(W.h[j] - W.h[i])) * u; return { x: W.x[i] + (W.x[j] - W.x[i]) * u + Math.cos(h) * d, y: W.y[i] + (W.y[j] - W.y[i]) * u - Math.sin(h) * d, z: W.z[i] + (W.z[j] - W.z[i]) * u, h }; }
   /** أقرب مكان على أسفلت، للرجوع */

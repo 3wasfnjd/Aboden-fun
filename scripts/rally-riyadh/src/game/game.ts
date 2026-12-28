@@ -85,7 +85,7 @@ export class Game {
 
   /** العالم المفتوح والتحديات */ readonly quests: Challenges | null = null; place: Place = 'yard'; /** نقاط التفحيط */ readonly drift = new Drift(() => this.keep); private get world(): World | null { return WORLD ? this.track as unknown as World : null; } private mood = 0;
   /** تبدأ من مكان: الخط السريع، بداية طريق النفود، أو الطريق الزراعي */
-  spawn(p: Place) { const W = this.world!; this.place = p; this.police?.reset(); this.repair(); W.zq = 1e9; const q = p === 'yard' ? W.on('yard', 8, -8) : p === 'highway' ? W.highway.point(560, LANES[1]) : p === 'olaya' ? W.on('العليا', 1120, 5.6) : W.on('خدمة الملك فهد', 2960, 0); this.traffic?.reset(W.highway.project(q.x, q.y).s); this.put(q.y, q.x, 0, q.h); this.mood = W.mood(q.x, q.y); }
+  spawn(p: Place) { const W = this.world!; this.place = p; this.police?.reset(); this.repair(); W.zq = 1e9; const q = p === 'yard' ? W.on('yard', 8, -8) : p === 'highway' ? W.highway.point(560, LANES[1]) : p === 'midan' ? W.highway.point(9000, LANES[1]) : p === 'kafd' ? W.highway.point(9860, LANES[1]) : p === 'olaya' ? W.on('العليا', 1120, 5.6) : W.on('خدمة الملك فهد', 2960, 0); this.traffic?.reset(W.highway.project(q.x, q.y).s); this.put(q.y, q.x, 0, q.h); this.mood = W.mood(q.x, q.y); }
   /** يبدأ تحديًا من القائمة */
   challenge(c: Challenge) { if (this.phase === 'pause') this.resume(); if (this.phase !== 'drive') this.start(); const q = this.quests!.begin(c), W = this.world!; this.place = c.place; W.zq = 1e9; this.traffic?.reset(W.highway.project(q.x, q.y).s); this.put(q.y, q.x, 0, q.h); this.mood = W.mood(q.x, q.y); this.body.write(this.car); this.repair(); this.police?.reset(); this.take(c); this.quests!.note = null; }
   /** يبدأ التحدي وأنت مكانك */

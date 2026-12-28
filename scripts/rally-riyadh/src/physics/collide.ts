@@ -7,8 +7,8 @@ import { newTouch, type Touch } from '../damage/types.ts';
 import type { Car } from './car.ts';
 import type { Traffic, Vehicle } from '../game/traffic.ts';
 import { ROAD, WALL, WORLD } from '../map.ts';
-import { TRENCH, WALLED, type World } from '../world/world.ts';
-import { CROSS, deckAt, depth, HALF, LOOP, MID } from '../world/city.ts';
+import { TRENCH, walled, type World } from '../world/world.ts';
+import { CROSS, deckAt, depth, HALF, LOOP, MID, rim } from '../world/city.ts';
 /** نقاط محيط السيارة: يمين، وقدام */ const RIM: [number, number][] = [[-1, 1], [0, 1], [1, 1], [-1, .5], [1, .5], [-1, 0], [1, 0], [-1, -.5], [1, -.5], [-1, -1], [0, -1], [1, -1]];
 import { DT } from './params.ts';
 import { turn as turnTo } from './state.ts';
@@ -70,7 +70,7 @@ export class Collider {
   /** المدينة: الحاجز الوسطي، جدار الخندق من تحته وسوره من فوقه، أسوار الجسور، والمباني */
   private rails() {
     const c = this.car, W = c.track as unknown as World, x = c.pos[0], y = c.pos[1], z = c.pos[2], deep = depth(y), mid = Math.abs(x - MID); if (mid < 4) this.wall(x - WALL, 0, deep);
-    if (Math.abs(mid - HALF) < 3.4) { const low = z < -1.7; for (const e of [y - 2, y, y + 2]) if (depth(e) < -WALLED) { const over = !low && deckAt(x + (mid > HALF ? MID - x : 0) * .3, y); if (!over) for (const q of TRENCH) this.wall(x - q, 0, low || mid < HALF && z < deep + 1 ? deep : 0); break; } }
+    if (Math.abs(mid - HALF) < 3.4) { for (const e of [y - 2, y, y + 2]) if (walled(e)) { const over = z > -1.7 && deckAt(x + (mid > HALF ? MID - x : 0) * .3, y); if (!over) for (const q of TRENCH) this.wall(x - q, 0, mid < HALF ? deep : rim(y)); break; } }
     if (z > -1.7 && mid < HALF + 1.5) { const Y = y - Math.floor(y / LOOP) * LOOP; for (const q of CROSS) if (q.over) { let d = Y - q.y; if (d > LOOP / 2) d -= LOOP; for (const e of [-1, 1]) this.wall(-(d - e * (q.w + 2.3)), Math.PI / 2, 0); } }
     this.houses(W);
   }

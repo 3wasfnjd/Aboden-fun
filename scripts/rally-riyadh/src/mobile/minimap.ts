@@ -1,4 +1,5 @@
 /** الخريطة: دائرة صغيرة تلف مع السيارة، وخريطة كاملة تنقلك لأي مكان بدون تحميل. */
+import { RING } from '../world/city';
 import { PERIOD, type World } from '../world/world';
 import { PLACES, type Place } from '../game/challenges';
 export interface Dot { x: number; y: number; yaw: number }
@@ -8,7 +9,7 @@ export class MiniMap {
   /** العالم يجهز بعد الواجهة */
   private trace() {
     if (this.W) return; const W = this.W = this.world(), R = W.road, H = this.high = new Path2D(), n = R.length / 4; for (let t = -1; t < 2; t++) for (let i = 0; i < n; i += 3) { const x = R[i * 4] - 13.6, y = -(i * 4 + t * PERIOD); if (t === -1 && !i) H.moveTo(x, y); else H.lineTo(x, y); }
-    this.roads = new Path2D(); this.yard = new Path2D(); for (const w of W.ways) { const P = w.lanes === 4 ? this.yard : this.roads; for (const t of [-1, 0, 1]) for (let i = 0; i < w.n; i += w.lanes === 4 ? 1 : 4) { const x = w.x[i], y = -(w.y[i] + t * PERIOD); if (i) P.lineTo(x, y); else P.moveTo(x, y); } }
+    this.roads = new Path2D(); this.yard = new Path2D(); for (const w of W.ways) { const P = w.lanes === 4 ? this.yard : this.roads; for (const t of [-1, 0, 1]) for (let i = 0; i < w.n; i += w.lanes === 4 ? 1 : 8) { const x = w.x[i], y = -(w.y[i] + t * PERIOD); if (i) P.lineTo(x, y); else P.moveTo(x, y); } }
   }
   /** m = متر من الوسط للحافة */
   draw(d: Dot, goal: { x: number; y: number } | null, now: number, cops: { x: number; y: number; siren: boolean }[] = [], m = 230) {
@@ -21,10 +22,10 @@ export class MiniMap {
   private arrow(c: CanvasRenderingContext2D, r: number) { c.fillStyle = '#f4c02c'; c.strokeStyle = '#0d1413'; c.lineWidth = r * .28; c.beginPath(); c.moveTo(0, -r * 1.25); c.lineTo(r * .9, r); c.lineTo(0, r * .5); c.lineTo(-r * .9, r); c.closePath(); c.stroke(); c.fill(); }
   /** الخريطة الكاملة نايمة على جنبها: الشمال يمين الشاشة */
   full(d: Dot, go: (p: Place) => void): HTMLElement {
-    this.trace(); const box = document.createElement('div'), e = document.createElement('canvas'), k = Math.min(devicePixelRatio || 1, 2), w = 1000, h = 400; box.className = 'bigmap'; e.width = w * k; e.height = h * k; const c = e.getContext('2d')!, y0 = -120, y1 = 4216, z = w / (y1 - y0), put = (x: number, y: number): [number, number] => [(y - y0) * z, h * .55 + (x - 60) * z]; c.scale(k, k); c.save(); c.translate(-y0 * z, h * .55 - 60 * z); c.rotate(Math.PI / 2); c.scale(z, z); c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.rect(-3000, -y1, 6000, y1 - y0); c.clip(); this.lines(c, 1.2 / z); c.restore(); box.append(e);
+    this.trace(); const box = document.createElement('div'), e = document.createElement('canvas'), k = Math.min(devicePixelRatio || 1, 2), w = 1000, h = 400; box.className = 'bigmap'; e.width = w * k; e.height = h * k; const c = e.getContext('2d')!, y0 = -120, y1 = 11640, z = w / (y1 - y0), put = (x: number, y: number): [number, number] => [(y - y0) * z, h * .55 + (x - 60) * z]; c.scale(k, k); c.save(); c.translate(-y0 * z, h * .55 - 60 * z); c.rotate(Math.PI / 2); c.scale(z, z); c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.rect(-3000, -y1, 6000, y1 - y0); c.clip(); this.lines(c, 1.2 / z); c.restore(); box.append(e);
     const me = put(d.x, ((d.y % PERIOD) + PERIOD) % PERIOD); if (me[0] < w) { c.save(); c.translate(...me); c.rotate(d.yaw + Math.PI / 2); this.arrow(c, 11); c.restore(); }
-    const at: Record<Place, [number, number]> = { yard: spot(this.W.on('yard', 24)), highway: spot(this.W.highway.point(749, 0)), olaya: spot(this.W.on('العليا', 1900)), kingdom: [190, 3324] };
-    for (const p of Object.keys(PLACES) as Place[]) { const [x, y] = put(...at[p]), b = document.createElement('button'); b.type = 'button'; b.textContent = PLACES[p]; b.className = p === 'highway' ? 'up' : ''; b.style.left = `${x / w * 100}%`; b.style.top = `${y / h * 100}%`; b.addEventListener('click', () => go(p)); box.append(b); } const by = document.createElement('small'); by.textContent = '© OpenStreetMap contributors'; by.style.cssText = 'position:absolute;right:10px;bottom:6px;font-size:10px;opacity:.55'; box.append(by); return box;
+    const at: Record<Place, [number, number]> = { yard: spot(this.W.on('yard', 24)), highway: spot(this.W.highway.point(749, 0)), olaya: spot(this.W.on('العليا', 1250)), kingdom: [190, 3324], midan: [0, RING], kafd: [-420, 10150] };
+    for (const p of Object.keys(PLACES) as Place[]) { const [x, y] = put(...at[p]), b = document.createElement('button'); b.type = 'button'; b.textContent = PLACES[p]; b.className = p === 'highway' || p === 'kafd' || p === 'yard' ? 'up' : ''; b.style.left = `${x / w * 100}%`; b.style.top = `${y / h * 100}%`; b.addEventListener('click', () => go(p)); box.append(b); } const by = document.createElement('small'); by.textContent = '© OpenStreetMap contributors'; by.style.cssText = 'position:absolute;right:10px;bottom:6px;font-size:10px;opacity:.55'; box.append(by); return box;
   }
 }
 const near = (y: number, to: number) => y + Math.round((to - y) / PERIOD) * PERIOD, spot = (p: { x: number; y: number }): [number, number] => [p.x, p.y];

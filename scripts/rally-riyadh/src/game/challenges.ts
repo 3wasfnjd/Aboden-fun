@@ -8,8 +8,8 @@ import type { TwoWheels } from '../physics/two.ts';
 import { PERIOD } from '../world/world.ts';
 import { VEHICLE } from '../vehicle.ts';
 
-/** أماكن الانتقال من الخريطة */ export type Place = 'yard' | 'highway' | 'olaya' | 'kingdom';
-export const PLACES: Record<Place, string> = { yard: 'ساحة التفحيط', highway: 'الفيصلية', olaya: 'شارع العليا', kingdom: 'برج المملكة' };
+/** أماكن الانتقال من الخريطة */ export type Place = 'yard' | 'highway' | 'olaya' | 'kingdom' | 'midan' | 'kafd';
+export const PLACES: Record<Place, string> = { yard: 'ساحة التفحيط', highway: 'الفيصلية', olaya: 'شارع العليا', kingdom: 'برج المملكة', midan: 'ميدان الملك عبدالعزيز', kafd: 'كافد' };
 /** أماكن التحديات */ export type Where = 'yard' | 'highway' | 'olaya';
 export const WHERE: Record<Where, string> = { highway: 'طريق الملك فهد', olaya: 'العليا', yard: 'الساحة' };
 type Kind = 'escape' | 'pass' | 'speed' | 'drift' | 'total' | 'air' | 'peaks' | 'road' | 'points' | 'ski' | 'skiDist' | 'skiPass' | 'knot' | 'back' | 'coffee' | 'half' | 'park' | 'run';
@@ -35,6 +35,7 @@ export const CHALLENGES: Challenge[] = [
   { id: 'ski', place: 'highway', title: 'ربع على كفرين', text: 'امش على كفرين ٨ ثواني متواصلة', kind: 'ski', goal: 8, hard: 1, car: 'lj70', at: 1000 },
   { id: 'skipass', place: 'highway', title: 'سلّم عليهم', text: 'تجاوز ٣ سيارات وأنت على كفرين', kind: 'skiPass', goal: 3, hard: 3, car: 'lj70', at: 2900 },
   // شارع العليا
+  { id: 'kafdrun', place: 'highway', title: 'دوام في كافد', text: 'من برج المملكة إلى كافد قبل يخلص الوقت', kind: 'run', goal: 1, hard: 2, time: 160, at: 3420 },
   { id: 'olrun', place: 'olaya', title: 'موعد في التحلية', text: 'من شمال العليا إلى التحلية قبل يخلص الوقت، بدون ما تصدم', kind: 'run', goal: 1, hard: 2, clean: true, time: 75, at: 3200 },
   { id: 'oldrift', place: 'olaya', title: 'درفت التقاطعات', text: 'اجمع ٨ ثواني درفت في شوارع العليا', kind: 'total', goal: 8, hard: 1, at: 1900 },
   { id: 'olhide', place: 'olaya', title: 'ضيّعهم في الحواري', text: 'دوريتين وراك. ادخل بين المباني واختفِ', kind: 'escape', goal: 1, hard: 2, chase: 2, at: 2500 },
@@ -67,7 +68,7 @@ export class Challenges {
   begin(c: Challenge) { const p = this.spot(c, c.place === 'highway' ? 1.825 : c.id === 'olrun' ? -5.6 : c.place === 'olaya' ? 5.6 : 1.9); return { x: p.x, y: p.y, h: p.h + (c.id === 'olrun' ? Math.PI : 0) }; }
   start(c: Challenge, T: Traffic | null, car: CarState) {
     this.active = c; this.last = null; this.offer = null; this.target = null; this.value = this.k = this.stage = this.spun = this.far = 0; this.base = T?.passed ?? 0; this.ax = car.x; this.ay = car.y; this.yaw = car.yaw; this.rest = 2; this.left = c.time ?? 0; this.note = { text: c.title, good: true };
-    if (c.kind === 'run') this.target = c.id === 'towers' ? this.ring([0, 3324], 10) : this.ring([345, 1437], 9);
+    if (c.kind === 'run') this.target = c.id === 'towers' ? this.ring([0, 3324], 10) : c.id === 'kafdrun' ? this.ring([0, 9960], 10) : this.ring([345, 1437], 9);
   }
   stop() { this.active = null; this.last = null; this.offer = null; this.offered = 0; this.target = null; this.value = this.left = 0; }
   private end(good: boolean, text: string) { const c = this.active!; this.stop(); this.rest = 5; this.last = { c, good, text }; if (good) { this.done.add(c.id); try { localStorage.setItem(KEY, JSON.stringify([...this.done])); } catch { /* نافذة خاصة */ } } }
@@ -76,7 +77,7 @@ export class Challenges {
     switch (c.kind) {
       case 'escape': s = 'ابعد عن الدوريات'; break; case 'points': s = `${v} من ${c.goal}`; break; case 'pass': case 'skiPass': s = `${v} من ${c.goal} سيارة`; break;
       case 'peaks': s = c.goal > 1 ? `القمة ${v + 1} من ${c.goal}` : 'اطلع للقمة'; break; case 'road': case 'skiDist': s = m; break;
-      case 'knot': s = this.stage ? 'وقّف داخل المحطة' : v > 25 ? `${Math.round(v)}°` : 'لف وانت داخل'; break; case 'back': s = 'ريوس للدائرة'; break; case 'coffee': s = 'الكشك'; break; case 'run': s = c.id === 'towers' ? 'برج المملكة' : 'التحلية'; break;
+      case 'knot': s = this.stage ? 'وقّف داخل المحطة' : v > 25 ? `${Math.round(v)}°` : 'لف وانت داخل'; break; case 'back': s = 'ريوس للدائرة'; break; case 'coffee': s = 'الكشك'; break; case 'run': s = c.id === 'towers' ? 'برج المملكة' : c.id === 'kafdrun' ? 'كافد' : 'التحلية'; break;
       case 'half': s = this.stage ? `${Math.round(v)}°` : `فوق ${c.min} واضغط الهاند بريك`; break; case 'park': s = this.stage ? 'بالعرض في الدائرة' : `ادخل فوق ${c.min} كم/س`; break;
       default: s = `${f(v)} من ${c.goal} ث`;
     }

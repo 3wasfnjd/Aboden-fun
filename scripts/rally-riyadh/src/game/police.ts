@@ -2,8 +2,8 @@
  *  وقدامك على الطريق تطلع نقاط تفتيش (حواجز ودوريات وفتحة وحدة تمر منها) ونقاط اعتراض: دورية مخفية على الجنب تنطلق وتصدمك.
  *  تلحق أثرك على الطريق، ولو قربت تحاصرك. تهرب إذا بعدت عنها ثواني، وتنمسك إذا وقفت وهي عندك. */
 import { OTHER, WALL } from '../map.ts';
-import { medianOpen, PERIOD, TRENCH, WALLED, type World } from '../world/world.ts';
-import { deckAt, depth } from '../world/city.ts';
+import { medianOpen, PERIOD, TRENCH, walled, type World } from '../world/world.ts';
+import { deckAt } from '../world/city.ts';
 import type { Car } from '../physics/car.ts';
 import { law, type Pace, type Wheel } from '../physics/law.ts';
 import type { Traffic, Vehicle } from './traffic.ts';
@@ -142,7 +142,7 @@ export class Police {
   }
   private kick(p: Prop, vx: number, vy: number, side: number) { const v = Math.hypot(vx, vy), q = (this.rnd() - .5) * .35 + Math.sign(side || 1) * .22, k = .75 + .35 * this.rnd(); p.vx = (vx + vy * q) * k; p.vy = (vy - vx * q) * k; p.vz = Math.min(6.5, 1.2 + v * (.08 + .12 * this.rnd())); p.spin = (this.rnd() - .5) * 14; p.roll = (this.rnd() - .3) * 12; p.free = true; }
 
-  private hid = [false, false, false]; /** بينكم جدار الخندق؟ */ private across(c: Patrol, x: number) { return depth(c.y) < -WALLED && (x > TRENCH[0] && x < TRENCH[1]) !== (c.x > TRENCH[0] && c.x < TRENCH[1]); }
+  private safe = new Map<Patrol, [number, number]>(); private hid = [false, false, false]; /** بينكم جدار الخندق؟ */ private across(c: Patrol, x: number) { return walled(c.y) && (x > TRENCH[0] && x < TRENCH[1]) !== (c.x > TRENCH[0] && c.x < TRENCH[1]); }
   private drive(c: Patrol, dt: number, B: Car, pv: number) {
     const W = this.W, x = B.pos[0], y = B.pos[1], L = this.trail, dx = x - c.x, dy = y - c.y, dist = Math.hypot(dx, dy) || 1; W.zq = c.z + 1.2;
     if (c.jolt > 0) { c.stun = Math.max(c.stun, Math.min(.8, c.jolt * .06)); const ram = c.rage > 0; c.wear += Math.max(0, c.jolt - 3) / (ram ? 95 : 42); if (ram && dist < 7 && c.jolt > 1.6) { c.stun = .45 - .1 * this.level; c.rage = -.2; } if (c.siren && c.wear >= 1 && !c.left) { c.left = 1; this.wrecks++; this.note = { text: 'تعطلت دورية', good: true }; } c.jolt = 0; } c.hit = 0; c.stun = Math.max(0, c.stun - dt);
@@ -173,16 +173,18 @@ export class Police {
     // نفس قانون الشاص
     const g1 = W.ground(c.x + sn * 1.5, c.y + cs * 1.5), g0 = W.ground(c.x - sn * 1.5, c.y - cs * 1.5), low = c.z > W.ground(c.x, c.y) + .25, A = this.out, ny = low ? 0 : -9.8 * (g1 - g0) / Math.hypot(3, g1 - g0); if (!low) { law(I, P, c.v, c.dv, 0, ny, A); c.v += (A.y + ny) * dt; c.dv += A.x * dt; c.want += (A.w - c.want) * Math.min(1, 8 * dt); } c.braking = I.stop > .1; c.spin *= Math.exp(-dt * 3); c.yaw = 0;
     { const t = (c.want + c.spin) * dt, a = Math.cos(t), b = Math.sin(t), f = c.v * a + c.dv * b; c.dv = c.dv * a - c.v * b; c.v = f; c.side = turn(h + t); } const s = Math.sin(c.side), q = Math.cos(c.side); c.x += (s * c.v + q * c.dv) * dt; c.y += (q * c.v - s * c.dv) * dt;
-    if (this.tick % 4 === this.cars.indexOf(c)) this.touch(c); const g = W.ground(c.x, c.y); if (c.z > g + .03) { c.up -= 9.8 * dt; c.z = Math.max(g, c.z + c.up * dt); if (c.z === g) c.up = 0; } else { c.up = clamp((g - c.z) / dt, 0, v * .22); c.z = g; } const a = W.ground(c.x + s * 1.5, c.y + q * 1.5), b = W.ground(c.x - s * 1.5, c.y - q * 1.5); c.pitch += (Math.atan2(a - b, 3) + (I.gas ? .012 : 0) - I.stop * .05 - c.pitch) * (1 - Math.exp(-dt * 12));
+    if (this.tick % 4 === this.cars.indexOf(c) % 4) this.touch(c); const g = W.ground(c.x, c.y); if (c.z > g + .03) { c.up -= 9.8 * dt; c.z = Math.max(g, c.z + c.up * dt); if (c.z === g) c.up = 0; } else { c.up = clamp((g - c.z) / dt, 0, v * .22); c.z = g; } const a = W.ground(c.x + s * 1.5, c.y + q * 1.5), b = W.ground(c.x - s * 1.5, c.y - q * 1.5); c.pitch += (Math.atan2(a - b, 3) + (I.gas ? .012 : 0) - I.stop * .05 - c.pitch) * (1 - Math.exp(-dt * 12));
   }
   private pad: Wheel = { turn: 0, gas: 0, stop: 0, hand: 0, back: false }; private pace: Pace = { top: 60, kick: 1, fit: 1, pull: 0, soft: 0 }; private out = { x: 0, y: 0, w: 0 };
   private near_: { x: number; y: number; r: number; kind: string }[] = [];
   /** أعمدة وحاجز وسيارات */
   private touch(c: Patrol) {
     const W = this.W, w = W.foot(c.x, c.y), off = w.d - WALL, e = off > 0 ? 1 : -1; if (Math.abs(off) < 1.35 && Math.abs(w.z - c.z) < 2 && !medianOpen(c.y)) { const m = 1.35 - off * e; c.x += Math.cos(w.h) * m * e; c.y -= Math.sin(w.h) * m * e; c.v *= .992; c.dv *= .6; c.crush[off > 0 ? 2 : 3] = Math.min(.5, c.crush[off > 0 ? 2 : 3] + .02); }
-    if (depth(c.y) < -WALLED && !(c.z > -1.7 && deckAt(c.x, c.y))) for (const q of TRENCH) { const d = c.x - q, m = 1.3 - Math.abs(d); if (m > 0) { c.x += (d > 0 ? 1 : -1) * m; c.v *= .99; c.dv *= .5; } }
+    if (walled(c.y) && !(c.z > -1.7 && deckAt(c.x, c.y))) for (const q of TRENCH) { const d = c.x - q, m = 1.3 - Math.abs(d); if (m > 0) { c.x += (d > 0 ? 1 : -1) * m; c.v *= .99; c.dv *= .5; } }
     // المباني: مقدمتها ومؤخرتها
-    for (const e of [2.2, 0, -2]) { const s = Math.sin(c.side), q = Math.cos(c.side), p = W.city.push(c.x + s * e, c.y + q * e); if (!p) continue; const m = Math.min(p.d + .15, 2.5), into = -((s * c.v + q * c.dv) * p.x + (q * c.v - s * c.dv) * p.y); c.x += p.x * m; c.y += p.y * m; if (into > 5) { c.jolt += into * .5; c.crush[e > 0 ? 0 : 1] = Math.min(1, c.crush[e > 0 ? 0 : 1] + into / 30); } if (into > 0) { c.v *= 1 - Math.min(.7, into / Math.max(Math.abs(c.v), 4) * .8); c.dv *= .4; const w = turn(Math.atan2(-p.y, p.x) - c.side), w2 = turn(w + Math.PI), g = Math.abs(w) < Math.abs(w2) ? w : w2; c.spin += Math.sign(g) * Math.min(1.4, into * .12) * (e > 0 ? 1 : 0); } break; }
+    for (const e of [2.2, 0, -2]) { const s = Math.sin(c.side), q = Math.cos(c.side), p = W.city.push(c.x + s * e, c.y + q * e); if (!p) continue; const m = Math.min(p.d + .15, 2.5), into = -((s * c.v + q * c.dv) * p.x + (q * c.v - s * c.dv) * p.y); c.x += p.x * m; c.y += p.y * m; if (into > 5) { c.jolt += into * .5; c.crush[e > 0 ? 0 : 1] = Math.min(1, c.crush[e > 0 ? 0 : 1] + into / 30); } if (into > 0) { c.v *= 1 - Math.min(.7, into / Math.max(Math.abs(c.v), 4) * .8); c.dv *= .4; const w = turn(Math.atan2(-p.y, p.x) - c.side), w2 = turn(w + Math.PI), g = Math.abs(w) < Math.abs(w2) ? w : w2; c.spin += Math.sign(g) * Math.min(1.4, into * .12) * (e > 0 ? 1 : 0); } }
+    // ما يدخل مبنى أبدًا: لو صار وسطه جوّا يرجع لآخر مكان سليم
+    { const g = this.safe.get(c); if (!W.city.at(c.x, c.y)) { if (g) { g[0] = c.x; g[1] = c.y; } else this.safe.set(c, [c.x, c.y]); } else if (g && Math.hypot(g[0] - c.x, g[1] - c.y) < 12) { c.x = g[0]; c.y = g[1]; c.v *= .3; c.dv = 0; c.spin *= .4; } }
     for (const o of W.solidsNear(c.x, c.y, 3, this.near_ as never) as typeof this.near_) { if (o.kind !== 'fixed') continue; const dx = c.x - o.x, dy = c.y - o.y, l = Math.hypot(dx, dy) || 1, m = 1.25 + o.r - l; if (m <= 0) continue; c.x += dx / l * m; c.y += dy / l * m; if (c.v > 6) { c.jolt += c.v * .6; c.crush[0] = Math.min(1, c.crush[0] + c.v / 26); c.v *= .25; c.spin += (Math.random() - .5) * 2; } }
     for (const o of this.T.cars) { const dx = o.x - c.x, dy = o.y - c.y, l = Math.hypot(dx, dy); if (l > 3.6 || Math.abs(o.z - c.z) > 3) continue; const s = Math.sin(o.side), q = Math.cos(o.side), vx = Math.sin(c.side) * c.v, vy = Math.cos(c.side) * c.v, rel = ((vx - s * o.v) * dx + (vy - q * o.v) * dy) / (l || 1); if (rel > 1) { const k = rel * (o.model === 4 ? .15 : .55); if (o.ours) { o.v = Math.max(0, o.v + k * (dx * s + dy * q) / l); o.dv += k * (dx * q - dy * s) / l; if (rel > 5) { o.hit = Math.max(o.hit, .01); o.spin += Math.sign(dx * q - dy * s) * k * .1; o.crush[1] = Math.min(1, o.crush[1] + rel / 22); } } c.v = Math.max(0, c.v - rel * .5); c.jolt += rel * .5; c.crush[0] = Math.min(1, c.crush[0] + rel / 26); } const m = 3.6 - l; c.x -= dx / (l || 1) * m * .2; c.y -= dy / (l || 1) * m * .2; }
   }
