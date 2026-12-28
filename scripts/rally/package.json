@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "vite --port 5199 --strictPort",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && node tools/manifest.mjs dist/assets",
+    "build": "tsc --noEmit && vite build && node tools/stage.mjs && node tools/manifest.mjs dist/assets && node test/assets.mjs dist/assets",
     "preview": "vite preview --port 5198 --strictPort",
     "shot": "node tools/shot.mjs",
     "bench": "node tools/bench.mjs",

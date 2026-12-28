@@ -1,6 +1,8 @@
 // @ts-nocheck
 /** الرفع على كفرين ما يقفز بالسيارة: في كل الأماكن، وعلى حواف الأسفلت، وعند النزول والصدمات */
 import { World } from '../src/world/world.ts'; import { Game } from '../src/game/game.ts'; import { rise } from '../src/physics/two.ts';
+import { useVehicle } from '../src/vehicle.ts';
+useVehicle('lj70');
 const W = new World(), G = new Game(W as never), B = G.body, I = G.input.drive as any, T = B.two; G.input.poll = () => {}; G.police.step = () => {}; G.traffic.step = () => {}; G.traffic.cars.length = 0; G.start(); let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const tick = o => { Object.assign(I, { steer: 0, throttle: 0, brake: 0, handbrake: 0 }, o); G.update(1 / 60); G.events.length = 0; }, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // كم أوطى كفر فوق الأرض

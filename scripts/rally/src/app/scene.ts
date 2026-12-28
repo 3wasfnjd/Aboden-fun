@@ -74,9 +74,11 @@ export class Scene {
 
   // ---------------------------------------------------------------- picture
   private lod = 1;
+  pressure = 0;
+  private shadowLod = 1;
   /** How fine everything is that does not belong to the size of the picture. */
   quality(q: Preset) {
-    this.lod = q.lod; const p = this.parts.get('probes')?.options, b = this.parts.get('sun')?.beams; if (p) { p.mirrorScale = q.mirror; p.lod = q.mirrorLod; } if (b) b.steps = q.beams; this.R.car.options.shadowLod = q.shadowLod;
+    this.lod = q.lod; const p = this.parts.get('probes')?.options, b = this.parts.get('sun')?.beams; if (p) { p.mirrorScale = q.mirror; p.lod = q.mirrorLod; } if (b) b.steps = q.beams; this.shadowLod = Math.max(1, q.shadowLod);
   }
   /** The picture follows the size of the window; size and scale: see pace.ts. While somebody pulls at the window the old one is stretched. Returns true when the size has changed. */
   /** لوحة ضيقة (مقطع طولي) بنفس عدد بكسلات الشاشة كاملة */ boost = 1;
@@ -92,7 +94,11 @@ export class Scene {
   /** One picture. */
   draw(g: Moment, hud: HudState, st: Settings, time: number, dt: number, calm = false): FrameInput {
     if (this.dash.draw(g.car, hud) || this.stale) { this.R.car.setScreen(this.dash.canvas); this.stale = false; }
-    const i = this.frame.build(g, st, time, dt, this.aspect, this.lod, calm); this.R.render(i, this.context.getCurrentTexture().createView()); return i;
+    const i = this.frame.build(g, st, time, dt, this.aspect, this.lod, calm);
+    i.driving = hud.phase === 'drive';
+    i.pressure = this.pressure;
+    this.R.car.options.shadowLod = this.pressure >= 1 ? 2 : this.shadowLod;
+    this.R.render(i, this.context.getCurrentTexture().createView()); return i;
   }
   /** A new run or a jump of the car: the glass is as wet as it has to be there, the air behind the car is clear. */
   restart(g: Moment) { this.parts.get('rain')?.restart?.(g.weather.rain, g.car.speed); this.parts.get('fx')?.reset?.(); }

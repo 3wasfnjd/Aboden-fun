@@ -90,3 +90,11 @@ Changes: subdivided, face reshaped, brows, beard, eyes and skin colour added by 
 
 --- Tyre squeal, MIT ---
 skid.mp3 from Starter Kit Racing, Copyright (c) 2023 Kenney, Copyright (c) 2026 mrdoob, https://github.com/3wasfnjd/hajwala (MIT licence)
+
+--- Ezbin mobile optimization ---
+Derived from the credited in-game assets above. Exterior and distant head meshes
+were simplified with meshoptimizer (MIT, Arseny Kapoulkine and contributors,
+https://github.com/zeux/meshoptimizer). Original head textures are unchanged.
+Normal detail maps were baked from the original meshes. Auxiliary lighting and
+material maps were resized using Pillow. Traffic meshes and film data were
+optimized from existing packs. No new third-party art, audio or music was added.

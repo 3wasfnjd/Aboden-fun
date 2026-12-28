@@ -138,7 +138,15 @@ export class Textures {
 
   /** Several files of the same size become the layers of one array texture. */
   async array(files: Uint8Array[], o: TextureOptions): Promise<GPUTexture> {
-    const b = await Promise.all(files.map(async f => half(await createImageBitmap(new Blob([f as BlobPart]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' })))); const t = this.source(b, { ...o, layers: b.length }); b.forEach(x => x.close()); return t;
+    const b = await Promise.all(files.map(async f => {
+      const bitmap = await createImageBitmap(new Blob([f as BlobPart]), {
+        colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none',
+      });
+      return half(bitmap, 1, o.full);
+    }));
+    const t = this.source(b, { ...o, layers: b.length });
+    b.forEach(x => x.close());
+    return t;
   }
 
   /** Picture or raw RGBA8 pixels to a texture with mip-maps, block compressed when the device can do it. */

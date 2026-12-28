@@ -20,7 +20,21 @@ const CALM = { engine: .42, effects: .55 };
 export class Sound {
   private siren = new Siren(); private wind = new Wind(); private gun = new Gun(); private squeal = new Squeal(); private heard = 0; private audio: GameAudio | null = null; private started = false; private ears = new Ears(); private stopped = false; private hidden = false; private count = 0; private splits = 0; private phase: Phase | '' = ''; private volumes = [.8, 1, 1];
 
-  async load(loader: Loader) { const a = new GameAudio(); const crash = loader.bytes('audio/crash.pack'); crash.catch(() => { }); await a.load(loader.base, undefined, await loader.bytes('audio/audio.pack'), crash); this.audio = a; this.volume(); this.siren.prepare(); this.gun.prepare(); this.squeal.give(await loader.bytes('audio/skid.mp3').catch(() => new Uint8Array())); }
+  private startClips?: () => void;
+  background() { this.startClips?.(); this.startClips = undefined; }
+
+  async load(loader: Loader) {
+    const a = new GameAudio();
+    const crash = new Promise<Uint8Array>(resolve => {
+      this.startClips = () => resolve(loader.bytes('audio/crash.pack'));
+    });
+    await a.load(loader.base, undefined, await loader.bytes('audio/audio.pack'), crash);
+    this.audio = a;
+    this.volume();
+    this.siren.prepare();
+    this.gun.prepare();
+    this.squeal.give(await loader.bytes('audio/skid.mp3').catch(() => new Uint8Array()));
+  }
   /** للتسجيل */ get out(): { context: AudioContext | null; nodes: AudioNode[] } { const o = this.audio?.out; return o?.context && o.node ? { context: o.context, nodes: [o.node, this.siren.ready(o.context), this.wind.ready(o.context), this.gun.ready(o.context), this.squeal.ready(o.context)] } : { context: null, nodes: [] }; }
   /** Browsers allow sound only after a key or a click. */
   unlock() { if (!this.audio || this.started) return; this.started = true; this.audio.start().catch(e => { this.started = false; console.warn('sound:', String(e)); }); }

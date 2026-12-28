@@ -1,5 +1,6 @@
 // @ts-nocheck
-(globalThis as any).__map = process.argv[2]; const M = process.argv[2];
+const M = process.argv[2] ?? "highway";
+(globalThis as any).__map = M;
 const { DesertTrack } = await import('../src/world/desert.ts'); const { Game } = await import('../src/game/game.ts'); const T = new DesertTrack(); const g = new Game(T.as, null); g.counts=false; const dt=1/60;
 const say=(n,o)=>console.log(n,JSON.stringify(o)); let nan=()=>[g.car.x,g.car.y,g.car.z,...g.view.matrix].some(v=>!Number.isFinite(v));
 for(let k=0;k<120;k++)g.update(dt); say('menu',{ph:g.phase,z:g.car.z-T.ground(g.car.x,g.car.y),nan:nan(),sp:g.car.speed.toFixed(2)});

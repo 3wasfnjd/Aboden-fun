@@ -76,6 +76,7 @@ export class Pace {
   // ---------------------------------------------------------------- settings and measurement
   /** Preset of the settings. gently = during a drive: the picture grows step by step from what it is. */
   use(p: Preset, gently = false) {
+    if (!gently) this.pressure = this.relief = 0;
     this.range = p.scale; this.least = p.size; this.rateAt = -1e9; this.rateWait = 20e3; if (this.fixed !== null) { this.scale = this.fixed; this.size = 1; } else if (gently) { this.size = Math.max(this.size, p.size); this.scale = clamp(this.scale, p.scale[0], p.scale[1]); } else if (this.cost) this.plan(this.load); else this.scale = clamp(this.scale, p.scale[0], p.scale[1]); this.fresh();
   }
   /** Result of the measurement: choose rate, size and scale for it. */
@@ -106,7 +107,21 @@ export class Pace {
     this.quality = top; return top > -1e8;
   }
   private quality = 0;
-  private plan(load: number) { const ok = this.best(this.room * .94, load); this.size = this.planSize; this.scale = this.planScale; return ok; }
+  pressure = 0;
+  private relief = 0;
+  private plan(load: number) {
+    const ok = this.best(this.room * .94, load);
+    // Start at the preset ceiling. Re-measure under load before reducing pixels.
+    this.size = 1;
+    this.scale = this.range[1];
+    return ok;
+  }
+  private ease() {
+    if (this.pressure >= 4) return false;
+    this.pressure++;
+    this.since = this.late = this.over = this.relief = 0;
+    return true;
+  }
   /** Refreshes per picture: 60 pictures a second as fine as possible, more of them when that costs hardly any sharpness, fewer when nothing else helps. */
   private rate(load: number): number {
     if (!this.live) return 1; const p = this.period, slow = Math.max(1, Math.floor(goal.ms / p)), can = (e: number, heavy: number) => this.best(p * e * (1 - SPARE) * .92, load, heavy); if (!can(slow, MOST)) { let e = slow + 1; while (p * e < 40 && !can(e, MOST)) e++; return e; }
@@ -139,6 +154,11 @@ export class Pace {
   step(gpu: number, ms: number, now: number, quiet = false, at: Place = 'seat'): boolean {
     this.mean += (Math.min(ms, 200) - this.mean) * .05; if (this.fixed !== null) { const other = this.scale !== this.fixed; this.scale = this.fixed; return other; }
     const T = this.target, live = this.live, [lo, hi] = this.range, c = this.cost, known = gpu > .2 && c !== null; this.since++; if (live && ms > T * 1.45) { this.late++; this.calm = 0; } else this.calm += Math.min(ms, 50);
+    if (this.pressure && this.size >= .999 && this.scale >= hi - .001 &&
+        (known ? gpu < this.room * .73 : live && this.calm > 3000)) {
+      this.relief += Math.min(ms, 50);
+      if (this.relief > 6000) { this.pressure--; this.relief = 0; }
+    } else this.relief = 0;
     if (!known) return this.blind();
     // from outside a picture costs something else: every place has its own load
     if (at !== this.at) { this.loads[this.at] = [this.load, this.slowLoad]; [this.load, this.slowLoad] = this.loads[at]; this.at = at; this.since = 0; this.over = this.under = this.roomy = this.light = 0; }
@@ -148,6 +168,7 @@ export class Pace {
     const left = room * .95 / this.load - c.fixed - c.output * this.size ** 2, fits = Math.min(hi, down(Math.sqrt(Math.max(left, 0) / (Math.max(c.world, .01) * this.size ** 2)) + .012));
     if (need > room) {
       this.under = this.roomy = 0; this.over += ms; if (this.over < (need > room * 1.2 ? 120 : 350)) return false;
+      if (this.ease()) return false;
       if (this.scale > lo + 1e-3) return this.change(this.size, clamp(fits, Math.max(lo, this.scale - .2), this.scale - STEP), `${need.toFixed(1)} ms > ${room.toFixed(1)}`);
       // smallest scale and still too slow: a smaller picture, and only when the smallest one does not hold either, fewer ones, but even ones
       if (this.over < 1000) return false; this.best(room * .92, this.load);
@@ -174,6 +195,7 @@ export class Pace {
   private blind(): boolean {
     if (this.since < 30) return false; const [lo, hi] = this.range;
     if (this.late > 4) {
+      if (this.ease()) return false;
       this.late = 0; this.rateWait = Math.min(this.rateWait * 1.5, 300e3); if (this.tried) { const [z, s, e] = this.tried; this.tried = null; this.rateWait = Math.min(this.rateWait * (e > this.every ? 3 : 1), 300e3); this.every = e; return this.change(z, s, 'taken back'); }
       if (this.scale > lo + 1e-3) return this.change(this.size, Math.max(lo, this.scale - .1), 'late'); if (this.size > this.least + 1e-3) return this.change(Math.max(this.least, this.size - .15), this.scale, 'late'); if (this.live && this.target < 40) { this.every++; return this.change(this.size, this.scale, `every ${this.every}`); } return false;
     }
