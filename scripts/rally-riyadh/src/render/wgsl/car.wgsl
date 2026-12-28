@@ -1,5 +1,5 @@
 // The car: vertices, light, materials. Needs car_common in front of it.
-struct SetU { prt: array<vec4f, 6>, ind: array<vec4f, 6>, fill: f32, emit: f32, inside: f32, plain: f32, morphFirst: u32, morphCount: u32, morphScale: f32, morphAngles: u32, gripFirst: u32, gripCount: u32, shift: vec4f, paint: vec4f, paint2: vec4f, /** ثقوب الطلقات: مكانها على الجهة، نصف قطرها، ورقم الجهة. عددها في paint2.x */ holes: array<vec4f, 24> }
+struct SetU { prt: array<vec4f, 6>, ind: array<vec4f, 6>, fill: f32, emit: f32, inside: f32, plain: f32, morphFirst: u32, morphCount: u32, morphScale: f32, morphAngles: u32, gripFirst: u32, gripCount: u32, shift: vec4f, paint: vec4f, paint2: vec4f, /** ثقوب الطلقات: مكانها على الجهة، نصف قطرها، ورقم الجهة. عددها في paint2.x */ holes: array<vec4f, 56> }
 @group(2) @binding(0) var tBase: texture_2d<f32>;
 @group(2) @binding(1) var tNrm: texture_2d<f32>;
 @group(2) @binding(2) var tOrm: texture_2d<f32>;
@@ -105,19 +105,19 @@ struct Mat { base: vec3f, coat: f32, n: vec3f, rough: f32, g: vec3f, metal: f32,
 /** أقرب ثقب: بعدنا عنه بأنصاف أقطاره، واتجاهه في فضاء السيارة، ورقمه */
 struct Shot { d: f32, way: vec3f, a: f32, k: f32 }
 fn shot_at(p: vec3f, n: vec3f) -> Shot {
-  var o = Shot(1e3, vec3f(0), 0, 0); let c = u32(U.paint2.x); for (var k = 0u; k < c; k++) {
-    let h = U.holes[k]; let back = h.w < .5; if (select(select(-n.x, n.x, h.w < 1.5), -n.y, back) < .3) { continue; }
+  var o = Shot(1e3, vec3f(0), 0, 0); let c = u32(U.paint2.x); let rear = -n.y >= .3; let right = n.x >= .3; let left = n.x <= -.3; for (var k = 0u; k < c; k++) {
+    let h = U.holes[k]; let back = h.w < .5; if (!select(select(left, right, h.w < 1.5), rear, back)) { continue; }
     let q = select(p.yz, p.xz, back) - h.xy; if (abs(q.x) > .2 || abs(q.y) > .2) { continue; } let d = length(q) / h.z; if (d < o.d) { o.d = d; o.a = atan2(q.y, q.x); o.k = f32(k) * 1.7 + h.x * 9; o.way = select(vec3f(0, q), vec3f(q.x, 0, q.y), back) / max(length(q), 1e-5); }
   } return o;
 }
 fn material(i: CarOut) -> Mat {
-  var m: Mat; let b = textureSampleBias(tBase, linearClamp, i.uv, -.5); let q = textureSampleBias(tNrm, linearClamp, i.uv, -.5); let o = textureSampleBias(tOrm, linearClamp, i.uv, -.5); m.base = b.rgb; m.coat = o.r; m.rough = clamp(o.g, .03, 1); m.metal = o.b; m.cavity = q.b;
+  var m: Mat; var dint = vec3f(0); let b = textureSampleBias(tBase, linearClamp, i.uv, -.5); let q = textureSampleBias(tNrm, linearClamp, i.uv, -.5); let o = textureSampleBias(tOrm, linearClamp, i.uv, -.5); m.base = b.rgb; m.coat = o.r; m.rough = clamp(o.g, .03, 1); m.metal = o.b; m.cavity = q.b;
   if (U.paint.w > .5) { let k = textureSampleBias(tFill, linearClamp, i.uv, -.5).r; let d = decal_at(i.p, normalize(i.normal), dpdx(i.p), dpdy(i.p)); m.base = max(m.base + (U.paint.rgb * (1 - d.a) + d.rgb - vec3f(.60, .585, .54)) * k, vec3f(.002)); }
   if (U.paint2.x > .5) { let s = shot_at(i.p, normalize(i.normal)); let w = max(length(fwidth(i.p)) / .015, .08); if (s.d < 6) {
     // صاج مثقوب: سواد داخله، حافة معدن مكشوف متعرجة، ودهان متقشر
     let e = 1 + .16 * sin(s.a * 3 + s.k) + .10 * sin(s.a * 7 + s.k * 2.3); let d = s.d / e; let chip = 1 - smoothstep(2.3 - w, 2.3 + w, d * (1 + .14 * sin(s.a * 11 + s.k))); let hole = 1 - smoothstep(1 - w, 1 + w, d);
-    m.base = mix(m.base * mix(.72, 1.0, smoothstep(2.0, 6.0, d)), vec3f(.50, .49, .47), chip); m.metal = mix(m.metal, .9, chip); m.coat *= 1 - chip; m.rough = mix(m.rough, .42, chip); m.base = mix(m.base, vec3f(.004), hole); m.metal *= 1 - hole; m.rough = mix(m.rough, 1.0, hole); m.cavity *= 1 - .9 * hole; } }
-  m.g = normalize(i.normal); m.r = m.g; let t = normalize(i.tangent.xyz - m.g * dot(m.g, i.tangent.xyz)); let bt = cross(m.g, t) * i.tangent.w; let k = q.rg * 2 - 1; let z = sqrt(max(1 - dot(k, k), .02)); m.n = normalize(t * k.x + bt * k.y + m.g * z);
+    m.base = mix(m.base * mix(.72, 1.0, smoothstep(2.0, 6.0, d)), vec3f(.50, .49, .47), chip); m.metal = mix(m.metal, .9, chip); m.coat *= 1 - chip; m.rough = mix(m.rough, .42, chip); m.base = mix(m.base, vec3f(.004), hole); m.metal *= 1 - hole; m.rough = mix(m.rough, 1.0, hole); m.cavity *= 1 - .9 * hole; dint = s.way * (smoothstep(1.0, 1.5, d) * (1 - smoothstep(1.8, 4.2, d))) * -.50; } }
+  m.g = normalize(i.normal); m.r = m.g; let t = normalize(i.tangent.xyz - m.g * dot(m.g, i.tangent.xyz)); let bt = cross(m.g, t) * i.tangent.w; let k = q.rg * 2 - 1; let z = sqrt(max(1 - dot(k, k), .02)); m.n = normalize(t * k.x + bt * k.y + m.g * z + dint);
   if (i.hurt.x + i.hurt.y > .012) {   // معدن متجعد، ودهان مقشر، وأطراف مغبرة
     let p = i.p - 0; let fold = sat(i.hurt.x * 5) ; let a = grain(p * 9); let b_ = vec3f(grain(p * 9 + vec3f(.45, 0, 0)), grain(p * 9 + vec3f(0, .45, 0)), grain(p * 9 + vec3f(0, 0, .45))) - a; let c_ = grain(p * 23); let bump = (b_ * 1.5) * fold; m.n = normalize(m.n - (bump - m.n * dot(bump, m.n))); m.g = normalize(m.g - (bump - m.g * dot(bump, m.g)) * .6);
     let line = grain(vec3f(p.x * 30, p.y * 3.2, p.z * 46)); let worn = smoothstep(.62, .50, line - (i.hurt.y - .5) * .62) * smoothstep(.05, .35, i.hurt.y); let deep = smoothstep(.10, .30, i.hurt.x) * smoothstep(.62, .42, a); let bare = sat(worn * .85 + deep * .7); m.base = mix(m.base, mix(vec3f(.16, .155, .15), vec3f(.045, .042, .04), c_), bare); m.coat *= (1 - bare) * (1 - .45 * fold); m.rough = mix(m.rough, .55, bare); m.cavity *= 1 - .35 * fold * (1 - a);

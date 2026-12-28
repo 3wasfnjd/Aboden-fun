@@ -4,19 +4,21 @@ export interface Paint { color: string; sticker: string; /** اللوحة: أر�
 /** التظليل: الجوانب والخلفي، ثم الأمامي. من ٠ (شفاف) إلى ١ (أسود) */
 export const TINTS: { title: string; side: number; front: number }[] = [{ title: 'بدون', side: 0, front: 0 }, { title: 'خفيف', side: .55, front: 0 }, { title: 'غامق', side: .86, front: .25 }, { title: 'كامل', side: .975, front: .95 }];
 export const glassTint = (): [number, number] => { const t = TINTS[VEHICLE.closed ? 0 : paint.tint] ?? TINTS[0]; return [t.side, t.front]; };
-/** حروف اللوحات السعودية وما يقابلها */
-export const PLATE_LETTERS: Record<string, string> = { 'ا': 'A', 'ب': 'B', 'ح': 'J', 'د': 'D', 'ر': 'R', 'س': 'S', 'ص': 'X', 'ط': 'T', 'ع': 'E', 'ق': 'G', 'ك': 'K', 'ل': 'L', 'م': 'Z', 'ن': 'N', 'ه': 'H', 'و': 'U', 'ى': 'V' };
+/** حروف اللوحات السعودية وما يقابلها، ومعها التاء عشان الكلمات */
+export const PLATE_LETTERS: Record<string, string> = { 'ا': 'A', 'ب': 'B', 'ت': 'T', 'ح': 'J', 'د': 'D', 'ر': 'R', 'س': 'S', 'ص': 'X', 'ط': 'T', 'ع': 'E', 'ق': 'G', 'ك': 'K', 'ل': 'L', 'م': 'Z', 'ن': 'N', 'ه': 'H', 'و': 'U', 'ى': 'V' };
 export const plateDigits = (t: string) => t.replace(/[٠-٩]/g, q => String('٠١٢٣٤٥٦٧٨٩'.indexOf(q))).replace(/\D/g, '').slice(0, 4);
 export const COLORS: { id: string; title: string; hex: string }[] = [
   { id: 'white', title: 'أبيض', hex: '#e6e4de' }, { id: 'beige', title: 'بيج', hex: '#cfb886' }, { id: 'sand', title: 'رملي غامق', hex: '#a07a4c' }, { id: 'red', title: 'أحمر', hex: '#a3161a' }, { id: 'maroon', title: 'عنابي', hex: '#4d1219' }, { id: 'orange', title: 'برتقالي', hex: '#d2601a' },
   { id: 'olive', title: 'زيتي', hex: '#4b5237' }, { id: 'sky', title: 'سماوي', hex: '#6fa3bd' }, { id: 'blue', title: 'كحلي', hex: '#17294f' }, { id: 'silver', title: 'فضي', hex: '#a3a8ab' }, { id: 'grey', title: 'رصاصي', hex: '#4d5154' }, { id: 'black', title: 'أسود', hex: '#101214' }];
 export const STICKERS: { id: string; title: string }[] = [{ id: 'none', title: 'بدون' }, { id: 'factory', title: 'خطوط الوكالة' }, { id: 'classic', title: 'خطوط قديمة' }, { id: 'sadu', title: 'سدو' }, { id: 'race', title: 'رقم سباق' }, { id: 'sunset', title: 'غروب' }, { id: 'flame', title: 'لهب' }];
-/** لون كل سيارة أول ما تفتح */
-const FIRSTS: Record<string, Paint> = Object.fromEntries(([['shas', 'beige', 'factory', '7979'], ['lj70', 'maroon', 'none', '70'], ['hilux83', 'beige', 'none', '1983'], ['hilux09', 'white', 'none', '2009'], ['lexus', 'white', 'none', '600'], ['landcruiser', 'silver', 'none', '200'], ['gmc', 'beige', 'none', '1500']] as const).map(([id, color, sticker, digits]) => [id, { color, sticker, digits, letters: 'عبد', tint: 0 }]));
+/** لون كل سيارة أول ما تفتح، وكلمة لوحتها. الرقم واحد للكل */
+const NUMBER = '511', /** يزيد لما تتغير اللوحات: المحفوظ القديم ياخذ الجديدة مرة وحدة */ PLATES = 2;
+const FIRSTS: Record<string, Paint> = Object.fromEntries(([['shas', 'beige', 'factory', 'ادب'], ['lj70', 'maroon', 'none', 'روق'], ['hilux83', 'beige', 'none', 'عتب'], ['hilux09', 'white', 'none', 'برق'], ['lexus', 'white', 'none', 'وطن'], ['landcruiser', 'silver', 'none', 'سعد'], ['gmc', 'beige', 'none', 'كرم']] as const).map(([id, color, sticker, letters]) => [id, { color, sticker, digits: NUMBER, letters, tint: 0 }]));
+/** لوحات سيارات الخط، والثالثة للدوريات */ export const STREET = ['طرب', 'صقر', 'امن', 'حلم', 'بدر', 'ورد', 'ملك', 'سهل'].map(w => [NUMBER, w] as const);
 let KEY = '', FIRST: Paint = FIRSTS.shas;
-export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, digits: plateDigits(String(q.digits ?? '')) || FIRST.digits, letters: typeof q.letters === 'string' && q.letters.length === 3 && [...q.letters].every((l: string) => PLATE_LETTERS[l]) ? q.letters : FIRST.letters, tint: TINTS[q.tint] ? q.tint : 0 }; } catch { /* نافذة خاصة */ } return { ...FIRST }; }
+export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) { const old = q.plates !== PLATES; return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, digits: !old && plateDigits(String(q.digits ?? '')) || FIRST.digits, letters: !old && typeof q.letters === 'string' && q.letters.length === 3 && [...q.letters].every((l: string) => PLATE_LETTERS[l]) ? q.letters : FIRST.letters, tint: TINTS[q.tint] ? q.tint : 0 }; } } catch { /* نافذة خاصة */ } return { ...FIRST }; }
 export let paint: Paint = FIRST; let version = 1; onVehicle(() => { KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id); FIRST = FIRSTS[VEHICLE.id] ?? FIRSTS.shas; paint = loadPaint(); version++; }); export const paintVersion = () => version;
-export function setPaint(p: Partial<Paint>) { paint = { ...paint, ...p }; version++; try { localStorage.setItem(KEY, JSON.stringify(paint)); } catch { /* نافذة خاصة */ } }
+export function setPaint(p: Partial<Paint>) { paint = { ...paint, ...p }; version++; try { localStorage.setItem(KEY, JSON.stringify({ ...paint, plates: PLATES })); } catch { /* نافذة خاصة */ } }
 /** اللون الخطي للدهان المختار */
 export function paintColor(): [number, number, number] { const h = COLORS.find(c => c.id === paint.color)!.hex, f = (k: number) => { const x = parseInt(h.slice(k, k + 2), 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return [f(1), f(3), f(5)]; }
 

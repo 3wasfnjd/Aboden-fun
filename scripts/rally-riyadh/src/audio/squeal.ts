@@ -2,10 +2,10 @@
  *  القوة والحدّة من انزلاق كل كفر ووزنه، فالإعادة تسمع نفس التفحيط. الرمل يسكته والمطر يكتمه. */
 import type { CarState, WheelState } from '../types';
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-/** سرعة احتكاك الكفر بالأرض، م/ث. الفرامل العادية ما تصرخ مثل التفحيط */
-const rub = (w: WheelState) => Math.hypot(w.slipLat, Math.max(0, Math.abs(w.slipLong) - 5) * (w.slipLong < 0 ? .30 : .85));
+/** سرعة احتكاك الكفر بالأرض، م/ث. المقفول بالهاند بريك يصرخ من أول لحظة */
+const rub = (w: WheelState) => Math.hypot(w.slipLat, Math.max(0, Math.abs(w.slipLong) - 5) * (w.slipLong < 0 ? .58 : .85));
 /** محور: كم يصرخ ٠ … ١، وسرعة احتكاكه */
-export function axle(a: WheelState, b: WheelState): [number, number] { let k = 0, s = 0, all = 1e-6; for (const w of [a, b]) { if (!w.contact || w.load < 200) continue; const r = rub(w), q = sst(3.4, 11, r) * clamp(w.load / 4800, 0, 1.4) * (1 - clamp(w.soft * 2.2, 0, 1)) * (1 - .65 * sst(.0004, .003, w.water)); k += q; s += r * w.load; all += w.load; } return [clamp(k * .55, 0, 1), s / all]; }
+export function axle(a: WheelState, b: WheelState): [number, number] { let k = 0, s = 0, all = 1e-6; for (const w of [a, b]) { if (!w.contact || w.load < 200) continue; const r = rub(w), q = sst(2.8, 7.6, r) * clamp(w.load / 4800, 0, 1.4) * (1 - clamp(w.soft * 2.2, 0, 1)) * (1 - .65 * sst(.0004, .003, w.water)); k += q; s += r * w.load; all += w.load; } return [clamp(k * .55, 0, 1), s / all]; }
 
 interface Voice { src: AudioBufferSourceNode; ring: BiquadFilterNode; low: BiquadFilterNode; gain: GainNode }
 export class Squeal {
@@ -30,7 +30,7 @@ export class Squeal {
     [axle(w[2], w[3]), axle(w[0], w[1])].forEach(([k, s], i) => {
       const v = this.voices[i], loud = k * dry, up = loud > v.gain.gain.value; // يصرخ بسرعة ويهدأ على مهله، ونبرته ترتجف مع الشاص
       const shake = 1 + .025 * Math.sin(t * 11.3 + i * 2) * Math.sin(t * 4.1) + .018 * Math.sin(t * 23.7 + i), rate = (.80 + .30 * sst(4, 22, s)) * (i ? 1.13 : 1) * shake;
-      v.gain.gain.setTargetAtTime(volume * loud * far * (i ? .40 : .68) * (inside ? .55 : 1), t, up ? .025 : .09); v.src.playbackRate.setTargetAtTime(rate, t, .05); v.ring.frequency.setTargetAtTime(1150 * rate, t, .05); v.low.frequency.setTargetAtTime((1700 + 5200 * loud) * (inside ? .5 : 1) * (.45 + .55 * far), t, .06);
+      v.gain.gain.setTargetAtTime(volume * loud * far * (i ? .40 : .68) * (inside ? .55 : 1), t, up ? .010 : .08); v.src.playbackRate.setTargetAtTime(rate, t, .03); v.ring.frequency.setTargetAtTime(1150 * rate, t, .05); v.low.frequency.setTargetAtTime((1700 + 5200 * loud) * (inside ? .5 : 1) * (.45 + .55 * far), t, .06);
     });
   }
 }

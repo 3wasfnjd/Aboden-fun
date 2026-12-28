@@ -44,7 +44,10 @@ export const MADE = { earth: 0, wood: 1, stone: 2, metal: 3, thin: 4, tree: 5, s
 const MADE_OF: Record<string, number> = { stump: MADE.wood, log: MADE.wood, stack: MADE.wood, boulder: MADE.stone, culvert: MADE.stone, sign: MADE.metal, post: MADE.thin, pole: MADE.thin, fence: MADE.thin, board: MADE.thin, bush: MADE.soft, tape: MADE.soft };
 
 /** What a blow lands on. Without a solid it is the ground: tarmac up to 3 m from the middle of the road, soil beside it (a car on its roof has no wheel that could tell). */
-const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null) => e.solid === undefined ? (Math.abs(d) < 3 ? MADE.road : MADE.earth) : e.solid >= 2e6 ? MADE.stone : e.solid >= 1e6 ? MADE.metal : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
+export const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null) => e.solid === undefined ? (Math.abs(d) < 3 ? MADE.road : MADE.earth) : e.solid >= 2e6 ? MADE.stone : e.solid >= 1e6 ? MADE.metal : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
+
+/** The event ends at 1 = 16 m/s; how much harder it was is written beside it. */
+export function lostIn(t: number, now: DamageNow | null) { let f = 16; if (now) for (const b of now.state.bursts) if (b.t === t && b.kind === 'touch') f = Math.max(f, b.force); return f / 16; }
 
 /** Load of a wheel at rest, N; half track and axles, m; sweep of the wiper, rad, and its highest speed, rad/s. */
 const STATIC = 1090 * 9.81 / 4, HALF = .78, AXLE = 1.23, SWEEP = 2.4664, FASTEST = 1.272 * SWEEP / .54;
@@ -98,7 +101,7 @@ export class Controls {
     if (t >= steam) { const age = t - steam; r[C.steam] = leak * Math.min(1, age / .4) * (.35 * Math.exp(-age / 6) + .5 * Math.exp(-age / 35) + .15 * Math.exp(-age / 150)); }
   }
   /** The event ends at 1 = 16 m/s; how much harder it was is written beside it. */
-  private lost(t: number, now: DamageNow | null) { let f = 16; if (now) for (const b of now.state.bursts) if (b.t === t && b.kind === 'touch') f = Math.max(f, b.force); return f / 16; }
+  private lost(t: number, now: DamageNow | null) { return lostIn(t, now); }
 
   /** What the four tyres roll over, how they slip, and the knocks that their springs pass on. */
   private wheels(car: CarState, v: number, dt: number, jumped: boolean) {

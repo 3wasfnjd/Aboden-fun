@@ -1,3 +1,6 @@
+import { STREET } from '../paint';
+import { drawPlate } from './plate';
+import { plateAt } from './signs_mesh';
 /** لوحات الخط السريع، مرسومة بخط اللعبة: أخضر للاتجاهات، وأحمر للسرعة، ومثلث الجمال */
 const F = "'Changa', sans-serif";
 export function drawSigns(bar: HTMLImageElement): HTMLCanvasElement {
@@ -62,7 +65,8 @@ export function drawSigns(bar: HTMLImageElement): HTMLCanvasElement {
     // المعالم والترفيه: بني
     panel(0, 1792, 384, 256, BROWN); ar('طعس التحدي', 192, 1898, 74, 344); en('Challenge Dune', 192, 1974, 42, 344); panel(640, 1792, 384, 256, BROWN); ar('ساحة التفحيط', 832, 1898, 70, 344); en('Drift Arena', 832, 1974, 42, 344); }
   // صورة السفتي
-  if (bar.naturalWidth) c.drawImage(bar, 1024, 1848, 340, 150 / 256 * 340); return e;
+  if (bar.naturalWidth) c.drawImage(bar, 1024, 1848, 340, 150 / 256 * 340);
+  STREET.forEach(([n, l], k) => { const [x, y] = plateAt(k); c.fillStyle = '#f4f4f0'; c.fillRect(x - 1, y - 1, 86, 42); c.imageSmoothingQuality = 'high'; c.drawImage(drawPlate(n, l, 336), x, y, 84, 40); }); return e;
 }
 /** ظل جمل واقف؛ القدمان على (x, y) */
 function camel(c: CanvasRenderingContext2D, x: number, y: number, k: number) {

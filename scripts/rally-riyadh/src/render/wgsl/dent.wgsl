@@ -4,7 +4,7 @@ struct Dent { at: vec4f, n: vec4f, u: vec4f, s: vec4f }                       //
 @group(0) @binding(0) var<uniform> J: Job;
 @group(0) @binding(1) var<storage, read> dents: array<Dent>;
 @group(0) @binding(2) var<storage, read> rest: array<u32>;                    // vertices as in the pack, 5 words each
-@group(0) @binding(3) var<storage, read> room: array<u32>;                    // how far a vertex may go, steps of 2 mm, 4 in a word
+@group(0) @binding(3) var<storage, read> room: array<u32>;                    // how far a vertex may go, steps of 2 mm (gives() adds 30 %), 4 in a word
 @group(0) @binding(4) var<storage, read_write> bent: array<u32>;              // skin, 6 words: place, normal without the creases, (crumpled, scratched, open to the light, squeezed), way of the push; cabin: a vertex as in the pack
 
 fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
@@ -39,7 +39,7 @@ fn moved(q: vec3f, give: f32, bonnet: bool) -> vec3f { var d = field(q).d; let l
 fn squeezed(f: Field, give: f32) -> f32 { return (1 - exp(-3.4 * f.squeeze)) * sat(give / .04); }
 
 @compute @workgroup_size(64) fn skin(@builtin(global_invocation_id) id: vec3u) {
-  let v = id.x; if (v >= J.count) { return; } let a = rest[v * 5u]; let b = rest[v * 5u + 1u]; let q = J.lo.xyz + J.size.xyz * vec3f(f32(a & 0xffffu), f32(a >> 16u), f32(b & 0xffffu)) / 65535.0; let word = rest[v * 5u + 2u]; let give = f32((room[v >> 2u] >> ((v & 3u) * 8u)) & 255u) * .002; let bonnet = part_of(v) == 2u; let o = v * 6u;
+  let v = id.x; if (v >= J.count) { return; } let a = rest[v * 5u]; let b = rest[v * 5u + 1u]; let q = J.lo.xyz + J.size.xyz * vec3f(f32(a & 0xffffu), f32(a >> 16u), f32(b & 0xffffu)) / 65535.0; let word = rest[v * 5u + 2u]; let give = f32((room[v >> 2u] >> ((v & 3u) * 8u)) & 255u) * .0026; let bonnet = part_of(v) == 2u; let o = v * 6u;
   reachable(q, bonnet, part_of(v)); var at = q; var normal = word; var how = 0xff0000u; var push = 0u;
   if (many > 0u && give > 0) {
     let n = unoct(unpack2x16snorm(word)); let t = normalize(select(cross(n, vec3f(1, 0, 0)), cross(n, vec3f(0, 0, 1)), abs(n.z) < .8)); let s = cross(n, t); let e = .016;
@@ -51,7 +51,7 @@ fn squeezed(f: Field, give: f32) -> f32 { return (1 - exp(-3.4 * f.squeeze)) * s
 }
 /** What stands behind the bodywork: keeps 5 cm behind it. The set `under` has a byte of its own in the tangent: 6 bits of room in steps of 8 mm and its way to bend, 1 = like the skin beside it, 2 = the same without creases, 3 = like the bonnet. */
 @compute @workgroup_size(64) fn cabin(@builtin(global_invocation_id) id: vec3u) {
-  let v = id.x; if (v >= J.count) { return; } let o = v * 5u; for (var k = 0u; k < 5u; k++) { bent[o + k] = rest[o + k]; } let own = part_of(v); let way = own >> 6u; let bonnet = way == 3u; let give = select(f32((room[v >> 2u] >> ((v & 3u) * 8u)) & 255u) * .002, f32(own & 63u) * .008, own > 0u); if (give <= 0) { return; }
+  let v = id.x; if (v >= J.count) { return; } let o = v * 5u; for (var k = 0u; k < 5u; k++) { bent[o + k] = rest[o + k]; } let own = part_of(v); let way = own >> 6u; let bonnet = way == 3u; let give = select(f32((room[v >> 2u] >> ((v & 3u) * 8u)) & 255u) * .0026, f32(own & 63u) * .008, own > 0u); if (give <= 0) { return; }
   let a = rest[o]; let b = rest[o + 1u]; let q = J.lo.xyz + J.size.xyz * vec3f(f32(a & 0xffffu), f32(a >> 16u), f32(b & 0xffffu)) / 65535.0; reachable(q, bonnet, select(0u, 2u, bonnet)); if (many == 0u) { return; } nearer = select(0.0, .05, way == 0u);
   let n = unoct(unpack2x16snorm(rest[o + 2u])); let t = normalize(select(cross(n, vec3f(1, 0, 0)), cross(n, vec3f(0, 0, 1)), abs(n.z) < .8)); let s = cross(n, t); let e = .016; var at = moved(q, give, bonnet); if (dot(at - q, at - q) < 1e-8) { return; }
   let N = cross(moved(q + t * e, give, bonnet) - at, moved(q + s * e, give, bonnet) - at); let l = length(N); let f = field(q); let s6 = squeezed(f, give); var lift = 0.0; if (way == 0u) { lift = -min(creased(s6) * J.folds, give * .5); } else if (way != 2u) { lift = creases(q, f.way / max(length(f.way), 1e-5), s6).h * J.folds - select(0.0, .012, bonnet) * s6; } at += outward(q) * lift; let p = vec3u(round(clamp((at - J.lo.xyz) / J.size.xyz, vec3f(0), vec3f(1)) * 65535)); bent[o] = p.x | (p.y << 16u); bent[o + 1u] = p.z | (b & 0xffff0000u); if (l > 1e-9) { bent[o + 2u] = pack2x16snorm(oct(N / l)); }

@@ -9,7 +9,7 @@ export function reach(x: number, z: number, nx: number, ny: number, nz: number):
 }
 /** The deepest dent that one blow leaves at this place; several add up until `gives()` ends it. */
 export function deepest(x: number, y: number, nx: number, ny: number, nz: number): number {
-  const a = Math.abs(x), wheel = 1 - sst(.30, .52, Math.min(Math.abs(y - 1.23), Math.abs(y + 1.23))), front = .44 - .15 * sst(.35, .75, a), rear = .34 - .16 * sst(.4, .8, a), side = .17 - .10 * wheel; return (ny < 0 ? front : rear) * ny * ny + side * nx * nx + (nz < 0 ? .19 : .03) * nz * nz;
+  const a = Math.abs(x), wheel = 1 - sst(.30, .52, Math.min(Math.abs(y - 1.23), Math.abs(y + 1.23))), front = .66 - .20 * sst(.35, .75, a), rear = .50 - .20 * sst(.4, .8, a), side = .27 - .14 * wheel; return (ny < 0 ? front : rear) * ny * ny + side * nx * nx + (nz < 0 ? .19 : .03) * nz * nz;
 }
 /** Metres that the point q (at rest) is pushed along n by this dent when it is `depth` deep. */
 export function press(D: Dent, depth: number, qx: number, qy: number, qz: number): number {
@@ -23,7 +23,7 @@ export function press(D: Dent, depth: number, qx: number, qy: number, qz: number
 /** Growth of a dent over the time, 0 … 1. */
 export function grown(D: Dent, t: number): number { if (t < D.t0) return 0; const T = Math.max(D.t1 - D.t0, .05 + .12 * D.depth), g = Math.min(1, (t - D.t0) / T); return 1 - (1 - g) * (1 - g); }
 /** How far the car gives way at this place at most, whatever hits it, seen from outside: roof and pillars fold by a foot, the doors nearly as far. The picture has it per vertex, with tyres and driver: `room` in hurt.pack, cage() in pipeline/car/hurt.py. */
-export function gives(x: number, y: number, z: number): number { const side = .19 + .08 * sst(.45, .7, z), low = side + (.51 - side) * Math.max(sst(.8, 1.3, y), sst(1.2, 1.55, -y)); return low + (.3 - low) * sst(.8, .98, z); }
+export function gives(x: number, y: number, z: number): number { const side = .19 + .08 * sst(.45, .7, z), low = side + (.51 - side) * Math.max(sst(.8, 1.3, y), sst(1.2, 1.55, -y)); return (low + (.3 - low) * sst(.8, .98, z)) * 1.3; }
 /** Displacement of a point by all dents of a list at the time t. A second dent in the same direction only makes the first one deeper, one from another side comes on top. */
 export function displace(list: readonly Dent[], t: number, q: readonly number[], out: number[] = [0, 0, 0]): number[] {
   out[0] = out[1] = out[2] = 0; for (const D of list) { const g = grown(D, t); if (g <= 0) continue; const m = press(D, D.depth * g, q[0], q[1], q[2]), c = Math.max(0, out[0] * D.nx + out[1] * D.ny + out[2] * D.nz); if (m > c) { out[0] += D.nx * (m - c); out[1] += D.ny * (m - c); out[2] += D.nz * (m - c); } } const l = Math.hypot(out[0], out[1], out[2]); if (l > .01) { const k = Math.pow(1 + (l / gives(q[0], q[1], q[2])) ** 4, -.25); out[0] *= k; out[1] *= k; out[2] *= k; } return out;

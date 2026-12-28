@@ -50,14 +50,14 @@ export class Throws {
     // whoever only brushes past something loses hardly anything
     const hard = Math.max(0, b.force - .8), rub = clamp(b.slide - 1.5, 0, 14) * (.2 + .8 * Math.min(1, b.force / .15)), high = b.z - b.floor; let place = 0; for (let k = state.dents.length - 1; k >= 0; k--) { const d = state.dents[k]; if (b.t > d.t0 - .05 && b.t < d.t1 + .05) { place = d.y; break; } }
     const paint = place > 1.3 ? high < .34 ? LIP : FRONT : place < -.9 ? REAR : SIDE, wide = .10 + .02 * hard;
-    this.some(KIND.paint, 6 * hard + .12 * rub, b, wide * 1.6, .16, .03, .03, paint); this.some(KIND.plastic, (high < .62 || place > 1.3 ? 16 : 5) * hard + .03 * rub, b, wide * 1.6, .12, .04, .03, SHELL.get(paint));
+    this.some(KIND.paint, 6 * hard + .12 * rub, b, wide * 1.6, .16, .03, .03, paint); this.some(KIND.plastic, (high < .62 || place > 1.3 ? 26 : 9) * hard + .03 * rub, b, wide * 1.6, .12, .04, .03, SHELL.get(paint));
     // a hard blow shakes the dirt out of the wheel arches and off the nose
     if (hard > 1.2) { this.some(KIND.clod, 15 * hard, b, .75, .10, .5, .12, ASH, 1); if (b.made !== 'earth') this.some(KIND.clod, 12 * hard, b, wide * 1.6, .16, .05, .05); }
     // and the water off everything, when it is wet (bits.wgsl)
     this.some(KIND.drop, 16 * hard, b, wide * 1.8, .22, .05, .05);
     if (b.made === 'wood') { this.some(KIND.spark, Math.min(4 * hard - 8, 40), b, .24, .12, 0, .05); this.some(KIND.splinter, 20 * hard + .2 * rub, b, wide, .30, .02, .03); this.some(KIND.bark, 14 * hard + .3 * rub, b, wide, .34, .02, .05); if (hard > 1.5) this.shake(b, hard); }
-    else if (b.made === 'stone') { this.some(KIND.spark, Math.min(14 * hard, 170) + .6 * rub, b, .22, .10, 0, .05); this.some(KIND.chip, 7 * hard + .22 * rub, b, wide, .10, .02, .03); }
-    else if (b.made === 'metal') this.some(KIND.spark, Math.min(14 * hard, 170) + .5 * rub, b, .22, .10, 0, .05);
+    else if (b.made === 'stone') { this.some(KIND.spark, Math.min(26 * hard, 420) + .8 * rub, b, .22, .10, 0, .05); this.some(KIND.chip, 7 * hard + .22 * rub, b, wide, .10, .02, .03); }
+    else if (b.made === 'metal') { this.some(KIND.spark, Math.min(26 * hard, 420) + .7 * rub, b, .22, .10, 0, .05); if (hard > 1.5) { this.some(KIND.crumb, Math.min(34 * hard, 460), b, .55, .22, 0, .12); this.some(KIND.shard, 5 * hard, b, .4, .12, .02, .04, CLEAR); } }
     else if (b.made === 'earth') this.some(KIND.clod, 16 * hard + .45 * rub, b, .30, .08, .1, .05);
   }
   /** Leaves come down from a tree that has been hit; posts and fences have none. */

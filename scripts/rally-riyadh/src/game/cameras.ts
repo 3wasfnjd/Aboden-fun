@@ -122,7 +122,7 @@ export class Cameras {
 
   /** A hit stops the car, and the camera on it goes on: one hard movement, then its mount pulls it back and it swings once or twice, all within .4 s. The more speed the car has lost the farther. Only a matter of the time, so the replay shows the same at every speed. */
   private hit() {
-    const o = this.thrown; o[0] = o[1] = o[2] = 0; for (let i = this.jerks.length - 1; i >= 0; i--) { const q = this.jerks[i], a = this.now - q.t; if (a <= 0) continue; if (a > .5) break; const v = Math.hypot(q.x, q.y, q.z), k = 1.6 * (1 - Math.exp(-(v - 1) / 8)) * Math.exp(-10 * a) * Math.sin(28 * a) / v; o[0] -= q.x * k; o[1] -= q.y * k; o[2] -= q.z * k; }
+    const o = this.thrown; o[0] = o[1] = o[2] = 0; for (let i = this.jerks.length - 1; i >= 0; i--) { const q = this.jerks[i], a = this.now - q.t; if (a <= 0) continue; if (a > .85) break; const v = Math.hypot(q.x, q.y, q.z), k = 2.5 * (1 - Math.exp(-(v - 1) / 9)) * Math.exp(-(9.5 - Math.min(v, 14) * .28) * a) * Math.sin(27 * a) / v; o[0] -= q.x * k; o[1] -= q.y * k; o[2] -= q.z * k; }
   }
 
   /** One frame. mode 'trackside' chooses the shots by itself, or takes `shot`. rate = speed of the pictures in the replay: 1, slow motion, winding. */

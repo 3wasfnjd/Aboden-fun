@@ -17,7 +17,7 @@ const CRACKS = [.36, .9, 1.7, 2.7], CRAZED = 3.5, OUT = 14, AGAIN = .9, JOLT = 1
 const SMASH: Record<string, number> = { fence: .12, sign: .1, board: .08, post: .03, pole: .02 };
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gap = (x: number, a: number, b: number) => x < a ? a - x : x > b ? x - b : 0;
 /** Depth of a dent for the speed that was lost there, and back. Real cars: about .3 m at 8 m/s against a tree. */
-const START = .6, SCALE = .052, POWER = .72; export const crush = (dv: number) => dv <= START ? 0 : SCALE * Math.pow(dv - START, POWER), uncrush = (d: number) => d <= 0 ? 0 : START + Math.pow(d / SCALE, 1 / POWER);
+const START = .6, SCALE = .082, POWER = .77; export const crush = (dv: number) => dv <= START ? 0 : SCALE * Math.pow(dv - START, POWER), uncrush = (d: number) => d <= 0 ? 0 : START + Math.pow(d / SCALE, 1 / POWER);
 const hash = (a: number, b: number) => { let x = Math.imul(a ^ 0x5bd1e995, 0x9E3779B1) ^ Math.imul(b + 77, 0x85EBCA6B); x = Math.imul(x ^ (x >>> 15), 0xC2B2AE35); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 
 interface Press { dent: Dent | null; lean: Lean | null; /** corners that a deep dent has drawn in */ drawn: Dent[]; /** speed that this place had already borne */ base: number; /** depth that was there */ had: number; dv: number; rub: number; t0: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; w: number }
@@ -119,7 +119,7 @@ export class Damage implements DamageState {
     for (let i = VEHICLE.damage ? 1 : FIRST_LAMP; i < COUNT; i++) {
       const f = this.fate[i], pane = i >= FIRST_PANE, mirror = i === ID.mirrorL || i === ID.mirrorR; if (f.gone < Infinity || this.by[i]) continue; const I = infoOf(i); let w = this.share(i, q, ground, .6 * depth); if (I.from) w *= I.from === 'front' ? front : I.from === 'rear' ? rear : I.from === 'side' ? side : top;
       // a hard blow shakes the rest of the car as well
-      const shock = i === ID.windscreen ? (.6 * front + (q.y > .1 && q.y < 1.1 ? .75 : .3) * side + .2 * rear) * tall : i === ID.rear ? (.55 * rear + .14 * (front + side)) * tall : pane ? .11 : i === ID.spoiler ? .35 * rear + .1 * front : i === ID.bonnet ? .3 * front : mirror ? .02 : 0; w = Math.max(w, shock); if (pane && top > .5) w *= i === ID.windscreen ? 3.4 : 2.4;
+      const shock = i === ID.windscreen ? (.6 * front + (q.y > .1 && q.y < 1.1 ? .75 : .3) * side + .2 * rear) * tall : i === ID.rear ? (.55 * rear + .14 * (front + side)) * tall : pane ? .20 : i === ID.spoiler ? .35 * rear + .1 * front : i === ID.bonnet ? .3 * front : mirror ? .02 : 0; w = Math.max(w, shock); if (pane && top > .5) w *= i === ID.windscreen ? 3.4 : 2.4;
       let more = dv * w; if (smash > 0 && (mirror || i >= FIRST_LAMP && !pane)) more = Math.max(more, smash * (1 - sst(.06, .12, 1 - this.share(i, q, ground, 0)))); if (more <= .001) continue;
       this.load[i] += more; if (i === ID.windscreen) { this.star(q, t, c); continue; } const all = Math.sqrt(this.borne[i] + this.load[i] ** 2);
       if (all >= I.gone) this.lose(i, t, q, all / I.gone * .6); else if (all >= I.loose && f.loose === Infinity) this.loosen(i, t, c, q, all / I.gone);
@@ -134,11 +134,11 @@ export class Damage implements DamageState {
   // ---------------------------------------------------------------- parts come off
   private loosen(i: number, t: number, c: Mover, q: Touch, force: number) {
     const f = this.fate[i]; f.loose = t; f.force = clamp(force, 0, 1); this.where(f, q, i); this.hurt = true; this.version++;
-    if (i >= FIRST_PANE) this.leave(i, t + .012 + .05 * f.seed, null); else { this.burst(i, t, c, 'part', .3); this.ear('torn', t, .35, i); }
+    if (i >= FIRST_PANE) this.leave(i, t + .004 + .018 * f.seed, null); else { this.burst(i, t, c, 'part', .3); this.ear('torn', t, .35, i); }
   }
   /** The blow tears it off, not everything in the same instant: lamps burst first, then goes what sits at the outside, the bonnet once the nose is pushed in. */
   private lose(i: number, t: number, q: Touch, force: number) {
-    const f = this.fate[i], glass = i >= FIRST_LAMP; if (f.loose === Infinity) { f.loose = t; this.where(f, q, i); } f.force = Math.max(f.force, clamp(force, .3, 1)); this.leave(i, t + (i === ID.bonnet ? .06 : glass ? .003 : .015) + (i >= FIRST_PANE ? .04 : glass ? .015 : .045) * hash(i, 71), this.blow); this.hurt = true; this.version++;
+    const f = this.fate[i], glass = i >= FIRST_LAMP; if (f.loose === Infinity) { f.loose = t; this.where(f, q, i); } f.force = Math.max(f.force, clamp(force, .3, 1)); this.leave(i, t + (i === ID.bonnet ? .06 : glass ? .003 : .015) + (i >= FIRST_PANE ? .015 : glass ? .015 : .045) * hash(i, 71), this.blow); this.hurt = true; this.version++;
   }
   private leave(i: number, t: number, by: Blow | null) { this.due[i] = Math.min(this.due[i], t); this.by[i] = by; this.next = Math.min(this.next, t); }
   private drop(i: number, t: number, c: Mover) {

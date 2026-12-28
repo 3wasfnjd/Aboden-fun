@@ -11,6 +11,7 @@ import { reel } from '../reel.ts';
 import { DESERT, DUNES, LANE, LANES, ROAD, WORLD } from '../map.ts';
 import { PERIOD, RING, type World } from '../world/world.ts';
 import { Challenges, type Challenge, type Place } from './challenges.ts';
+import { soon } from './soon.ts';
 import { Traffic } from './traffic.ts';
 import { Police } from './police.ts';
 import type { DesertTrack } from '../world/desert.ts';
@@ -148,7 +149,13 @@ export class Game {
   /** Tangent of half the height of the picture, told by whoever draws it: the view out of the cockpit may go down only as far as there is a floor. */
   set open(x: number) { this.cams.open = x; }
   /** How fast the world runs: 1, less in the slow motion of the replay, 0 while it is held. Rain, wind and spray should follow. */
-  get flow() { return this.phase === 'replay' ? this.film.hold ? 0 : Math.min(1, Math.abs(this.playRate)) : 1; }
+  get flow() { return this.phase === 'replay' ? this.film.hold ? 0 : Math.min(1, Math.abs(this.playRate)) : this.phase === 'drive' ? this.slowed : 1; }
+  /** لحظة الحادث الشنيع تمر ببطء: أقل من ثانية، ومرة كل عدة ثواني */
+  private slowed = 1; private slowT = 9; private jerkAt = -1;
+  private stun_(dt: number) {
+    this.slowT += dt; if (this.phase !== 'drive' || this.auto) return this.slowed = 1; const J = this.hurt.jerks, q = J[J.length - 1], t = this.tick / 480; if (q && q.t !== this.jerkAt && t - q.t < .12 && Math.hypot(q.x, q.y, q.z) > 9.5) { this.jerkAt = q.t; if (this.slowT > 5) this.slowT = 0; }
+    const s = this.slowT; return this.slowed = s < .42 ? .26 : s < .85 ? .26 + .74 * sst(.42, .85, s) : 1;
+  }
 
   private fine(sec: number) { this.pen += sec; }
   private clear() { this.clock = 0; this.pen = 0; this.totals = []; this.nextSplit = 0; this.top = 0; this.counting = false; this.tape.clear(); this.past.length = 0; this.hurt.clear(); this.body.fit = 1; this.body.pull = 0; this.police?.shots.clear(); this.tick = 0; this.wrong = this.out = this.flip = this.stuck = this.rest = this.rocking = 0; this.noteAt = 0; const h = this.hud; h.splits = []; h.result = null; h.wrongWay = h.offRoad = false; h.note = null; h.penalties = 0; h.time = 0; }
@@ -157,7 +164,7 @@ export class Game {
 
   // ---------------------------------------------------------------- one picture
   update(realDt: number) {
-    const dt = clamp(realDt, 0, .1), I = this.input; this.events.length = 0; this.events.push(...this.struck.splice(0)); if (realDt > 0) this.fps += (1 / Math.max(realDt, 1e-3) - this.fps) * .05; const G = this.car; I.moving = this.phase !== 'countdown' && Math.hypot(G.vx, G.vy) > 1.6; I.reach = reach(this.view.mode); I.low = lowest(this.view.mode, this.cams.open); I.poll(dt); this.rear = this.phase === 'drive' && this.quests?.active?.kind === 'back'; if (this.rear) I.look.back = true; this.commands();
+    const dt = clamp(realDt, 0, .1) * this.stun_(realDt), I = this.input; this.events.length = 0; this.events.push(...this.struck.splice(0)); if (realDt > 0) this.fps += (1 / Math.max(realDt, 1e-3) - this.fps) * .05; const G = this.car; I.moving = this.phase !== 'countdown' && Math.hypot(G.vx, G.vy) > 1.6; I.reach = reach(this.view.mode); I.low = lowest(this.view.mode, this.cams.open); I.poll(dt); this.rear = this.phase === 'drive' && this.quests?.active?.kind === 'back'; if (this.rear) I.look.back = true; this.commands();
     if (this.phase === 'replay') this.play(dt); else if (this.phase !== 'pause') this.simulate(dt);
     const c = this.car; weatherAt(c.s, this.weather); if (this.world) this.sky(dt); const ph = this.phase, film = ph === 'replay', line = this.intro && ph === 'countdown' && this.count > COUNT - 2, watch: CameraMode = film ? 'trackside' : ph === 'menu' ? this.menuCamera : line || (ph === 'finish' && this.endT > 1.6) ? 'trackside' : this.camera, V = this.cams; V.shot = ph === 'menu' ? POSTER : line ? LINE : film ? this.director.at(this.playT).shot : !DESERT && ph === 'finish' && c.s > STOP.from ? this.last : this.director.shotAt(c.s); V.side = ph === 'menu' ? 0 : ph === 'finish' ? -.14 : 0; V.outside = ph === 'menu'; I.keep = watch === 'free'; V.jerks = this.hurt.jerks; V.now = film ? this.playT + this.tape.base : this.tick / 480;
     V.calm = film || ph !== 'drive' ? 1 : this.police?.chase || this.jailed > 0 ? .3 : this.sliding ? .35 : this.quests?.active ? .5 : 1;
@@ -202,6 +209,8 @@ export class Game {
     const rec = this.steps(n, computer); if (n > 0) this.save(this.b); lerpCar(this.a, this.b, clamp(this.left / DT, 0, 1), this.car); this.lean(this.tick / 480); if (!rec) return; const t = T.seconds, L = this.body.body.brokenList; for (const e of this.events) T.events.push({ t, e }); while (T.broken.length < L.length) T.broken.push({ t, index: L[T.broken.length] });
   }
 
+  /** صدمة بعد t ثانية، للصوت */
+  soon(t: number) { return this.world && this.traffic && this.phase === 'drive' && this.count <= 0 ? soon(this.world, this.body, this.traffic.cars, this.police?.cars.filter(c => c.on) ?? [], t) : null; }
   /** The car of the picture goes on until its bent metal touches what it has hit. */
   private lean(t: number) { const c = this.car, [x, y] = this.hurt.lean(t), sn = sin(c.yaw), cs = cos(c.yaw); c.x += x * cs + y * sn; c.y += y * cs - x * sn; }
 

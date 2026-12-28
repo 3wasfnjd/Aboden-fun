@@ -81,7 +81,7 @@ export class Collider {
   /** المباني: ١٢ نقطة على محيط السيارة، واللي داخل المبنى تندفع من أقرب جدار */
   private houses(W: World) {
     const c = this.car, R = c.R, p = c.p, x = c.pos[0], y = c.pos[1], C = W.city; if (this.clearFor > 0) { this.clearFor -= Math.hypot(c.vel[0], c.vel[1]) * DT + 1e-4; return; }
-    let any = false; for (const [k, a] of RIM) { const lx = k * p.halfW, ly = (a > 0 ? a * p.nose : -a * p.tail) - (a ? p.cgY : 0), wx = x + R[0] * lx + R[3] * ly, wy = y + R[1] * lx + R[4] * ly, q = C.push(wx, wy); if (!q) continue; any = true; if (q.d > 3) continue; const nx = R[0] * q.x + R[1] * q.y, ny = R[3] * q.x + R[4] * q.y; this.at = -1; this.push(lx, ly, -.05, nx, ny, 0, .12, .14, 1e9, .8); this.tell(STONE, .5, 2.4, lx, ly, -.05, nx, ny, 0); const m = Math.min(q.d * .2, .03); c.pos[0] += q.x * m; c.pos[1] += q.y * m; }
+    let any = false; for (const [k, a] of RIM) { const lx = k * p.halfW, ly = (a > 0 ? a * p.nose : -a * p.tail) - (a ? p.cgY : 0), wx = x + R[0] * lx + R[3] * ly, wy = y + R[1] * lx + R[4] * ly, q = C.push(wx, wy); if (!q) continue; any = true; if (q.d > 3) continue; const nx = R[0] * q.x + R[1] * q.y, ny = R[3] * q.x + R[4] * q.y; this.at = -1; this.push(lx, ly, -.05, nx, ny, 0, .12, .14, 1e9, .8); this.fling(q.x, q.y, this.told.dv); this.tell(STONE, .5, 2.4, lx, ly, -.05, nx, ny, 0); const m = Math.min(q.d * .2, .03); c.pos[0] += q.x * m; c.pos[1] += q.y * m; }
     if (!any) { let far = 1; for (let i = 0; i < 8 && far; i++) if (C.at(x + 6 * cos(i * .785), y + 6 * sin(i * .785)) || C.at(x + 3.4 * cos(i * .785), y + 3.4 * sin(i * .785))) far = 0; if (far) this.clearFor = 2.2; }
   }
   private clearFor = 0;
@@ -89,7 +89,7 @@ export class Collider {
   /** جدار مستقيم: off = بُعدنا عنه، h = اتجاهه، z = أرضه */
   private wall(off: number, h: number, z: number) {
     const c = this.car, R = c.R, p = c.p, side = off > 0 ? 1 : -1; if (Math.abs(off) > 3.4 || c.pos[2] > z + 1.9 || c.pos[2] < z - 1) return; const rx = cos(h), ry = -sin(h);
-    for (let k = 0; k < 4; k++) { const lx = k & 1 ? p.halfW : -p.halfW, ly = (k & 2 ? p.nose : p.tail) - p.cgY, d = off + (R[0] * lx + R[3] * ly) * rx + (R[1] * lx + R[4] * ly) * ry, deep = .32 - d * side; if (deep <= 0) continue; const wx = rx * side, wy = ry * side; { const nx = R[0] * wx + R[1] * wy, ny = R[3] * wx + R[4] * wy; this.push(lx, ly, -.05, nx, ny, 0, .12, .12, 1e9, .8); this.tell(STONE, .5, .95, lx, ly, -.05, nx, ny, 0); } const m = Math.min(deep * .2, .03); c.pos[0] += wx * m; c.pos[1] += wy * m; }
+    for (let k = 0; k < 4; k++) { const lx = k & 1 ? p.halfW : -p.halfW, ly = (k & 2 ? p.nose : p.tail) - p.cgY, d = off + (R[0] * lx + R[3] * ly) * rx + (R[1] * lx + R[4] * ly) * ry, deep = .32 - d * side; if (deep <= 0) continue; const wx = rx * side, wy = ry * side; { const nx = R[0] * wx + R[1] * wy, ny = R[3] * wx + R[4] * wy; this.push(lx, ly, -.05, nx, ny, 0, .12, .12, 1e9, .8); this.fling(wx, wy, this.told.dv); this.tell(STONE, .5, .95, lx, ly, -.05, nx, ny, 0); } const m = Math.min(deep * .2, .03); c.pos[0] += wx * m; c.pos[1] += wy * m; }
   }
   /** سيارات الخط: كل سيارة ثلاث دوائر، والدفعة تنقسم بين السيارتين */
   traffic: Traffic | null = null; /** الدوريات */ chasers: Vehicle[] | null = null;
@@ -98,14 +98,18 @@ export class Collider {
     for (const o of this.chasers ? [...T.cars, ...this.chasers] : T.cars) {
       const dx = o.x - c.pos[0], dy = o.y - c.pos[1], big = o.model === 4 ? 5 : 0, reach = 6 + big * 2; if (dx * dx + dy * dy > reach * reach || Math.abs(o.z - (WORLD ? c.pos[2] - .6 : c.road.z)) > 3 || c.pos[2] > o.z + 2.4) continue; const oh = o.side + o.yaw, fx = sin(oh), fy = cos(oh); let best = 0, bx = 0, by = 0, px = 0, py = 0, bb = 0;
       for (const a of [-1.75, 0, 1.6]) for (const b of big ? [-8.3, -6.4, -4.5, -2.6, -.7, 1.2, 3.3] : [-1.6, 0, 1.6]) { const lx = 0, ly = a, ax = c.pos[0] + R[3] * ly, ay = c.pos[1] + R[4] * ly, ex = ax - (o.x + fx * b), ey = ay - (o.y + fy * b), l = Math.sqrt(ex * ex + ey * ey) || 1, deep = (big ? 2.15 : 1.86) - l; if (deep > best) { best = deep; bb = b; bx = ex / l; by = ey / l; px = lx - (R[0] * bx + R[1] * by) * .9; py = ly - (R[3] * bx + R[4] * by) * .9; } }
-      if (best <= 0) continue; const h = o.side, ovx = sin(h) * o.v + cos(h) * o.dv, ovy = cos(h) * o.v - sin(h) * o.dv; v[0] -= ovx; v[1] -= ovy; const into = -(v[0] * bx + v[1] * by), n0 = v[0], n1 = v[1]; let took = 0; if (into > 0) { const cop = !!this.chasers?.includes(o), share = big ? .82 : cop ? .78 : .52; took = this.push(px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0, .1, cop ? .3 : .2, (cop ? Math.min(into, 17) : into) * share * 1700, cop ? 1 : .7); if (cop) this.topple(bx, by, this.told.dv); if (cop) this.told.dv *= .42; this.tell(METAL + T.cars.indexOf(o), .55, 1.05, px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0); } const gx = v[0] - n0, gy = v[1] - n1; v[0] += ovx; v[1] += ovy;
-      if (took > .4) { const k = big ? .25 : .95; o.v = Math.max(0, o.v - (gx * sin(h) + gy * cos(h)) * k); o.dv -= (gx * cos(h) - gy * sin(h)) * k; const lf = bx * fx + by * fy, lr = bx * fy - by * fx; if (took > 1.2 && !big) { const q = Math.abs(bb) > 1.5 && lf * bb > .5 ? bb > 0 ? 0 : 1 : lr < 0 ? 2 : 3; o.crush[q] = Math.min(1, o.crush[q] + took / 13); o.jolt += took; } if (took > 2.5 && o.ours) { o.hit = Math.max(o.hit, .01); o.spin += clamp((px > 0 ? 1 : -1) * took * .10, -1.6, 1.6) * (big ? .1 : 1); } }
+      if (best <= 0) continue; const h = o.side, ovx = sin(h) * o.v + cos(h) * o.dv, ovy = cos(h) * o.v - sin(h) * o.dv; v[0] -= ovx; v[1] -= ovy; const into = -(v[0] * bx + v[1] * by), n0 = v[0], n1 = v[1]; let took = 0; if (into > 0) { const cop = !!this.chasers?.includes(o), share = big ? .86 : cop ? .78 : .60; took = this.push(px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0, .1, cop ? .3 : .2, (cop ? Math.min(into, 17) : into) * share * 1700, cop ? 1 : .7); if (cop || this.told.dv > 5.5) this.topple(bx, by, this.told.dv * (cop ? 1 : .8)); this.fling(bx, by, this.told.dv); if (cop) this.told.dv *= .42; this.tell(METAL + T.cars.indexOf(o), .55, 1.05, px, py, 0, R[0] * bx + R[1] * by, R[3] * bx + R[4] * by, 0); } const gx = v[0] - n0, gy = v[1] - n1; v[0] += ovx; v[1] += ovy;
+      if (took > .4) { const k = big ? .25 : .95; o.v = Math.max(0, o.v - (gx * sin(h) + gy * cos(h)) * k); o.dv -= (gx * cos(h) - gy * sin(h)) * k; const lf = bx * fx + by * fy, lr = bx * fy - by * fx; if (took > 1.2 && !big) { const q = Math.abs(bb) > 1.5 && lf * bb > .5 ? bb > 0 ? 0 : 1 : lr < 0 ? 2 : 3; o.crush[q] = Math.min(1, o.crush[q] + took / 8.5); o.jolt += took; } if (took > 2.5 && o.ours) { o.hit = Math.max(o.hit, .01); o.spin += clamp((px > 0 ? 1 : -1) * took * .17, -3.4, 3.4) * (big ? .1 : 1); } }
       const m = Math.min(best * .25, .05); c.pos[0] += bx * m; c.pos[1] += by * m;
     }
   }
 
   /** ضربة دورية قوية من الجنب ترفع السيارة وتقلبها على الجهة الثانية */
   private topple(bx: number, by: number, dv: number) { const c = this.car, R = c.R, side = Math.abs(R[0] * bx + R[1] * by), k = Math.min(Math.max(dv * side - 2.4, 0) * .54, 4.1); if (k <= 0 || R[8] < .4) return; const wx = -by * k, wy = bx * k; c.rot[0] += (wx * R[0] + wy * R[1]) * .3; c.rot[1] += wx * R[3] + wy * R[4]; c.vel[2] += k * .5; }
+
+  /** صدمة وجه أو مؤخرة قوية: السيارة تنكبّ على وجهها وترتفع من ورا، وتنزل بقوة */
+  private flung = 0;
+  private fling(bx: number, by: number, dv: number) { const c = this.car, R = c.R, face = R[3] * bx + R[4] * by, hard = Math.max(0, dv - 7) * Math.abs(face); if (hard <= 0 || R[8] < .5 || c.t < this.flung) return; this.flung = c.t + .6; const k = Math.min(hard * .11, 1.7); c.rot[0] -= (-by * R[0] + bx * R[1]) * k; c.vel[2] += Math.min(hard * .11, 1.9); }
 
   private solids() {
     const c = this.car, R = c.R, pos = c.pos, p = c.p; this.brush *= exp(-DT * 9);
@@ -125,7 +129,7 @@ export class Collider {
           // a low stone or pipe: the car bumps over it, the sheet metal below the bumper takes a knock; a slow car shoves it out of the way
           if (deep < .5) { const k = up / .34, slow = clamp((hypot(c.vel[0], c.vel[1]) - 2) / 4, 0, 1); this.push(rx, ry, rz, nx * .9, ny * .9, nz * .9 + .44, 0, .3, (5e3 + 47e3 * slow) * k * k * DT, .77); this.tell(o.index, o.r, up + .19, rx, ry, rz, nx, ny, nz); } continue;
         }
-        this.trunk(o, lx, ey, rx, ry, rz, wx, wy, deep); this.tell(o.index, o.r, up + .19, rx, ry, rz, nx, ny, nz);
+        this.trunk(o, lx, ey, rx, ry, rz, wx, wy, deep); this.fling(wx, wy, this.told.dv); this.tell(o.index, o.r, up + .19, rx, ry, rz, nx, ny, nz);
       } else if (o.kind === 'breaks') {
         const v = c.vel, sp = hypot(v[0], v[1]), hit = this.push(rx, ry, rz, nx, ny, nz, 0, .2, (o.mass * 1.6 * sp + 6) * .5, .77); this.tell(o.index, o.r, up + .19, rx, ry, rz, nx, ny, nz); if (hit > .8 || deep > .12) { this.broken[o.index] = 1; this.brokenList.push(o.index); c.emitHit(Math.min(.5, .05 + o.mass * sp * .0016), rx / .8, o.index); }
       } else {
