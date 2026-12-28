@@ -21,13 +21,13 @@ export class Traffic {
   private place(c: Vehicle) { const p = this.line.sample(c.s, this.P), h = p.heading; c.x = p.x + Math.cos(h) * c.d; c.y = p.y - Math.sin(h) * c.d; c.z = p.z; c.pitch = p.slope * (c.ours ? 1 : -1); c.side = h + (c.ours ? 0 : Math.PI); }
   /** شريط السيارات للإعادة: عشر مرات في الثانية، نفس مدة شريط سيارتك */
   private log: { t: number; a: Float32Array }[] = []; private now: Float32Array | null = null;
-  private state() { const a = new Float32Array(this.cars.length * 5); this.cars.forEach((c, k) => a.set([c.s, c.d, c.yaw, c.braking ? 1 : 0, pack(c.crush)], k * 5)); return a; }
-  keep(t: number) { if (this.log.length && t < this.log[this.log.length - 1].t) this.log.length = 0; this.log.push({ t, a: this.state() }); if (this.log.length > 2500) this.log.splice(0, 100); }
+  private state() { const a = new Float32Array(this.cars.length * 7); this.cars.forEach((c, k) => a.set([c.s, c.d, c.yaw, c.braking ? 1 : 0, pack(c.crush), c.v, c.dv], k * 7)); return a; }
+  keep(t: number) { if (this.log.length && t < this.log[this.log.length - 1].t) this.log.length = 0; this.log.push({ t, a: this.state() }); if (this.log.length > 2800) this.log.splice(0, 100); }
   /** مكان السيارات عند لحظة من الشريط؛ null = رجوع للحظة الحالية */
   at(t: number | null) {
     const L = this.log; if (t === null) { if (this.now) this.put(this.now, this.now, 0); this.now = null; return; } this.now ??= this.state(); if (!L.length) return; let i = 0, j = L.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (L[m].t <= t) i = m; else j = m; } this.put(L[i].a, L[j].a, Math.min(Math.max((t - L[i].t) / Math.max(L[j].t - L[i].t, 1e-3), 0), 1));
   }
-  private put(a: Float32Array, b: Float32Array, u: number) { this.cars.forEach((c, k) => { const o = k * 5, far = Math.abs(b[o] - a[o]) > 30, m = (n: number) => far ? a[o + n] : a[o + n] + (b[o + n] - a[o + n]) * u; c.s = m(0); c.d = m(1); c.yaw = m(2); c.braking = a[o + 3] > .5; unpack(a[o + 4], c.crush); this.place(c); }); }
+  private put(a: Float32Array, b: Float32Array, u: number) { this.cars.forEach((c, k) => { const o = k * 7, far = Math.abs(b[o] - a[o]) > 30, m = (n: number) => far ? a[o + n] : a[o + n] + (b[o + n] - a[o + n]) * u; c.s = m(0); c.d = m(1); c.yaw = m(2); c.braking = a[o + 3] > .5; unpack(a[o + 4], c.crush); c.v = m(5); c.dv = m(6); this.place(c); }); }
   /** نقطة تفتيش على الخط: السيارات تهدي وتمر من الفتحة */ block: { s: number; ours: boolean; d: number } | null = null; /** اتجاه اللاعب على الخط: ١ معنا، −١ الاتجاه الثاني */ private face = 1; /** اللاعب داخل من اليوتيرن: القادمين يفتحون له */ private crossing = false;
   private other(c: Vehicle, s: number) { const near = (l: number) => this.cars.reduce((m, o) => o !== c && !o.ours && o.lane === l ? Math.min(m, Math.abs(o.s - s)) : m, 1e9); let l = Math.floor(this.rnd() * 4); for (let k = 0; k < 4 && near(l) < 34; k++) l = (l + 1) % 4; c.lane = l; c.s = s; c.d = OTHER - LANES[l]; c.want = c.v = SPEED[l] * (.92 + .16 * this.rnd()); c.hit = c.jolt = c.dv = c.spin = c.yaw = 0; c.crush.fill(0); }
   /** سيارة من الاتجاه الثاني: تمشي عكسنا، تهدي للي قدامها، واللي تنصدم توقف */

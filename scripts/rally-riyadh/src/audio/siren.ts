@@ -7,6 +7,7 @@ export class Siren {
   /** للتسجيل */ get out(): AudioNode | null { return this.c ? this.pan : null; }
   /** تجهز قبل التسجيل حتى تدخل فيه لو جت الدورية بعده */ ready(c: BaseAudioContext) { if (this.c !== c) this.build(c); return this.pan; }
   hush() { if (this.c) this.gain.gain.setTargetAtTime(0, this.c.currentTime, .08); }
+  /** قطع فوري: بداية الإعادة ونهايتها، فما يبقى صوت لحظة ثانية */ cut() { if (this.c) { const g = this.gain.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); } }
   /** تُربط بمخرج الجوال مباشرة: عقدة صوت المحرك مصدر بلا مدخل، والصوت الذي يدخلها يضيع */
   build(c: BaseAudioContext) {
     this.c = c; this.src = null; this.low = c.createBiquadFilter(); this.low.type = 'lowpass'; this.low.Q.value = .5; this.low.frequency.value = 3600; this.gain = c.createGain(); this.gain.gain.value = 0; this.pan = c.createStereoPanner(); this.low.connect(this.gain).connect(this.pan).connect(c.destination); this.start(c);

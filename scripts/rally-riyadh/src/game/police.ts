@@ -21,6 +21,7 @@ const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, ss
 export let patrols = (() => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } })();
 export function setPatrols(on: boolean) { patrols = on; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* نافذة خاصة */ } }
 
+/** أرقام كل دورية في الشريط */ const LOG = 11;
 /** تسارع انطلاقة الكمين، م/ث² */ const RUSH = 17;
 export class Police {
   /** الرمي على الهارب */ readonly shots = new Shots(); /** ساعة اللعبة */ clock = 0; /** كيف يلف الهارب الآن، راد/ث */ private bend = 0; private course = 0; /** دور كل دورية: ٠ ورا، ١ جنب، ٢ تسكر قدام */ private roles = [0, 1, 2]; private wave = 6;
@@ -207,15 +208,15 @@ export class Police {
 
   // ---------------------------------------------------------------- الإعادة
   private log: { t: number; a: Float32Array; p: Float32Array | null }[] = []; private now: Float32Array | null = null;
-  private state() { const a = new Float32Array(ALL * 8); this.cars.forEach((c, k) => a.set([c.x, c.y, c.z, c.side, c.yaw, c.pitch, (c.on ? 1 : 0) + (c.siren ? 2 : 0) + (c.braking ? 4 : 0) + (c.wear >= 1 ? 8 : 0) + c.look * 16, pack(c.crush)], k * 8)); return a; }
-  keep(t: number) { const L = this.log; if (L.length && t < L[L.length - 1].t) L.length = 0; L.push({ t, a: this.state(), p: this.props.length ? this.things() : null }); if (L.length > 2500) L.splice(0, 100); }
+  private state() { const a = new Float32Array(ALL * LOG); this.cars.forEach((c, k) => a.set([c.x, c.y, c.z, c.side, c.yaw, c.pitch, (c.on ? 1 : 0) + (c.siren ? 2 : 0) + (c.braking ? 4 : 0) + (c.wear >= 1 ? 8 : 0) + c.look * 16, pack(c.crush), c.v, c.dv, c.go], k * LOG)); return a; }
+  keep(t: number) { const L = this.log; if (L.length && t < L[L.length - 1].t) L.length = 0; L.push({ t, a: this.state(), p: this.props.length ? this.things() : null }); if (L.length > 2800) L.splice(0, 100); }
   private things() { return Float32Array.from(this.props.flatMap(p => [p.kind, p.x, p.y, p.z, p.yaw, p.tip])); } private hers: Prop[] | null = null;
   private lay(a: Float32Array | null) { this.props.length = 0; if (a) for (let i = 0; i < a.length; i += 6) this.props.push({ kind: a[i], x: a[i + 1], y: a[i + 2], z: a[i + 3], yaw: a[i + 4], tip: a[i + 5], vx: 0, vy: 0, vz: 0, spin: 0, roll: 0, free: false, floor: a[i + 3] }); }
   private was: number[] = [];
   at(t: number | null) {
     const L = this.log; if (t === null) { if (this.now) { this.show(this.now, this.now, 0); this.cars.forEach((c, k) => { c.wear = this.was[k]; }); if (this.hers) { this.props.length = 0; this.props.push(...this.hers); this.hers = null; } } this.now = null; return; } if (!this.now) { this.now = this.state(); this.was = this.cars.map(c => c.wear); this.hers = [...this.props]; } if (!L.length) return; let i = 0, j = L.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (L[m].t <= t) i = m; else j = m; } this.lay(L[i].p); this.show(L[i].a, L[j].a, clamp((t - L[i].t) / Math.max(L[j].t - L[i].t, 1e-3), 0, 1));
   }
-  private show(a: Float32Array, b: Float32Array, u: number) { this.cars.forEach((c, k) => { const o = k * 8, far = Math.hypot(b[o] - a[o], b[o + 1] - a[o + 1]) > 30, m = (n: number) => far ? a[o + n] : a[o + n] + (b[o + n] - a[o + n]) * u, f = a[o + 6]; c.x = m(0); c.y = m(1); c.z = m(2); c.side = a[o + 3] + (far ? 0 : turn(b[o + 3] - a[o + 3]) * u); c.yaw = m(4); c.pitch = m(5); c.on = (f & 1) > 0; c.siren = (f & 2) > 0; c.braking = (f & 4) > 0; c.wear = f & 8 ? 1 : 0; c.look = f >> 4; unpack(a[o + 7], c.crush); }); }
+  private show(a: Float32Array, b: Float32Array, u: number) { this.cars.forEach((c, k) => { const o = k * LOG, far = Math.hypot(b[o] - a[o], b[o + 1] - a[o + 1]) > 30, m = (n: number) => far ? a[o + n] : a[o + n] + (b[o + n] - a[o + n]) * u, f = a[o + 6]; c.x = m(0); c.y = m(1); c.z = m(2); c.side = a[o + 3] + (far ? 0 : turn(b[o + 3] - a[o + 3]) * u); c.yaw = m(4); c.pitch = m(5); c.on = (f & 1) > 0; c.siren = (f & 2) > 0; c.braking = (f & 4) > 0; c.wear = f & 8 ? 1 : 0; c.look = f >> 4; unpack(a[o + 7], c.crush); c.v = m(8); c.dv = m(9); c.go = a[o + 10]; }); }
 }
 /** أربع جهات (قدام، ورا، يسار، يمين) في رقم واحد */
 export const pack = (q: number[]) => q.reduce((s, x, k) => s + Math.round(clamp(x, 0, 1) * 15) * 16 ** k, 0);

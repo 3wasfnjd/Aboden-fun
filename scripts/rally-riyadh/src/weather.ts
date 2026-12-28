@@ -36,11 +36,26 @@ export class Air {
     if (!calm && !quick) { this.clock += dt; if ((this.next -= dt) < 0) { this.at = (this.at + 1) % TURNS.length; this.next = TURNS[this.at] === 'clear' ? 110 : TURNS[this.at] === 'storm' ? 40 : 70; } }
     let h: Hour = 'day'; { let t = this.clock % 710; for (const [k, l] of DAY) { h = k; if ((t -= l) < 0) break; } } const w: Wx = calm ? 'clear' : over.wx ? over.wx : sky.wx === 'auto' ? TURNS[this.at] : sky.wx; if (calm) h = 'day'; else if (over.hour) h = over.hour; else if (sky.hour !== 'auto') h = sky.hour;
     const key = w + h, first = !this.was || quick && this.seen !== changed.n, asked = quick || first || calm; this.was = key; this.seen = changed.n; const ease = first ? 1 : 1 - Math.exp(-dt / (asked ? .5 : over.wx || over.hour ? 1.2 : 6)); let sw = 0, sh = 0; for (const k in this.wx) sw += this.wx[k as Wx] += ((k === w ? 1 : 0) - this.wx[k as Wx]) * ease; for (const k in this.hour) sh += this.hour[k as Hour] += ((k === h ? 1 : 0) - this.hour[k as Hour]) * ease;
+    this.mix(asked ? 2 : .12, asked ? 1.2 : .02, dt, first);
+    const on = !calm && (this.light < .5 || this.dust > .3 || this.rain > .5) ? 1 : 0, mine = calm ? 0 : sky.lamps === 'on' ? 1 : sky.lamps === 'off' ? 0 : on, q = first ? 1 : 1 - Math.exp(-dt / .12); this.lamps += (on - this.lamps) * q; this.mine += (mine - this.mine) * q; void sw; void sh;
+  }
+  /** ألوان الجو وقوته من الأوزان */
+  private mix(up: number, down: number, dt: number, first: boolean) {
+    let sw = 0, sh = 0; for (const k in this.wx) sw += this.wx[k as Wx]; for (const k in this.hour) sh += this.hour[k as Hour];
     const A = this.top.fill(0) as unknown as V3, B = this.low.fill(0) as unknown as V3, T = this.tint.fill(0) as unknown as V3, a: V3 = [0, 0, 0], b: V3 = [0, 0, 0]; let glow = 0, light = 0; this.high = 0; for (const k in this.hour) { const q = this.hour[k as Hour] / sh, H = HOURS[k as Hour]; glow += H.glow * q; light += H.light * q; this.high += H.high * q; for (let i = 0; i < 3; i++) { a[i] += H.top[i] * q; b[i] += H.low[i] * q; T[i] += H.sun[i] * q; } }
     this.sun = this.fog = this.cloud = this.dust = this.rain = 0; let g = 0, l = 0; for (const k in this.wx) { const q = this.wx[k as Wx] / sw, L = WX[k as Wx]; this.sun += L.sun * q; this.fog += Math.log(L.fog) * q; this.cloud += L.cloud * q; this.dust += L.dust * q; this.rain += L.rain * q; g += L.glow * q; l += L.light * q; for (let i = 0; i < 3; i++) { A[i] += L.top[i] * q; B[i] += L.low[i] * q; } }
     // المغرب مع الغيم رمادي مو برتقالي
     const grey = this.cloud * .7; for (let i = 0; i < 3; i++) { const u = (a[0] + a[1] + a[2]) / 3, v = (b[0] + b[1] + b[2]) / 3; A[i] *= a[i] + (u - a[i]) * grey; B[i] *= b[i] + (v - b[i]) * grey; }
-    this.fog = Math.exp(this.fog) * (1 + 3.2 * this.hour.golden / sh + .8 * this.hour.dusk / sh); this.glow = glow * g; this.light = light * l; this.night = Math.min(1, Math.max(0, (.62 - this.light) / .5)); this.wet = this.rain > this.wet ? Math.min(this.rain, this.wet + (asked ? 2 : .12) * dt) : Math.max(this.rain, this.wet - (asked ? 1.2 : .02) * dt); if (first) this.wet = this.rain;
-    const on = !calm && (this.light < .5 || this.dust > .3 || this.rain > .5) ? 1 : 0, mine = calm ? 0 : sky.lamps === 'on' ? 1 : sky.lamps === 'off' ? 0 : on, q = first ? 1 : 1 - Math.exp(-dt / .12); this.lamps += (on - this.lamps) * q; this.mine += (mine - this.mine) * q;
+    this.fog = Math.exp(this.fog) * (1 + 3.2 * this.hour.golden / sh + .8 * this.hour.dusk / sh); this.glow = glow * g; this.light = light * l; this.night = Math.min(1, Math.max(0, (.62 - this.light) / .5)); this.wet = this.rain > this.wet ? Math.min(this.rain, this.wet + up * dt) : Math.max(this.rain, this.wet - down * dt); if (first) this.wet = this.rain;
   }
+  /** شريط الجو للإعادة: مرتين في الثانية */
+  private log: { t: number; a: number[] }[] = []; private now: number[] | null = null;
+  private state(extra: number[]) { return [...Object.values(this.wx), ...Object.values(this.hour), this.wet, this.lamps, this.mine, ...extra]; }
+  keep(t: number, ...extra: number[]) { const L = this.log; if (L.length && t < L[L.length - 1].t) L.length = 0; if (L.length && t - L[L.length - 1].t < .5) return; L.push({ t, a: this.state(extra) }); if (L.length > 620) L.splice(0, 60); }
+  /** جو اللحظة t من الشريط؛ null = يرجع للحظة الحالية. يرجّع الأرقام الزايدة اللي انحفظت معه */
+  recall(t: number | null, ...extra: number[]): number[] | null {
+    const L = this.log; if (t === null) { const q = this.now; this.now = null; if (q) this.put(q); return q?.slice(12) ?? null; } this.now ??= this.state(extra); if (!L.length) return null; let i = 0, j = L.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (L[m].t <= t) i = m; else j = m; }
+    const u = Math.min(Math.max((t - L[i].t) / Math.max(L[j].t - L[i].t, 1e-3), 0), 1), a = L[i].a.map((v, k) => v + (L[j].a[k] - v) * u); this.put(a); return a.slice(12);
+  }
+  private put(a: number[]) { let n = 0; for (const k in this.wx) this.wx[k as Wx] = a[n++]; for (const k in this.hour) this.hour[k as Hour] = a[n++]; this.mix(0, 0, 0, false); this.wet = a[n++]; this.lamps = a[n++]; this.mine = a[n++]; }
 }

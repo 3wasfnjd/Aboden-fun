@@ -42,7 +42,8 @@ export class Damage implements DamageState {
   readonly bent = [0, 1, 2, 3].map(() => ({ t: Infinity, camber: 0, toe: 0, back: 0 }));
   /** what shakes a camera on the car, in order of time */
   readonly jerks: Jerk[] = [];
-  /** كم تلفت السيارة: ٠ سليمة … ١ منتهية */ wear = 0; private bore = 0;
+  /** كم تلفت السيارة: ٠ سليمة … ١ منتهية */ wear = 0; private bore = 0; /** متى زاد التلف وكم صار: الإعادة تشوف تلف لحظتها */ private worn: [number, number][] = [];
+  wearAt(t: number): number { const L = this.worn; for (let i = L.length - 1; i >= 0; i--) if (L[i][0] <= t) return L[i][1]; return 0; }
   /** new noises for the ear */
   onEvent: ((e: CarEvent) => void) | null = null;
   private solids: ArrayLike<{ type: string; kind: string }>; private ground: (s: number, d: number) => number;
@@ -55,7 +56,7 @@ export class Damage implements DamageState {
   /** The car is new again. */
   clear() {
     this.dents.length = this.stars.length = this.bursts.length = this.fate.length = this.jerks.length = this.leans.length = 0; for (let i = 0; i < COUNT; i++) this.fate.push(never(hash(i, 3))); this.steam = Infinity; this.leak = 0; for (const b of this.bent) { b.t = Infinity; b.camber = b.toe = b.back = 0; }
-    this.open.clear(); this.blow = this.jerk = null; this.load.fill(0); this.borne.fill(0); this.held.fill(0); this.due.fill(this.next = Infinity); this.by.length = 0; this.dragAt = this.jolt = 0; this.up = NaN; this.crazedBy = null; this.hurt = false; this.wear = this.bore = 0; this.version++;
+    this.open.clear(); this.blow = this.jerk = null; this.load.fill(0); this.borne.fill(0); this.held.fill(0); this.due.fill(this.next = Infinity); this.by.length = 0; this.dragAt = this.jolt = 0; this.up = NaN; this.crazedBy = null; this.hurt = false; this.wear = this.bore = this.worn.length = 0; this.version++;
   }
   /** Is anything broken at all? */
   get any() { return this.hurt; }
@@ -67,7 +68,7 @@ export class Damage implements DamageState {
     let b = this.blow; if (!b || t - b.last > PAUSE || t - b.t0 > LONG) { for (let i = 0; i < this.load.length; i++) this.borne[i] += i === ID.windscreen ? torn(this.load[i]) : this.load[i] ** 2; this.load.fill(0); this.bore = 0; b = this.blow = { t0: t, last: t, vx: this.wx, vy: this.wy, vz: this.wz, x: 0, y: 0, z: 0 }; }
     const R = c.R, nx = R[0] * q.nx + R[3] * q.ny + R[6] * q.nz, ny = R[1] * q.nx + R[4] * q.ny + R[7] * q.nz, nz = R[2] * q.nx + R[5] * q.ny + R[8] * q.nz, dv = Math.max(0, q.dv * (ground ? 1 - (R[8] > .3 ? .8 : .45) * this.sand(c.s, c.d) : 1) - REST), slide = Math.hypot(q.sx, q.sy, q.sz), into = Math.max(0, -this.wx * nx - this.wy * ny - this.wz * nz), smash = ground ? 0 : (SMASH[this.solids[q.solid]?.type] ?? 0) * into;
     let j = this.jerk; if (!j || t - j.t > SUDDEN) j = this.jerk = { t, x: 0, y: 0, z: 0 }; const felt = j.x * j.x + j.y * j.y + j.z * j.z > FELT * FELT; j.x += q.nx * dv; j.y += q.ny * dv; j.z += q.nz * dv; if (!felt && j.x * j.x + j.y * j.y + j.z * j.z > FELT * FELT) this.jerks.push(j);
-    o.last = b.last = t; o.sum += dv; b.x += nx * dv; b.y += ny * dv; b.z += nz * dv; { const w = Math.hypot(b.x, b.y, b.z * .4), more = w > 2.5 ? Math.pow((w - 2.5) / 32, 1.25) : 0; if (more > this.bore) { this.wear = Math.min(1, this.wear + more - this.bore); this.bore = more; } } this.pulse(o, q, t, c, slide, nx, ny, nz); const old = this.version; this.metal(o, q, t, dv, slide, ground); if (this.version !== old && this.fate[ID.windscreen].gone === Infinity) this.star(q, t, c, this.frame(t)); if (!ground) this.rest(o, t, into); if (dv > 0 || smash > 0) this.parts(o, q, t, c, dv, ground, smash); o.px = q.x; o.py = q.y; o.pz = q.z;
+    o.last = b.last = t; o.sum += dv; b.x += nx * dv; b.y += ny * dv; b.z += nz * dv; { const w = Math.hypot(b.x, b.y, b.z * .4), more = w > 2.5 ? Math.pow((w - 2.5) / 32, 1.25) : 0; if (more > this.bore) { this.wear = Math.min(1, this.wear + more - this.bore); this.bore = more; const q = this.worn[this.worn.length - 1]; if (q && t - q[0] < .02) q[1] = this.wear; else this.worn.push([t, this.wear]); } } this.pulse(o, q, t, c, slide, nx, ny, nz); const old = this.version; this.metal(o, q, t, dv, slide, ground); if (this.version !== old && this.fate[ID.windscreen].gone === Infinity) this.star(q, t, c, this.frame(t)); if (!ground) this.rest(o, t, into); if (dv > 0 || smash > 0) this.parts(o, q, t, c, dv, ground, smash); o.px = q.x; o.py = q.y; o.pz = q.z;
   }
 
   /** The physics knows the outline of the body half a metre above the ground. A car that hangs on its side or on its nose meets a trunk with another edge first: the one that reaches out farthest where the trunk goes past. */
