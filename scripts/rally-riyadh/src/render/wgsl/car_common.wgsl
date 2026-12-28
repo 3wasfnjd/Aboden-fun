@@ -13,6 +13,9 @@ struct CarU { cam: vec3f, fill: f32, sunDir: vec3f, sun: f32, sunColor: vec3f, s
 @group(1) @binding(8) var spare: texture_2d<f32>;
 @group(1) @binding(9) var crumple: texture_3d<f32>;                        // xyz = how far the metal has been pushed in, w = paint that is gone; see crumple.ts
 
+/** الكاميرا مكان راس السائق؟ */ fn seated() -> bool { return C.ground > .5; }
+/** ضوء هادي من السماء والأرض لسطح داخل المقصورة */
+fn seat_light(n: vec3f) -> vec3f { var s = vec3f(0); var w = 0.0; for (var i = 0u; i < 24u; i += 2u) { let T = max(dot(n, lobes[24u + i].xyz) + .55, 0); s += lobes[i].rgb * T; w += T; } return s / max(w, .01) * .34; }
 fn to_world(v: vec3f) -> vec3f { return F.carX * v.x + F.carY * v.y + F.carZ * v.z; }
 fn to_car(v: vec3f) -> vec3f { return vec3f(dot(v, F.carX), dot(v, F.carY), dot(v, F.carZ)); }
 

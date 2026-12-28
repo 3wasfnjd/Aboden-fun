@@ -17,6 +17,7 @@ import { SHARED } from './shared';
 import type { Renderer } from './renderer';
 import { ViewData } from './view';
 import type { Windscreen } from './windscreen';
+import { CABIN_WGSL, FLOATS, gmcCabin } from './gmc_cabin';
 import hullCode from './wgsl/hull.wgsl?raw';
 import taaCode from './wgsl/cabin_taa.wgsl?raw';
 
@@ -99,7 +100,7 @@ export class CarLayer {
     const z = i.camera, w = i.car, to = Math.atan2(-(z[8] * w[0] + z[9] * w[1] + z[10] * w[2]), -(z[8] * w[4] + z[9] * w[5] + z[10] * w[6])); this.yaw = to; this.hullFits = to > CarLayer.AHEAD[0] && to < CarLayer.AHEAD[1]; const F = CarLayer.FILM, up = Math.asin(Math.max(-1, Math.min(1, -(z[8] * w[8] + z[9] * w[9] + z[10] * w[10])))) - F.up; this.around = Math.abs(to - F.yaw) > F.side || up < -F.down || up > F.above || i.tanY > F.open;
     const l = [0, 1, 2].map(k => i.sunDir[0] * i.car[k * 4] + i.sunDir[1] * i.car[k * 4 + 1] + i.sunDir[2] * i.car[k * 4 + 2]), cam = mat4.lookAlong(mat4.create(), [l[0] * 6, .1 + l[1] * 6, .75 + l[2] * 6], [-l[0], -l[1], -l[2]], [0, 0, 1]), m = mat4.mul(mat4.create(), mat4.ortho(mat4.create(), -3.1, 3.1, -3.1, 3.1, 2.6, 9.4), mat4.invRigid(mat4.create(), cam));
     const f = this.data, angles = this.car.sets.get('driver')?.meta.morph?.angles, shape = (steer: number) => { let at = 0; if (angles) { const a = Math.min(Math.max(steer, angles[0]), angles[angles.length - 1]); while (at + 2 < angles.length && angles[at + 1] <= a) at++; at += (a - angles[at]) / (angles[at + 1] - angles[at]); } return at; }, at = shape(s?.steerWheel ?? 0), arm = shape(this.body?.sleeve ?? s?.steerWheel ?? 0), grip = this.body ? [...this.body.grip, 0] : [0, 0, 0, 0];
-    f.set([...eye, i.cockpit ? .8 * (.34 + .95 * R.ambient.openAt(i.car[12] + i.car[4] * 6, i.car[13] + i.car[5] * 6)) : 0, ...l, i.sun, ...i.sunColor, at]); f.set(m, 12); const rpm = s?.rpm ?? 0; this.ints[28] = rpm > 5200 ? (1 << Math.min(10, Math.ceil((rpm - 5200) / 260))) - 1 : 0; f[29] = this.options.screenGain; f[30] = i.rain; f[31] = s && s.brake > .05 ? 1 : 0; f.set([0, .25, 1.05, 0, ...this.prevCam, .2], 32);
+    f.set([...eye, i.cockpit ? .8 * (.34 + .95 * R.ambient.openAt(i.car[12] + i.car[4] * 6, i.car[13] + i.car[5] * 6)) : 0, ...l, i.sun, ...i.sunColor, at]); f.set(m, 12); const rpm = s?.rpm ?? 0; this.ints[28] = rpm > 5200 ? (1 << Math.min(10, Math.ceil((rpm - 5200) / 260))) - 1 : 0; f[29] = this.options.screenGain; f[30] = i.rain; f[31] = s && s.brake > .05 ? 1 : 0; f.set([0, .25, 1.05, i.seat ? (VEHICLE.closed ? 11 : 1) + Math.min(Math.abs(i.speed) / 100, .9) : 0, ...this.prevCam, .2], 32);
     if (i.cockpit) {
       const n = R.frame % 16 + 1, v = this.view.data; v.set(i.camera, { tanX: i.tanX, tanY: i.tanY, near: .04 }, this.W, this.H, halton(n, 2) - .5, halton(n, 3) - .5, 0, 1); R.writeView(this.view.slot);
       const pc = this.prevCar, back = mat4.create(), rot = mat4.copy(mat4.create(), pc); rot[12] = rot[13] = rot[14] = 0; mat4.mul(back, rot, mat4.translation(mat4.create(), -this.prevCam[0], -this.prevCam[1], -this.prevCam[2])); f.set(mat4.mul(back, this.prevProj, back), 40); q.writeBuffer(this.taaBuf, 0, new Float32Array([this.fresh || i.cut ? 1 : 0, 0, 0, 0])); this.fresh = false; mat4.copy(this.prevProj, v.still);
@@ -124,17 +125,23 @@ export class CarLayer {
     for (let k = 0; k < this.maskGroups.length; k++) { const q = enc.beginRenderPass({ label: 'windows', colorAttachments: [{ view: sub(this.mask, k), loadOp: 'clear', storeOp: 'store' }] }); q.setPipeline(k ? this.downPipe : this.growPipe); q.setBindGroup(0, R.group, off); q.setBindGroup(1, this.maskGroups[k]); q.draw(3); q.end(); }
   }
 
+  private roomPipe: GPURenderPipeline | null = null; private roomVb!: GPUBuffer; private roomCount = 0;
+  /** داخلية الجمس، تنبني أول مرة تنفتح فيها الكاميرا الداخلية */
+  private room(pass: GPURenderPassEncoder, v: WorldView) {
+    if (!this.roomPipe) { const d = this.R.gpu.device, q = gmcCabin(), m = shader(d, this.car.code + CABIN_WGSL, 'gmc cabin'); this.roomVb = bufferOf(d, q.v, GPUBufferUsage.VERTEX, 'gmc cabin'); this.roomCount = q.n; this.roomPipe = d.createRenderPipeline({ label: 'gmc cabin', layout: d.createPipelineLayout({ bindGroupLayouts: [this.R.frameLayout, this.car.layout] }), vertex: { module: m, entryPoint: 'cab_vertex', buffers: [{ arrayStride: FLOATS * 4, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x4' }, { shaderLocation: 3, offset: 40, format: 'float32x2' }] }] }, fragment: { module: m, entryPoint: 'cab_fragment', targets: [{ format: HDR }] }, primitive: { cullMode: 'none' }, depthStencil: depthState() }); }
+    pass.setPipeline(this.roomPipe); pass.setBindGroup(0, this.R.group, [v.slot * VIEW_BYTES]); pass.setBindGroup(1, this.groupBack); pass.setVertexBuffer(0, this.roomVb); pass.draw(this.roomCount);
+  }
   /** In the world: the hull when we sit inside, the whole car when we look at it. */
   part(): WorldPart {
-    const draw = (pass: GPURenderPassEncoder, v: WorldView, sets: CarView['sets'], kinds: DrawKind[], lod: number) => this.car.draw(pass, this.R.group, [v.slot * VIEW_BYTES], this.groupBack, { sets, lod, hero: false, kinds, without: this.rim }, [HDR], { frontFace: v.frontFace });
+    const draw = (pass: GPURenderPassEncoder, v: WorldView, sets: CarView['sets'], kinds: DrawKind[], lod: number, back = false) => this.car.draw(pass, this.R.group, [v.slot * VIEW_BYTES], this.groupBack, { sets, lod, hero: false, kinds, without: this.rim }, [HDR], { frontFace: v.frontFace, seat: this.R.input!.seat, back });
     const seen = (v: WorldView) => !this.R.input!.cockpit && (v.target === 'main' || v.target === 'mirror') && this.car.sets.size > 0, INNER: CarView['sets'] = ['driver', 'wheel', 'shemagh'];
     return { name: 'car', draw: (pass, v) => {
       const i = this.R.input!; if (v.target === 'main' || v.target === 'mirror') this.car.hurt?.world(pass, this.R.group, [v.slot * VIEW_BYTES], this.groupBack, v.target === 'mirror' ? 1 : 0, [HDR], { frontFace: v.frontFace });
       if (i.cockpit && v.target === 'main') { if (!this.hullVb || !this.options.hull || !this.hullFits) return; pass.setPipeline(this.hullPipe); pass.setVertexBuffer(0, this.hullVb); pass.setIndexBuffer(this.hullIb, 'uint32'); pass.drawIndexed(this.hullCount); return; }
-      if (!seen(v)) return; const far = Math.hypot(i.camera[12] - i.car[12], i.camera[13] - i.car[13]) > 14 || v.target === 'mirror'; draw(pass, v, ['exterior'], SOLID, far ? 1 : 0); draw(pass, v, INNER, SOLID, 1);      // through the windows the simple cabin is enough
+      if (!seen(v)) return; const far = Math.hypot(i.camera[12] - i.car[12], i.camera[13] - i.car[13]) > 14 || v.target === 'mirror'; draw(pass, v, ['exterior'], SOLID, far ? 1 : 0); if (i.seat && v.target === 'main') { draw(pass, v, ['driver', 'wheel'], SOLID, 0); if (VEHICLE.closed) this.room(pass, v); else draw(pass, v, ['exterior'], ['opaque'], 0, true); return; } draw(pass, v, INNER, SOLID, 1);      // through the windows the simple cabin is enough
     }, late: (pass, v) => {
       if (!seen(v) || v.target !== 'main') return; const i = this.R.input!, lod = Math.hypot(i.camera[12] - i.car[12], i.camera[13] - i.car[13]) > 14 ? 1 : 0, shell = () => this.wet?.shell(pass, [v.slot * VIEW_BYTES], this.groupBack, this.behindView, this.cubeView), last = !!this.car.hurt?.on && !!this.wet?.inFront(this.eye); if (!last) shell();      // burst panes hide what is behind them
-      draw(pass, v, INNER, ['glass'], 1); draw(pass, v, ['exterior'], ['glass', 'print'], lod); if (last) shell();       // print: tells the motion blur that the lettering belongs to the car
+      draw(pass, v, i.seat ? ['driver', 'wheel'] : INNER, ['glass'], 1); draw(pass, v, ['exterior'], ['glass', 'print'], lod); if (last) shell();       // print: tells the motion blur that the lettering belongs to the car
     } };
   }
 

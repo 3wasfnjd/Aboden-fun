@@ -120,9 +120,10 @@ fn material(i: CarOut) -> Mat {
 }
 /** Everything that reaches the eye from a point of the car. */
 fn car_shade(i: CarOut, m: Mat) -> vec3f {
-  let v = normalize(to_car(-i.rel)); var n = m.n; if (dot(n, v) < .02) { n = normalize(n + v * (.02 - dot(n, v)) * 1.02); } let NoV = max(dot(n, v), .02); let F0 = mix(vec3f(.04), m.base, m.metal); let body = m.base * (1 - m.metal);
-  var L: Lit; if (U.plain > .5) { L = plain_light(n, m.g, v, m.rough, NoV, m.cavity); } else { L = lobe_light(i.uv, n, m.r, v, m.rough, NoV); } var soft = L.diffuse; let inside = U.inside > .5; let fq = textureSample(tFill, linearClamp, i.uv).rgb; soft += fq * fq * U.fill * C.fill;
+  let v = normalize(to_car(-i.rel)); var n = m.n; if (dot(n, v) < .02) { n = normalize(n + v * (.02 - dot(n, v)) * 1.02); } let NoV = max(dot(n, v), .02); let F0 = mix(vec3f(.04), m.base, m.metal); var body = m.base * (1 - m.metal);
+  let room = seated() && i.p.y < F.dim[3].y + .12 && i.p.z > .3; var L: Lit; if (U.plain > .5) { L = plain_light(n, m.g, v, m.rough, NoV, m.cavity); } else { L = lobe_light(i.uv, n, m.r, v, m.rough, NoV); } var soft = L.diffuse; let inside = U.inside > .5; let fq = textureSample(tFill, linearClamp, i.uv).rgb; soft += fq * fq * U.fill * C.fill;
   if (C.sun > 0 && U.paint.w < .5) { soft += indirect_sun(i.uv) * C.sun; }
+  if (room) { body = max(body, vec3f(.030, .029, .028) * (1 - m.metal)); soft += seat_light(n) * (.35 + .65 * m.cavity) * smoothstep(-.9, .8, i.p.y - F.dim[3].y + 1.0); }
   let r = reflect(-v, n); let hor = sat(1 + 1.2 * dot(r, m.g)); let eb = env_brdf(m.rough, NoV); var mirror: vec3f; let occ = m.cavity * hor * hor;
   if (inside) { mirror = inside_mirror(i.p, r, m.rough) * occ; } else { mirror = outside_mirror(r, m.rough) * occ * sat(L.open * 1.15 + .05); }
   let film = select(.04 + .65 * (1 - m.coat), .06, inside);                                                      // outside the clear coat gets dull where mud lies on it
@@ -139,7 +140,8 @@ fn car_shade(i: CarOut, m: Mat) -> vec3f {
 /** Alpha of the picture = which part of the car this is, for the anti-aliasing: (node + 1) / 64. Parts that hang loose (nodes from 64 on) go with the bodywork, those on the road (bit 22) belong to the world. */
 fn tag(i: CarOut) -> f32 { let k = i.id & 255u; return select(select(f32(k + 1u) / 64.0, .5, k >= 64u), 1.0, ((i.id >> 22u) & 1u) == 1u); }
 
-fn shade_opaque(i: CarOut) -> vec4f { let m = material(i); var c = car_shade(i, m); if (U.emit > 0) { c += textureSample(tEmit, linearClamp, i.uv).rgb * U.emit; } return vec4f(c, tag(i)); }
+/** رقبة السائق وياقته ما تنشاف من عيونه */ fn collar(i: CarOut) -> bool { let q = i.p - U.shift.xyz; if (C.ground > 10 && U.paint.w > .5) { return i.p.y < 1.12 && i.p.z > 1.50 && abs(i.p.x) < 1.07; } return seated() && U.morphCount > 0u && q.z > .80 && q.y < -.17; }
+fn shade_opaque(i: CarOut) -> vec4f { let m = material(i); var c = car_shade(i, m); if (U.emit > 0) { c += textureSample(tEmit, linearClamp, i.uv).rgb * U.emit; } if (collar(i)) { discard; } return vec4f(c, tag(i)); }
 fn shade_cutout(i: CarOut) -> vec4f { let m = material(i); let a = textureSample(tBase, linearClamp, i.uv).a; let c = car_shade(i, m); if (a < .5) { discard; } return vec4f(c, tag(i)); }
 fn shade_emissive(i: CarOut) -> vec4f { let m = material(i); return vec4f(car_shade(i, m) + textureSample(tEmit, linearClamp, i.uv).rgb * max(U.emit, 1), tag(i)); }
 fn shade_screen(i: CarOut) -> vec4f { let c = textureSample(screenTex, linearClamp, i.uv).rgb; let v = normalize(C.cam - i.p); let n = normalize(i.normal); let f = fresnel1(.04, max(dot(n, v), .02)); return vec4f(c * C.screenGain + inside_mirror(i.p, reflect(-v, n), .12) * f, tag(i)); }
@@ -162,11 +164,13 @@ fn shade_glass(i: CarOut) -> vec4f {
   var c = under * L.diffuse * cover + outside_mirror(r, .02 + .5 * cover) * f * sat(L.open * 1.3 + .1);
   if (C.sun > 0) { let l = C.sunDir; let NoL = dot(n, l); if (NoL > 0) { let e = C.sunColor * C.sun * NoL * sun_visible(i.rel, vec3f(0), i.pos.xy); let h = normalize(l + v); c += e * (under * cover / PI + f * ggx(sat(dot(n, h)), NoL, NoV, .06 + .4 * cover)); } }
   // التظليل: فيلم أسود على قزاز المقصورة فقط، والكشافات (تحت ١٫١٨ م) تبقى صافية. من داخل السيارة أخف عشان الطريق يبان
-  var film = 0.0; if (U.paint2.y > 0) { let pane = normalize(cross(dpdx(i.p), dpdy(i.p))); let screen = i.p.y > .02 && abs(pane.x) < .7 && abs(pane.z) < .93; film = select(U.paint2.y, U.paint2.z, screen) * step(1.185, i.p.z) * select(1.0, 0.0, print); if (dot(C.cam - C.panoPos, C.cam - C.panoPos) < 1.4) { film *= select(.6, .2, screen); } }
+  var film = 0.0; if (U.paint2.y > 0) { let pane = normalize(cross(dpdx(i.p), dpdy(i.p))); let screen = i.p.y > .02 && abs(pane.x) < .7 && abs(pane.z) < .93; film = select(U.paint2.y, U.paint2.z, screen) * step(1.185, i.p.z) * select(1.0, 0.0, print); if (seated()) { film *= select(.6, .2, screen); } }
   return vec4f(c, 1 - (1 - cover) * (1 - sat(f)) * select(.91, 1.0, print) * (1 - film));
 }
 
 // every kind for one target (world, bonnet) and for two (cabin: colour and movement)
+/** قفا الصاج من الداخل: يسد أي فتحة بين البطانة والهيكل */
+@fragment fn car_back(i: CarOut) -> @location(0) vec4f { /* المقاعد لا */ if (abs(i.p.x) < F.dim[1].w - .28 && i.p.z < F.dim[3].x - .26 && i.p.y < F.dim[3].y - .35) { discard; } let n = -normalize(i.normal); return vec4f(vec3f(.050, .048, .046) * seat_light(n) * 1.2, tag(i)); }
 @fragment fn car_opaque(i: CarOut) -> @location(0) vec4f { return shade_opaque(i); }
 @fragment fn car_opaque_two(i: CarOut) -> Two { return Two(shade_opaque(i), moved(i)); }
 @fragment fn car_cutout(i: CarOut) -> @location(0) vec4f { return shade_cutout(i); }
