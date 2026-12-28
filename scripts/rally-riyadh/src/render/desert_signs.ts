@@ -38,6 +38,29 @@ export function drawSigns(bar: HTMLImageElement): HTMLCanvasElement {
   plate(0, 1792, 384, 256, '#17181a', 18); text('طعس', 192, 1862, 78, 'center', 800); c.fillStyle = '#f4c02c'; text('التحدي', 192, 1950, 84, 'center', 800); c.strokeStyle = '#f4c02c'; c.lineWidth = 9; c.beginPath(); c.moveTo(60, 2016); c.quadraticCurveTo(170, 1996, 214, 1986); c.quadraticCurveTo(250, 2016, 324, 2016); c.stroke();
   plate(0, 512, 1024, 256, '#6b3f14'); text('الثمامة', 975, 664, 120, 'right'); text('Al Thumamah', 290, 652, 66);
   c.fillStyle = '#ddd'; c.fillRect(384, 1792, 256, 256); c.fillStyle = '#c01420'; c.beginPath(); c.arc(512, 1920, 124, 0, 7); c.fill(); c.fillStyle = '#f6f5ef'; c.beginPath(); c.arc(512, 1920, 96, 0, 7); c.fill(); c.fillStyle = '#111'; text('80', 512, 1926, 112, 'center', 800); plate(640, 1792, 384, 256, '#17181a', 18); text('ساحة', 832, 1868, 76, 'center', 800); c.fillStyle = '#f4c02c'; text('التفحيط', 832, 1964, 84, 'center', 800);
+  // ---- اللوحات السعودية: أزرق للطرق السريعة، ومربع أخضر للطريق، وبني للمعالم، نسخ للعربي وخط الطرق للإنجليزي، وأرقام 0-9
+  { const BLUE = '#0b4c9c', GREEN = '#0a7446', BROWN = '#6a3d1c', W = '#f8f9f7', AR = "'SignAr', 'Geeza Pro', 'Noto Naskh Arabic', serif", EN = "'SignEn', 'Helvetica Neue', Arial, sans-serif"; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+    const ar = (t: string, x: number, y: number, px: number, m = 440, col = W) => { c.fillStyle = col; c.textAlign = 'center'; c.direction = 'rtl'; c.font = `700 ${px}px ${AR}`; c.fillText(t, x, y, m); }, en = (t: string, x: number, y: number, px: number, m = 440, col = W) => { c.fillStyle = col; c.textAlign = 'center'; c.direction = 'ltr'; c.font = `700 ${px}px ${EN}`; c.fillText(t, x, y, m); };
+    const panel = (x: number, y: number, w: number, h: number, bg: string, r = 18, line = 6) => { c.fillStyle = bg; c.fillRect(x, y, w, h); c.strokeStyle = W; c.lineWidth = line; round(x + 8, y + 8, w - 16, h - 16, r); c.stroke(); };
+    // سهم اللوحات: ساق عريضة ورأس بجناحين
+    const point = (x: number, y: number, a: number, k: number) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); c.fillStyle = W; c.beginPath(); for (const [p, q] of [[-7, 34], [7, 34], [7, -4], [23, 12], [23, -7], [0, -34], [-23, -7], [-23, 12], [-7, -4]]) c.lineTo(p, q); c.closePath(); c.fill(); c.restore(); };
+    const ahead = (x: number, y: number, a: string, e: string) => { panel(x, y, 512, 256, BLUE); ar(a, x + 256, y + 92, 74); en(e, x + 256, y + 148, 40); for (const k of [96, 256, 416]) point(x + k, y + 202, Math.PI, .92); };
+    const exit = (x: number, y: number, a: string, e: string) => { panel(x, y, 512, 256, BLUE); c.fillStyle = W; c.fillRect(x + 8, y + 58, 496, 5); ar('مخرج', x + 440, y + 48, 40, 110); en('EXIT', x + 74, y + 46, 32, 110); c.fillStyle = GREEN; round(x + 24, y + 78, 350, 156, 14); c.fill(); c.strokeStyle = W; c.lineWidth = 5; c.stroke(); ar(a, x + 199, y + 154, 60, 326); en(e, x + 199, y + 210, 34, 326); point(x + 438, y + 158, .72, 1.75); };
+    ahead(0, 0, 'طريق الملك فهد', 'King Fahd Rd'); exit(512, 0, 'التحلية', 'Tahliah St'); ahead(0, 256, 'المركز المالي', 'KAFD'); exit(512, 256, 'العروبة', 'Al Urubah Rd'); ahead(0, 512, 'الثمامة', 'Al Thumamah'); exit(512, 512, 'الملك عبدالله', 'King Abdullah Rd');
+    exit(0, 1024, 'الإمام سعود', 'Imam Saud Rd'); exit(0, 1280, 'الدائري الشمالي', 'Northern Ring Rd'); exit(0, 1536, 'مكة المكرمة', 'Makkah Rd'); exit(512, 1536, 'الملك فهد', 'King Fahd Rd');
+    // محطة وقود: لوحة خدمات زرقاء بمضخة
+    panel(512, 1024, 256, 256, BLUE, 14); c.fillStyle = W; c.fillRect(584, 1042, 112, 108); c.fillStyle = '#15181b'; c.beginPath(); c.roundRect(604, 1056, 46, 80, 5); c.fill(); c.fillRect(598, 1132, 58, 9); c.fillStyle = W; c.fillRect(612, 1064, 30, 22); c.strokeStyle = '#15181b'; c.lineWidth = 6; c.beginPath(); c.moveTo(650, 1096); c.lineTo(662, 1096); c.lineTo(662, 1122); c.quadraticCurveTo(669, 1132, 676, 1122); c.lineTo(676, 1080); c.lineTo(664, 1064); c.stroke(); ar('محطة خزام', 640, 1196, 46, 226); en('500 m', 640, 1246, 38, 200);
+    // رأس المخرج
+    panel(512, 1280, 256, 256, BLUE, 14); ar('مخرج', 606, 1372, 66, 160); en('EXIT', 604, 1466, 58, 160); point(702, 1408, .72, 1.5);
+    // السرعة
+    const ring_ = (x: number, y: number, t: string) => { c.fillStyle = '#c8141e'; c.fillRect(x, y, 256, 256); c.fillStyle = W; c.beginPath(); c.arc(x + 128, y + 128, 98, 0, 7); c.fill(); en(t, x + 128, y + 166, t.length > 2 ? 104 : 124, 176, '#111'); }; ring_(0, 768, '120');
+    // مثلثات التحذير: إطار أحمر وقلب أبيض
+    const warn = (x: number, y: number, draw: () => void) => { c.fillStyle = '#c8141e'; c.fillRect(x, y, 256, 256); c.fillStyle = W; c.beginPath(); c.moveTo(x + 128, y + 58); c.lineTo(x + 216, y + 224); c.lineTo(x + 40, y + 224); c.closePath(); c.fill(); c.fillStyle = '#111'; draw(); };
+    warn(256, 768, () => camel(c, 256 + 124, 768 + 212, .82)); warn(512, 768, () => { c.beginPath(); c.moveTo(572, 980); c.quadraticCurveTo(606, 966, 634, 906); c.quadraticCurveTo(650, 936, 662, 950); c.quadraticCurveTo(684, 972, 710, 980); c.closePath(); c.fill(); c.fillStyle = W; c.beginPath(); c.moveTo(634, 916); c.quadraticCurveTo(630, 950, 650, 974); c.lineTo(640, 974); c.quadraticCurveTo(622, 950, 634, 916); c.fill(); });
+    // أسماء الشوارع
+    const street = (y: number, a: string, e: string) => { panel(384, y, 256, 128, GREEN, 10, 5); ar(a, 512, y + 62, 48, 226); en(e, 512, y + 104, 30, 226); }; street(1792, 'شارع العليا', 'Olaya St'); street(1920, 'موسى بن نصير', 'Musa Bin Nusair St');
+    // المعالم والترفيه: بني
+    panel(0, 1792, 384, 256, BROWN); ar('طعس التحدي', 192, 1898, 74, 344); en('Challenge Dune', 192, 1974, 42, 344); panel(640, 1792, 384, 256, BROWN); ar('ساحة التفحيط', 832, 1898, 70, 344); en('Drift Arena', 832, 1974, 42, 344); }
   // صورة السفتي
   if (bar.naturalWidth) c.drawImage(bar, 1024, 1848, 340, 150 / 256 * 340); return e;
 }
