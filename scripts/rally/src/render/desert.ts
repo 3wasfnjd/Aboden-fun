@@ -84,6 +84,15 @@ export class Desert implements WorldPart {
     const post = (name: string, s: number, d = 13.7, o: Partial<Fixed> = {}) => { const p = at(name, s, d, 0, { kind: 3, far: 700, ...o }); if (p) T.addSolid(p.x, p.y, .12, 2.4, 'post', 'breaks', name.startsWith('sign_b') ? 90 : 25); };
     this.yard(); this.stop(); { const s = H.project(highwayX(STOP_Y), STOP_Y).s; post('gas_ahead', s - 330, 14.4); }
     { const s = H.project(highwayX(UTURN_Y), UTURN_Y).s, e = UTURN_L + 6.2; post('sign_uturn', s - 150, 14.4); const p = H.point(s + 150, OTHER - 14.4); this.put('sign_uturn', p.x, p.y, p.h + Math.PI, { z: p.z, kind: 3, far: 700 }); for (const k of [-1, 1]) { const q = at('nose', s + k * e, WALL, 0, { kind: 3, far: 700 })!; T.addSolid(q.x, q.y, .5, 1.1, 'thing', 'fixed', 9000); } } post('sign_yard', H.project(highwayX(YARD_Y - 96), YARD_Y - 96).s, 14.8); post('sign_exit', J - 900, 14.9); post('sign_exit2', J - 500, 14.9); post('sign_farm', J - 262, 14.0); for (const s of [2300, 4300, 6300]) post(s === 4300 ? 'sign_big' : 'sign_big2', s + 700, 14.9); for (let s = 300; s < L; s += 900) post('sign_speed', s); for (let s = 5200; s < L; s += 1100) post('sign_camel', s); for (let s = 100; s < L; s += 100) if (Math.abs(s - J) > 520 && Math.abs(s - J - 3000) > 260) at('km', s, 11.9, 0, { far: 240, kind: 3 });
+    // Groups of lit depots beyond the opposite shoulder, in the quieter half of the loop.
+    for (const s of [5080, 6100, 7440]) {
+      for (const off of [-28, 0, 28]) {
+        at('gas_shop', s + off, -118 - off * .18, Math.PI, { kind: 3, far: 610 });
+      }
+      at('tb_water_tank', s + 60, -110, .25, { kind: 3, far: 660 });
+      for (const off of [-70, -20, 30, 80]) at('flood', s + off, -49, 1.57, { kind: 3, far: 420 });
+      post('sign_speed80', s - 165, 14.5);
+    }
     const pn = Math.round(L / 210); for (let k = 0; k < pn; k++) { const s = k * L / pn; if (s < J - 500 || s > J + 3400) at('pylon', s, 74 + 6 * Math.sin(s), 0, { kind: 3, far: 1800 }); }
     // الكوبري: حواجز فوقه وأعمدة تحته
     const N = T.ways.find(w => w.name === 'nafud')!; let from = 0, to = 0; for (let i = 0; i < N.n; i++) if (N.air[i]) { from ||= N.s[i]; to = N.s[i]; } for (let s = from - 34; s <= to + 34; s += 4) for (const e of [-1, 1]) { const p = T.on('nafud', s, e * (N.w + .42)), q = T.on('nafud', s + 1), r = T.on('nafud', s - 1); this.put('wall', p.x, p.y, p.h, { z: p.z - .02, kind: 3, far: 700, pitch: Math.atan((q.z - r.z) / 2) }); }
@@ -92,9 +101,14 @@ export class Desert implements WorldPart {
     const end = N.s[N.n - 1], side = (name: string, s: number, d: number, o: Partial<Fixed> = {}) => { const p = T.on('nafud', s, d); this.put(name, p.x, p.y, p.h, { kind: 3, far: 600, ...o }); T.addSolid(p.x, p.y, .12, 2.4, 'post', 'breaks', 40); }; side('sign_roadend0', end - 70, 7.6, { size: 1.35 }); side('sign_camel', end - 620, 7.4); side('sign_speed80', end - 860, 7.2);
     const farm = T.ways.find(w => w.name === 'farm')!, fl = farm.s[farm.n - 1], by = (name: string, s: number, d: number, turn = 0, o: Partial<Fixed> = {}, r = 0) => { const p = T.on('farm', s, d); this.put(name, p.x, p.y, p.h + turn, { kind: 3, far: 600, ...o }); if (r) T.addSolid(p.x, p.y, r, 5, 'thing', 'fixed', 9000); }; by('sign_farmroad', 190, 11); by('sign_speed80', 330, 10.8); for (const [s, d] of [[620, -46], [1650, 58], [2520, -52]]) { by('tb_water_tank', s, d, .4, {}, 4.4); by('tb_pump', s + 9, d * .82, 1.1, {}, 1); } for (const [a, b, e] of [[430, 560, -1], [1500, 1660, 1], [2150, 2290, -1], [2700, 2860, 1]]) for (let s = a; s < b; s += 4.12) by('fence', s, e * 11.2, Math.PI / 2, { far: 260 }); void fl;
     const Q = (T as unknown as { gates?: { x: number; y: number; z: number; h: number; c: { place: string } }[] }).gates ?? []; Q.forEach(g => this.put('flag', g.x, g.y, g.h + .3, { z: g.z, kind: 1, far: 900, size: .62, tint: g.c.place === 'nafud' ? [.75, .05, .03] : g.c.place === 'farm' ? [.02, .24, .09] : [.05, .14, .42] }));
+    for (const distance of [end * .6, end * .78]) {
+      const place = T.on('nafud', distance, -27);
+      this.put('tent', place.x, place.y, -.8, { kind: 5, far: 460 });
+      this.put('fire', place.x - 5, place.y - 3, .2, { far: 190 });
+    }
     // مخيم عند نهاية الطريق
     const c = T.on('nafud', end - 40, 42); this.put('tent', c.x, c.y, -1.2, { kind: 5, far: 700 }); this.put('fire', c.x - 5, c.y - 4); this.put('car3', c.x + 9, c.y - 5, .6, { kind: 6, tint: [.62, .55, .42] });
-    for (let k = 0; k < 2600; k++) { const y = rnd() * PERIOD, x = highwayX(y) + (rnd() < .7 ? (rnd() < .6 ? 1 : -1) * (16 + 160 * rnd() * rnd()) - 14 : -170 - 900 * rnd()), n = T.near(x, y); if (n.way && n.a < n.way.w + 1.5) continue; if (T.kind(x, y) > .3 || Math.abs(T.foot(x, y).d - WALL) < 30) continue; const z = T.ground(x, y); if (Math.hypot(T.ground(x + 1, y) - z, T.ground(x, y + 1) - z) > .24) continue; this.put(rnd() < .5 ? 'bush0' : 'bush1', x, y, rnd() * 6.3, { z, kind: 2, size: .7 + 1.4 * rnd(), far: 210 }); }
+    for (let k = 0; k < 2600; k++) { const y = rnd() * PERIOD, x = highwayX(y) + (rnd() < .7 ? (rnd() < .6 ? 1 : -1) * (16 + 160 * rnd() * rnd()) - 14 : -170 - 900 * rnd()), n = T.near(x, y); if (n.way && n.a < n.way.w + 1.5) continue; if (T.kind(x, y) > .3 || Math.abs(T.foot(x, y).d - WALL) < 30) continue; const z = T.ground(x, y); if (Math.hypot(T.ground(x + 1, y) - z, T.ground(x, y + 1) - z) > .24) continue; this.put(rnd() < .5 ? 'bush0' : 'bush1', x, y, rnd() * 6.3, { z, kind: 2, size: .7 + 1.4 * rnd(), far: 180 }); }
   }
 
   /** ساحة التفحيط: كشافات، وسيارات واقفة على الطرف تتفرج */
@@ -108,7 +122,7 @@ export class Desert implements WorldPart {
   private stop() {
     const T = this.T as unknown as World, W = T.ways.find(w => w.name === 'stop')!, mid = W.s[W.n - 1] / 2, at = (name: string, a: number, d: number, o: Partial<Fixed> = {}, turn = 0) => { const p = T.on('stop', mid + a), h = p.h, x = p.x + Math.cos(h) * d, y = p.y - Math.sin(h) * d; if (name) this.put(name, x, y, h + turn, { kind: 3, far: 1100, ...o }); return { x, y }; }, solid = (a: number, d: number, r: number, top: number) => { const p = at('', a, d); T.addSolid(p.x, p.y, r, top, 'thing', 'fixed', 9000); };
     // on() لا يمد لأبعد من الخط، فنحسب من وسط المحطة على اتجاهها
-    const c = T.on('stop', mid), far = (name: string, a: number, d: number, o: Partial<Fixed> = {}, turn = 0) => { const x = c.x + Math.sin(c.h) * a + Math.cos(c.h) * d, y = c.y + Math.cos(c.h) * a - Math.sin(c.h) * d; if (name) this.put(name, x, y, c.h + turn, { kind: 3, far: 1100, ...o }); return { x, y }; }, block = (a: number, d: number, r: number, top: number) => { const p = far('', a, d); T.addSolid(p.x, p.y, r, top, 'thing', 'fixed', 9000); }; void at; void solid;
+    const c = T.on('stop', mid), far = (name: string, a: number, d: number, o: Partial<Fixed> = {}, turn = 0) => { const x = c.x + Math.sin(c.h) * a + Math.cos(c.h) * d, y = c.y + Math.cos(c.h) * a - Math.sin(c.h) * d; if (name) this.put(name, x, y, c.h + turn, { kind: 3, far: name.startsWith('kiosk') ? 390 : 850, ...o }); return { x, y }; }, block = (a: number, d: number, r: number, top: number) => { const p = far('', a, d); T.addSolid(p.x, p.y, r, top, 'thing', 'fixed', 9000); }; void at; void solid;
     far('gas_canopy', 0, -8); for (const a of [-11.5, 0, 11.5]) for (const d of [-4.4, 4.4]) { for (const e of [-1.7, 0, 1.7]) block(a + e, -8 + d, .45, 1.7); }
     far('gas_shop', 0, 21.5); for (let a = -13; a <= 13; a += 2) for (const d of [18.2, 24.8]) block(a, d, 1.2, 4.5); for (const a of [-13, 13]) for (const d of [20.4, 22.6]) block(a, d, 1.2, 4.5);
     far('gas_pray', 25, 19); for (const a of [22.3, 25, 27.7]) for (const d of [16.4, 19, 21.6]) block(a, d, 1.4, 4); block(29.6, 15.2, .7, 9);

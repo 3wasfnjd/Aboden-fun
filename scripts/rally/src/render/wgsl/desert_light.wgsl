@@ -28,7 +28,21 @@ fn sky_color(dir: vec3f) -> vec3f {
   var k = mix(air_top(), air_low(), exp(-z * 6.4)); k = mix(k, air_low() * vec3f(1.05, 1.0, .93), exp(-z * 22) * .55); k += tint * (c8 * .16 + pow(c, 60) * .55 + pow(c, 700) * 3.0) + tint * (c2 * .12 * exp(-z * 7));
   let m = max(air_mood(), F.airTop.w);
   if (F.airLow.w > .3 && z > .02) { let g = dir * 190; let j = vec3i(floor(g)); let h = hash1((u32(j.x) * 1597334677u) ^ (u32(j.y) * 3812015801u) ^ (u32(j.z) * 2798796415u)); let q = fract(g) - .5; k += vec3f(.8, .9, 1.0) * step(.9965, h) * exp(-dot(q, q) * 22) * fract(h * 7919) * .30 * smoothstep(.3, .95, F.airLow.w) * (1 - m) * (1 - F.air.w) * smoothstep(.02, .25, z); }
-  if (z > .03) { let q = dir.xy / (z + .18) * vec2f(1.1, 2.6) + F.time * mix(.0015, .012, F.airTop.w); let n = sky_noise(q) * .5 + sky_noise(q * 2.3 + 5) * .28 + sky_noise(q * vec2f(5.1, 7.9) + 9) * .22; let w = smoothstep(mix(.52, .22, m), mix(.86, .62, m), n) * smoothstep(.03, .22, z) * mix(.50, .85, m); k = mix(k, (mix(vec3f(.86, .85, .84), mix(vec3f(.30, .315, .34), air_low() / max(F.air.x, .01) * .62, F.airTop.w), m) * F.air.x + tint * (c8 * .7)) , w * (1 - F.air.w)); }
+  if (F.airLow.w > .65) {
+    let lunar = normalize(vec3f(-.41, .82, .33));
+    let dist = length(dir - lunar);
+    let disc = 1 - smoothstep(.018, .022, dist);
+    let phase = .22 + .78 * smoothstep(-.008, .006, dir.x - lunar.x);
+    k += vec3f(.68,.79,1) * (disc * phase * 2.8 + .17 * exp(-dist * 20))
+      * smoothstep(.65, 1, F.airLow.w) * (1 - m) * (1 - F.air.w);
+  }
+  if (F.air.w > .12 && z < .62) {
+    let edge = sky_noise(dir.xy * 8 + F.time * .052);
+    let height = F.air.w * (.34 + .23 * edge);
+    let veil = smoothstep(.12, .67, F.air.w) * (1 - smoothstep(height - .08, height + .03, z));
+    k = mix(k, vec3f(.77,.43,.19) * F.air.x * (.82 + edge * .35), veil);
+  }
+  if (z > .03 && F.air.w < .98) { let q = dir.xy / (z + .18) * vec2f(1.1, 2.6) + F.time * mix(.0015, .012, F.airTop.w); let n = sky_noise(q) * .5 + sky_noise(q * 2.3 + 5) * .28 + sky_noise(q * vec2f(5.1, 7.9) + 9) * .22; let w = smoothstep(mix(.52, .22, m), mix(.86, .62, m), n) * smoothstep(.03, .22, z) * mix(.50, .85, m); k = mix(k, (mix(vec3f(.86, .85, .84), mix(vec3f(.30, .315, .34), air_low() / max(F.air.x, .01) * .62, F.airTop.w), m) * F.air.x + tint * (c8 * .7)) , w * (1 - F.air.w)); }
   return k * F.sky;
 }
 // ---- fn low_sun

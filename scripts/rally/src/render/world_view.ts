@@ -18,7 +18,8 @@ export class OpenWorld {
     const free = (x: number, y: number, m: number) => { const n = W.near(x, y); if (n.way && n.a < n.w + m) return false; return Math.abs(W.foot(x, y).d - WALL) > 34; }, put = (x: number, y: number, kind: number, size: number, solid = true) => { if (!free(x, y, 4.2)) return; const t = { x, y, z: W.ground(x, y) - .06, yaw: rnd() * 6.28, size, kind }; this.trees.push(t); if (solid) W.addSolid(x, y, [.26, .32, .22][kind] * size, 4, 'tree', 'fixed', 4000); };
     for (let s = 250; s < L - 430; s += 7.5) for (const e of [-1, 1]) { const part = Math.floor(s / 260) % 4, u = (s % 260) / 260; if (u < .06 || rnd() < .10) continue; const d = e * (13 + 1.6 * rnd()), p = W.on('farm', s + 2.4 * (rnd() - .5), d); if (part === (e > 0 ? 1 : 3)) { if (Math.round(s / 7.5) % 2) put(p.x, p.y, 0, .92 + .24 * rnd()); } else if (part === 2 && e > 0) { if (rnd() < .3) put(p.x, p.y, 2, .9 + .5 * rnd()); } else put(p.x, p.y, rnd() < .86 ? 1 : 2, .95 + .55 * rnd()); }
     // صف ثانٍ أكثف خلفه في بعض المقاطع: ممر مظلل
-    for (let s = 700; s < 1500; s += 8) for (const e of [-1, 1]) { const p = W.on('farm', s, e * (18.6 + 3 * rnd())); put(p.x, p.y, rnd() < .7 ? 1 : 2, 1.1 + .5 * rnd(), false); }
+    for (const [a, b] of [[610, 1510], [1850, 2140], [2610, 3010]])
+      for (let s = a; s < b; s += 8) for (const e of [-1, 1]) { const p = W.on('farm', s, e * (18.6 + 3 * rnd())); put(p.x, p.y, rnd() < .7 ? 1 : 2, 1.1 + .5 * rnd(), false); }
     for (const [s, side] of [[430, 1], [1750, -1], [2350, 1], [2900, -1]]) { const c = W.on('farm', s, side * 74); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (rnd() > .08) put(c.x + a * 9 + rnd(), c.y + b * 9 + rnd(), 0, .85 + .3 * rnd()); }
     for (let k = 0; k < 90; k++) { const p = W.on('farm', 200 + rnd() * (L - 700), (rnd() < .5 ? -1 : 1) * (30 + 170 * rnd())); put(p.x, p.y, rnd() < .5 ? 2 : rnd() < .5 ? 1 : 0, .9 + .6 * rnd()); }
     // حول التقاطع وعلى أطراف النفود: طلح متفرق

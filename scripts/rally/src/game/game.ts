@@ -168,6 +168,13 @@ export class Game {
   readonly air = new Air();
   private sky(dt: number) {
     const c = this.car, o = this.weather, W = this.world!; this.mood += (W.mood(c.x, c.y) - this.mood) * (1 - Math.exp(-dt * .9)); const m = this.mood, t = this.tick / 480, gap = .5 + .5 * Math.sin(t * .11 + 1) * Math.cos(t * .043), e = (1 - m) * 27 + m * 14; o.wet = m; o.rain = sst(.45, .85, m) * (.35 + .5 * sst(.2, .8, .5 + .5 * Math.sin(t * .05))); o.sun = 1 - m * .42 * (1 - gap); o.fog = 1; o.sky = 1 - .22 * m; const A = this.air; A.step(dt, this.phase === 'menu', this.phase === 'pause'); o.air = A; o.rain = Math.max(o.rain, A.rain); o.sunElevation = (e + (A.high - 27) * (e / 27)) * Math.PI / 180; this.body.slick = Math.max(A.wet, m * .8);
+    if (A.warning) this.told = { text: 'عاصفة قريبة • هدّ السرعة', good: false };
+    const gust = sst(.36, .95, A.dust);
+    this.body.wind = gust * (.82 + .56 * Math.sin(1.6 * t) + .38 * Math.sin(t * 3.1))
+      * Math.min(1, Math.abs(c.speed) / 12);
+    // Same world-space drifts as storm_sand in desert.wgsl.
+    const band = gust > 0 ? Math.sin(c.x * .085 + c.y * .0475534044) : 0;
+    this.body.roadSand = .66 * gust * sst(.43, .93, band);
     if (this.quests && this.phase === 'drive' && !this.auto) { const q = this.quests; q.step(dt, c, this.events, { traffic: this.traffic, police: this.police, air: this.body.air, drift: this.drift.points, two: this.body.two }); this.drift.step(dt, c, this.events); }
     this.flash(dt);
     { const q = this.quests; if (this.police) this.police.quiet = !!q?.active && !q.active.chase; over.wx = q?.active?.wx ?? null; over.hour = q?.active?.hour ?? null; (W as unknown as { goal: unknown }).goal = this.phase === 'replay' ? null : q?.target ?? null; }

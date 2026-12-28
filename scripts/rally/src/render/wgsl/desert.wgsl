@@ -35,6 +35,11 @@ fn apron(p: vec2f, d: f32) -> vec2f {
   var out = -99.0; if (o < r) { out = STOP_SIZE.x + sqrt(r * r - o * o); } let ks = array<vec2f, 5>(vec2f(34, 43.7), vec2f(60, 40.0), vec2f(88, 28.0), vec2f(128, 16.0), vec2f(172, 9.4));
   for (var k = 0; k < 4; k++) { if (a >= ks[k].x && a < ks[k + 1].x) { out = max(out, mix(ks[k].y, ks[k + 1].y, (a - ks[k].x) / (ks[k + 1].x - ks[k].x))); } } return vec2f(out - 1.5 - d, (1 - smoothstep(168, 182, a)) * step(0.0, d));
 }
+fn storm_sand(p: vec2f) -> f32 {
+  if (F.air.w <= .36) { return 0; }
+  let band = sin(dot(p, vec2f(.085, .0475534044)));
+  return smoothstep(.36, .95, F.air.w) * smoothstep(.43, .93, band);
+}
 fn damp_at(z: f32) -> f32 { return max(max(z, .8 * smoothstep(0, .25, z)) * F.wet, F.air.z); }
 /** نور سيارتي: دائرتان قدامها، تكمّل بعيد وتخف */
 fn headlight(rel: vec3f, n: vec3f) -> vec3f {
@@ -95,6 +100,13 @@ fn stripe(x: f32, w: f32, px: f32) -> f32 { return sat((w * .5 - abs(x)) / px + 
   var pressed = 0.0; var rim = 0.0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let wide = fwidth(p.x) * .5; let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far); if (seen > 0) { let e = max(.05, wide); let c = rut(p); let hx = rut(p + vec2f(e, 0)) - rut(p - vec2f(e, 0)); let hy = rut(p + vec2f(0, e)) - rut(p - vec2f(0, e)); let k = vec2f(-.075, .045); bump += vec2f(-dot(hx, k), -dot(hy, k)) / (2 * e) * seen; pressed = c.x * seen; rim = c.y * seen; bump *= 1 - .35 * pressed; }
   var n = normalize(n0 + vec3f(bump, 0)); n = normalize(mix(n, n0, smoothstep(120, 700, far) * .6));
   let tone = (big - .5) * .34 + (patch_ - .5) * .26; var base = MAP_SAND * (1 + tone) * mix(vec3f(1), vec3f(1.04, .97, .90), steep); base = mix(base, base * vec3f(.92, .86, .80), sat(rim * .5) ) * (1 - .20 * pressed); base *= 1 + (r3.x + r3.y) * .06 * smoothstep(30, 8, far);
+  if (amp > .3) {
+    base *= mix(vec3f(1.10, .89, .76), vec3f(1.0, 1.07, 1.11), big);
+    if (steep > .1 && far < 280) {
+      let stream = textureSampleLevel(ripple, linearRepeat, p * vec2f(.08, .29) - vec2f(F.time * .41, 0), 1).b;
+      base += vec3f(.28, .18, .094) * smoothstep(.38,.80,stream) * steep * (1 - smoothstep(180,280,far));
+    }
+  }
   // المزارع: تربة بنية وحقول مخططة، والمطر يغمقها
   let grit2 = ripples(near_uv(i.rel.xy, 1.3)).b;
   if (MAP_WORLD && zone.r > .01) {
@@ -112,9 +124,10 @@ fn stripe(x: f32, w: f32, px: f32) -> f32 { return sat((w * .5 - abs(x)) / px + 
     let w1 = stripe(side + 7.46, .16, px); let w2 = stripe(side - 7.46, .16, px); let on = smoothstep(0, .1 + pl, fract(s / 9) * 9) * smoothstep(3.0 + pl, 3.0 - .1, fract(s / 9) * 9); let lanes = (stripe(side + MAP_LANE, .14, px) + stripe(side, .14, px) + stripe(side - MAP_LANE, .14, px)) * mix(on, .33, smoothstep(1.5, 5, pl)); let scuff = .62 + .38 * smoothstep(.30, .55, creep + (grit - .5) * .6);
     tar = mix(tar, vec3f(.62, .61, .58), sat(w2 + lanes) * scuff); tar = mix(tar, vec3f(.62, .40, .06), w1 * scuff); let eye_ = step(.965, fract(s / 9 + .02)) ; tar = mix(tar, MAP_SAND * .9, dust);
     tar = mix(tar, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - .6 * dust));   // مطاط الكفرات
+    tar = mix(tar, MAP_SAND * (.84 + .16 * grit), storm_sand(p) * black * .87);
     let wr = F.air.z * black; let puddle = smoothstep(.60, .74, ripples(vec2f(s / 2.4, side) / 11.0).b * .6 + ripples(vec2f(s / 1.6, side) / 3.7).b * .4) * wr; tar *= 1 - .45 * wr; let nt = normalize(vec3f(i.n.xy * 1.0 + (1 - puddle) * (vec2f(grit, creep) - .5) * .10 * smoothstep(50, 10, far), i.n.z)); base = mix(base, tar, black); n = normalize(mix(n, nt, black)); rough = mix(rough, mix(.46, .7, dust), black); spec = mix(spec, 1.0, black); ao = mix(ao, 1.0, black); let g = sat(1 - dot(v, i.n)); sky = black * (1 - dust) * (.04 + .55 * pow(g, 7.0)); rough = mix(rough, .16, wr * .8); sky = max(sky, wr * (.05 + .90 * pow(g, 4.5)) + puddle * .13 * (1 - wr * pow(g, 4.5)));
     // سراب: الإسفلت البعيد يعكس السماء
-    let low = asin(clamp(dot(v, i.n), 0, 1)); sky = max(sky, black * .82 * F.air.x * (1 - F.airTop.w) * smoothstep(.020, .008, low) * smoothstep(110, 260, far)); let wall = abs(d - MAP_WALL); ao *= mix(1.0, .62 + .38 * smoothstep(.2, 1.3, wall), step(wall, 1.4)); _ = eye_;
+    let low = asin(clamp(dot(v, i.n), 0, 1)); sky = max(sky, black * .82 * F.air.x * (1 - F.airTop.w) * smoothstep(.021, .008, low + .002 * sin(F.time * 4 + s * .16 + side * .87)) * smoothstep(110, 260, far)); let wall = abs(d - MAP_WALL); ao *= mix(1.0, .62 + .38 * smoothstep(.2, 1.3, wall), step(wall, 1.4)); _ = eye_;
   }
   let uc = under_car(i.rel + V.cam); let sun = q.b * tree * sun_car(i.rel + V.cam + n0 * .01, i.pos.xy) * mix(1.0, uc, .6); let NoL = max(dot(n, F.sunDir), 0); let wrap = mix(NoL, sqrt(NoL * max(dot(n0, F.sunDir), 0)), .35); let e = F.sunColor * F.sun * mix(q.b, sun, 1.0); let amb = ambient_eval(ambient_fetch(vec2f(0), .2), n) * ao * beside_sky(i.rel) * uc;
   var c = base * (amb + e * wrap * .31831) + e * NoL * shine(n, v, rough) * spec; if (sky > 0) { let r = reflect(-v, normalize(mix(n, i.n, .8))); c = mix(c, sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))) * uc, sky); }
@@ -146,6 +159,22 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
   let print = textureSample(signs, linearClamp, (i.uv - 2) * vec2f(.6666667, .5)).rgb; let t = things[i.id]; let v = normalize(-i.rel); var n = normalize(i.n); if (dot(n, v) < 0) { n = -n; } var base = i.color.rgb; let a = i.color.a; var gloss = 0.0; var glow = vec3f(0); let kind = u32(t.b.w + .5);
   if (a > .4 && a < .6) { gloss = .9; } else if (a < .1) { gloss = 1.0; base = vec3f(.012, .014, .016); } else if (a > .1 && a < .3) { glow = base * (1.2 + 6 * t.b.z); gloss = .5; }        // دهان، زجاج، أنوار
   if (i.uv.x > 1.5) { base = print; gloss = .15; }
+  if (kind == 3u && i.uv.x < 1.5 && dot(i.rel,i.rel) < 7200) {
+    var e = i.rel.xy + V.cam.xy - STOP_AT.xy;
+    e.y -= round(e.y / PERIOD) * PERIOD;
+    if (dot(e,e) < 3600) {
+      let local = i.at.xy + vec2f(i.at.z * .31, i.at.z);
+      let mottled = textureSampleLevel(ripple, linearRepeat, local * .61, 1).b;
+      base *= .91 + .16 * mottled;
+      if (i.at.z > 5.41 && i.at.z < 5.52 && n.z < -.6) {
+        glow += vec3f(.74, .86, 1) * F.airLow.w * 2;
+      }
+      if (i.at.z > 1.2 && i.at.z < 1.58 && max(base.x,base.z) < .08) {
+        gloss = .58;
+        glow += vec3f(.024,.10,.086) * (.35 + F.airLow.w);
+      }
+    }
+  }
   // الدورية: أبيض وخط أزرق على الجنب والكبوت، وكلمة على الباب
   let lines = fwidth(i.at.z);  let wide = max(length(fwidth(i.at)) * 170, 1);
   if (kind == 8u && a > .4 && a < .6) {
@@ -156,6 +185,12 @@ fn crushed(q: vec3f, code: f32) -> vec4f {
     let d1 = vec2f((run - select(.07, -.07, q.x < 0)) / 1.36 + .5, (1.13 - q.z) / .54); if (flank > .5 && all(d1 > vec2f(.01)) && all(d1 < vec2f(.99))) { base = min(base, textureSampleLevel(signs, linearClamp, vec2f((.75 + d1.x * .25) * .6666667, .375 + d1.y * .0449), lod).rgb * .85); }
     let mid = select(-1.84, 1.84, q.x < 0); let d2 = vec2f((run - mid) / .42 + .5, (1.28 - q.z) / .21); if (flank > .5 && all(d2 > vec2f(.02)) && all(d2 < vec2f(.98))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f((.758 + d2.x * .109) * .6666667, .4709 + d2.y * .0275), lod).rgb * .85); }
     let d3 = vec2f(-q.x / 1.0 + .5, (q.y - 1.28) / .42); if (q.z > .95 && q.z < 1.45 && flank < .5 && all(d3 > vec2f(.01)) && all(d3 < vec2f(.99))) { base = max(base, textureSampleLevel(signs, linearClamp, vec2f((.75 + d3.x * .25) * .6666667, .4204 + d3.y * .046), lod).rgb * .85); }
+  }
+  if ((kind == 6u || kind == 8u) && gloss > .65 && i.uv.x < 1.5) {
+    let panel = vec2f(sat(.5 + i.at.y * .19), sat(i.at.z * .55));
+    let coat = textureSampleLevel(signs, linearClamp, (vec2f(1384,1860) + panel * vec2f(144,176)) / vec2f(1536,2048), 0).rgb;
+    base *= .72 + coat * .43;
+    base += coat * (.045 + .095 * pow(1 - sat(dot(n,v)), 3));
   }
   if (kind == 9u && ((base.z > .5 && base.x < .2) || (base.x > .5 && base.z < .2))) { let time = F.time * 2.6; let turn_ = fract(time + select(0.0, .5, i.at.x > 0)); let on = step(turn_, .5) * step(.32, fract(turn_ * 6)); gloss = .8; glow = base * (.10 + 26 * on * t.b.z); base *= .5; }
   // السفتي: العدسات من الصورة، وكل لون يومض بدوره
@@ -202,7 +237,8 @@ struct RoadOut { @builtin(position) pos: vec4f, @location(0) rel: vec3f, @locati
   // آثار تفحيط قديمة على الساحة: حلقات كفرات متداخلة
   if (yard) { var old = 0.0; for (var k = 0u; k < 9u; k++) { let q = vec2f(hash1(k * 71u + 3u), hash1(k * 131u + 7u)) - .5; let c = vec2f(p.x, p.y - floor(p.y / PERIOD) * PERIOD) - (YARD_AT + q * vec2f(34, 86)); let r = 5.5 + 9 * hash1(k * 17u + 5u); let l = length(c); let a = atan2(c.y, c.x) + 6.3 * hash1(k * 29u); let arc = smoothstep(-.2, .5, sin(a * .5 + f32(k))); let wob = .5 * sin(a * 3 + f32(k)); old = max(old, max(stripe(l - r - wob, .22, px), stripe(l - r - 1.5 - wob, .22, px)) * arc * (.35 + .4 * hash1(k * 5u + 1u))); } tar = mix(tar, vec3f(.014), old * (.6 + .8 * (grit - .2))); }
   // المطر: لمعة وبرك صغيرة تعكس السماء
-  let pool = smoothstep(.54, .66, ripples(p / 23.0).b * .7 + ripples(p / 6.1).b * .3 + worn * .06) * damp * black; tar *= 1 - .42 * damp; var base = mix(gravel, tar, black); var n = normalize(i.n + vec3f((vec2f(grit, creep) - .5) * .12 * smoothstep(50, 10, far) * (1 - pool), 0)); n = normalize(mix(n + vec3f(r3.xy * .25 * (1 - black) * smoothstep(26, 5, far), 0), i.n, pool)); let rough = mix(.88, mix(mix(.48, .72, dust), .10, max(damp * .55, pool)), black);
+  tar = mix(tar, MAP_SAND * (.84 + .16 * grit), storm_sand(p) * .87);
+  let pool = smoothstep(.51, .65, ripples(p / 23.0).b * .7 + ripples(p / 6.1).b * .3 + worn * .06) * damp * black; tar *= 1 - .42 * damp; var base = mix(gravel, tar, black); var n = normalize(i.n + vec3f((vec2f(grit, creep) - .5) * .12 * smoothstep(50, 10, far) * (1 - pool), 0)); n = normalize(mix(n + vec3f(r3.xy * .25 * (1 - black) * smoothstep(26, 5, far), 0), i.n, pool)); let rough = mix(.88, mix(mix(.48, .72, dust), .10, max(damp * .55, pool)), black);
   let uc = under_car(i.rel + V.cam); let q = textureSampleLevel(sunGround, linearRepeat, p / 1024.0, 1); let lit = mix(1.0, q.b, sat(amp * 1.15)) * shade_at(p) * mix(1.0, uc, .6) * sun_car(i.rel + V.cam + i.n * .01, i.pos.xy); let nl = max(dot(n, F.sunDir), 0); let E = F.sunColor * F.sun * lit; var c = base * (ambient_eval(ambient_fetch(vec2f(0), .2), n) * beside_sky(i.rel) * uc + E * nl * .31831) + E * nl * shine(n, v, rough) * mix(.4, 1.0, black);
   let g = sat(1 - dot(v, n)); let f = black * (1 - dust * .8) * mix(.03 + .45 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)) ; let r = reflect(-v, n); var m = sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))); m = mix(m, vec3f(.030, .034, .022) * (.4 + F.sky), zone.g * exp(-abs(r.z) * 7) * .55); c = mix(c, m * uc, sat(f)); { let f2 = foot(p); c += base * (headlight(i.rel, n) + station_light(p) + street(f2.s, f2.d)) * 1.25; } return vec4f(select(c, side_, kind > 9.5), 1);
 }

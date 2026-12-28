@@ -27,7 +27,8 @@ export interface Controls {
 export const newControls = (): Controls => ({ steer: 0, throttle: 0, brake: 0, handbrake: 0, rear: 1, clutch: 0 });
 
 /** لكل سيارة: أقصى سرعة م/ث، وقوة الانطلاق */
-const PACE: Record<string, [number, number]> = { shas: [60, 1], lj70: [59, 1], lexus: [65, 1.08], landcruiser: [63, 1.04], gmc: [64, 1.08], hilux83: [56, .96], hilux09: [61, 1.02] };
+import { handling, setup, Sand } from './handling.ts';
+const PACE: Record<string, [number, number]> = { shas: [60, 1], lj70: [59, 1], lexus: [65, 1.08], landcruiser: [63, 1.04], gmc: [62, .94], hilux83: [51, .79], hilux09: [61, 1.02] };
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 const sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const F4 = () => new Float64Array(4);
@@ -75,12 +76,18 @@ export class Car {
     this.refit();
   }
   /** مقاسات السيارة تغيرت: نحسب ما يعتمد عليها */
+  private tune = handling[VEHICLE.id];
+  readonly sand = new Sand();
+  wind = 0;
+  roadSand = 0;
   refit() {
+    this.tune = handling[VEHICLE.id];
+    this.sand.reset();
     const p = this.p; this.drive.refit(); [this.top, this.kick] = PACE[VEHICLE.id] ?? [60, 1]; const a = p.yFront - p.cgY, b = p.cgY - p.yRear, W = p.bodyMass * G; for (let i = 0; i < 4; i++) { this.wx[i] = i & 1 ? p.trackHalf : -p.trackHalf; this.wy[i] = i < 2 ? p.yFront : p.yRear; this.rest[i] = W * (i < 2 ? b : a) / (a + b) / 2; this.free[i] = p.tyreR + (this.rest[i] + p.cornerMass * G) / p.tyreRate; }
   }
 
   /** Put the car on the road, standing (or rolling with speed v). */
-  place(s: number, d: number, headOff = 0, v = 0) { this.two.reset();
+  place(s: number, d: number, headOff = 0, v = 0) { this.two.reset(); this.sand.reset();
     const g = this.track, r = g.sample(s, this.road), cs = cos(r.heading), sn = sin(r.heading), x = r.x + cs * d, y = r.y - sn * d, yaw = r.heading + headOff, c = cos(yaw), q = sin(yaw), z: number[] = [];
     for (let i = 0; i < 4; i++) { const px = x + this.wx[i] * c + this.wy[i] * q, py = y - this.wx[i] * q + this.wy[i] * c; g.project(px, py, s, this.sd); const a = this.ws[i] = this.sd.s, b = this.wd[i] = this.sd.d; z.push((g.height(a + FOOT_S, b + FOOT_D) + g.height(a + FOOT_S, b - FOOT_D) + g.height(a - FOOT_S, b + FOOT_D) + g.height(a - FOOT_S, b - FOOT_D)) / 4); }
     const pitch = atan2((z[0] + z[1] - z[2] - z[3]) / 2, this.p.yFront - this.p.yRear), roll = atan2((z[0] + z[2] - z[1] - z[3]) / 2, 2 * this.p.trackHalf); this.attitude(yaw, pitch, roll);
@@ -151,7 +158,8 @@ export class Car {
       } else { this.bendX[i] *= .9; this.bendY[i] *= .9; this.roadT[i] = 0; this.brakeT[i] = 1; this.fz[i] = 0; this.use[i] = this.useX[i] = this.useY[i] = 0; this.water[i] = this.dirt[i] = this.soft[i] = 0; }
       this.load[i] = N; sumLoad += N; this.slipX[i] = slipX; this.slipY[i] = slipY; this.brakeT[i] += c.brake * (i < 2 ? p.brakeFront : p.brakeRear * c.rear) + (i < 2 ? 0 : c.handbrake * p.handbrakeRear);
       // spring, damper, rubber stops; the anti-roll bars follow below
-      const h = this.heave[i], hv = this.heaveV[i], a = i < 2 ? 0 : 1, deep = clamp((h - .015) / .065, 0, 1); let S = this.rest[i] + p.spring[a] * h + (hv > 0 ? p.damperBump[a] * (1 + p.bumpDeep * deep) : p.damperRebound[a] * (1 + p.reboundDeep * deep)) * hv / (1 + Math.abs(hv) * .25);
+      const h = this.heave[i], hv = this.heaveV[i], a = i < 2 ? 0 : 1, deep = clamp((h - .015) / .065, 0, 1); const cargo = i >= 2 && VEHICLE.id === 'hilux09' && setup.cargo;
+      let S = this.rest[i] - (cargo ? 860 : 0) + p.spring[a] * h + (hv > 0 ? p.damperBump[a] * (1 + p.bumpDeep * deep) : p.damperRebound[a] * (1 + p.reboundDeep * deep)) * hv * this.tune.damping / (1 + Math.abs(hv) * .25);
       if (h > p.bumpStop) { S += (h - p.bumpStop) * p.bumpRate * (hv > 0 ? 1 : p.stopReturn) + Math.max(0, hv) * p.bumpDamp; if (hv > .5 && this.bang[i] <= 0) { this.emit('bang', hv / 3, lx > 0 ? 1 : -1, i); this.bang[i] = .25; } } else if (h < -p.droopStop) S += (h + p.droopStop) * p.droopRate; this.bang[i] -= DT; this.fs[i] = S;
     }
     { const f = this.fs, a = (this.heave[1] - this.heave[0]) * p.bar[0], b = (this.heave[3] - this.heave[2]) * p.bar[1]; f[0] -= a; f[1] += a; f[2] -= b; f[3] += b; }
@@ -159,7 +167,9 @@ export class Car {
     // ---- air
     { const k = p.drag * speed, X = -k * 1.6 * (vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0), Y = -k * vfwd, Z = -k * 2 * (vel[0] * ux + vel[1] * uy + vel[2] * uz), q = vfwd * vfwd; Fx += X; Fy += Y; Fz += Z - (p.liftFront + p.liftRear) * q; Mx += (p.airY - p.cgY) * Z - (p.airZ - p.cgZ) * Y - p.liftFront * q * (p.yFront - p.cgY) - p.liftRear * q * (p.yRear - p.cgY); My += (p.airZ - p.cgZ) * X; Mz -= 180 * rot[2] * Math.min(1, speed / 20);
     }
-    if (sumLoad > 2000) { const m = p.bodyMass + 4 * p.cornerMass, A = this.ride(vfwd, vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, Fx / m + gx, Fy / m + gy), h = p.cgZ * m; Fx += A.x * m; Fy += A.y * m; Mz += p.Iyaw * A.w; My -= clamp(A.x, -9, 9) * h * .42; Mx += clamp(A.y, -9, 9) * h * .5; }
+    if (sumLoad > 2000) { const m = p.bodyMass + 4 * p.cornerMass, A = this.ride(vfwd, vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, Fx / m + gx, Fy / m + gy), h = p.cgZ * m; Fx += A.x * m; Fy += A.y * m; Mz += p.Iyaw * A.w; My -= clamp(A.x, -9, 9) * h * .42 * this.tune.roll;
+      Mx += clamp(A.y, -9, 9) * h * .5 * this.tune.transfer; }
+    if (this.wind) Fx += this.wind * p.bodyMass * rx0;
     // ---- far over to one side: the car falls back on its wheels, unless it is already on its roof
     if (uz < .82 && uz > -.35) { const k = sst(.82, .62, uz) * sst(-.35, -.10, uz); My -= k * ((rz0 < 0 ? 1 : -1) * RIGHT * p.bodyMass * G + 700 * rot[1]); }
 
@@ -204,7 +214,28 @@ export class Car {
   private axles = { a: 1, b: 1, k2: 1 }; private A = { x: 0, y: 0, w: 0 }; private pace: Pace = { top: 60, kick: 1, fit: 1, pull: 0, soft: 0 };
   /** قانون الحركة: vF للأمام، vS لليمين، nx/ny = ما تعطيه الأرض من ميلانها. يرجع التسارع الأفقي وتسارع اللف */
   private ride(vF: number, vS: number, nx: number, ny: number) {
-    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.wet = this.slick; P.soft = (this.soft[2] + this.soft[3]) * .5; if (this.wheel.lock) { const X = this.axles, q = this.p; X.a = q.yFront - q.cgY; X.b = q.cgY - q.yRear; X.k2 = q.Iyaw / (q.bodyMass + 4 * q.cornerMass); const B = handbrake(this.wheel, P, X, vF, vS, -this.rot[2], this.A); B.w = -B.w; return B; } const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
+    const P = this.pace, tune = this.tune;
+    const load = VEHICLE.id === 'hilux09' && setup.cargo ? 1 : 0;
+    P.top = this.top;
+    P.fit = this.fit;
+    P.pull = this.pull;
+    P.wet = this.slick;
+    P.brake = tune.brake - .12 * load;
+    P.turn = tune.turn - .07 * load;
+    P.breakaway = tune.breakaway + .09 * load;
+    P.soft = Math.max(this.roadSand, (this.soft[2] + this.soft[3]) * .5);
+    const weight = (this.p.bodyMass / 1766) + .19 * load;
+    const loss = this.sand.step(DT, P.soft, Math.abs(vF), this.wheel.gas,
+      this.wheel.back, weight, tune.sand, setup.airedDown);
+    const uphill = Math.max(0, -ny) * P.soft / (1 + Math.abs(vF) * .16);
+    const drive = 1 + P.soft * (tune.sand - 1) * .66 - .13 * load;
+    P.kick = this.kick * drive * Math.max(.04, 1 - loss - uphill * .08);
+    if (setup.airedDown && P.soft < .2) P.turn *= .96;
+    if (this.wheel.lock) { const X = this.axles, q = this.p; X.a = q.yFront - q.cgY; X.b = q.cgY - q.yRear; X.k2 = q.Iyaw / (q.bodyMass + 4 * q.cornerMass); const B = handbrake(this.wheel, P, X, vF, vS, -this.rot[2], this.A); B.w = -B.w; return B; } const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
+    if (P.soft > 0) {
+      const resistance = P.soft * (1 + 4 * this.sand.bog + this.sand.depth) / tune.sand;
+      A.y -= clamp(vF, -1, 1) * resistance * (setup.airedDown ? .48 : 1);
+    }
     A.y += this.p.drag * Math.hypot(vF, vS) * vF / (this.p.bodyMass + 4 * this.p.cornerMass); A.w = -(A.w + this.rot[2]) * 8; return A;
   }
 

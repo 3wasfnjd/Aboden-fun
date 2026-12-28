@@ -13,7 +13,7 @@ const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 
 export class Shots {
   readonly holes: Hole[] = []; readonly fires: Fire[] = []; /** هواء الكفرات الناقص: قدام يسار، قدام يمين، ورا يسار، ورا يمين */ readonly flat = [0, 0, 0, 0]; /** المكينة ٠ … ١ */ engine = 0;
-  /** ثواني رفض الوقوف */ defy = 0; warned = false; note: string | null = null;
+  /** ثواني رفض الوقوف */ defy = 0; private pulledOver = false; warned = false; note: string | null = null;
   private left = 0; private wait = 0; private who = -1; private seed = 77; private bend = 0; private last = 0;
   private rnd() { this.seed = Math.imul(this.seed ^ this.seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((this.seed ^ this.seed >>> 13) >>> 0) / 4294967296; }
   get any() { return this.engine > 0 || this.flat.some(x => x > 0) || this.holes.some(h => h.end === Infinity); }
@@ -25,13 +25,16 @@ export class Shots {
   mend(t: number) { for (const h of this.holes) h.end = Math.min(h.end, t); this.flat.fill(0); this.engine = 0; }
   /** شوط جديد من الصفر */
   clear() { this.holes.length = this.fires.length = 0; this.mend(0); this.calm(); }
-  /** انتهت المطاردة */ calm() { this.defy = 0; this.warned = false; this.left = 0; this.wait = 0; this.who = -1; this.note = null; }
+  /** انتهت المطاردة */ calm() { this.pulledOver = false; this.defy = 0; this.warned = false; this.left = 0; this.wait = 0; this.who = -1; this.note = null; }
 
   /** ١٢٠ مرة في الثانية وقت المطاردة. t = ساعة اللعبة */
   step(dt: number, t: number, B: Car, pv: number, cars: readonly Gunner[], level: number) {
     const go = Math.atan2(B.vel[0], B.vel[1]); let w = go - this.last; w -= Math.round(w / 6.2832) * 6.2832; this.last = go; this.bend += ((pv > 6 ? Math.abs(w) / dt : 0) - this.bend) * Math.min(1, dt * 3);
     // وقف؟ يوقف الرمي
-    if (pv < 5) { this.defy = Math.max(0, this.defy - dt * 2.5); this.left = 0; return; } this.defy += dt; if (this.defy < WARN) return; if (!this.warned) { this.warned = true; this.wait = MERCY; this.note = 'وقّف وإلا بنرمي!'; return; }
+    // A patrol bump must not restart a burst after the player has stopped.
+    if (B.wheel.gas > .1) this.pulledOver = false;
+    else if (pv < 5 || (pv < 10 && B.wheel.stop > .8)) this.pulledOver = true;
+    if (pv < 5 || this.pulledOver) { this.defy = Math.max(0, this.defy - dt * 2.5); this.left = 0; return; } this.defy += dt; if (this.defy < WARN) return; if (!this.warned) { this.warned = true; this.wait = MERCY; this.note = 'وقّف وإلا بنرمي!'; return; }
     this.wait -= dt; if (this.wait > 0) return;
     if (this.left <= 0) { let best = 0; this.who = -1; cars.forEach((c, k) => { const a = this.aim(c, B); if (a > best) { best = a; this.who = k; } }); if (this.who < 0) { this.wait = .4; return; } this.left = 2 + Math.floor(this.rnd() * (1.2 + level)); }
     const c = cars[this.who], a = c ? this.aim(c, B) : 0; if (a <= 0) { this.left = 0; this.wait = .5; return; }

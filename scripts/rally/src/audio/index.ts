@@ -13,6 +13,7 @@ import { type Clips, unpackClips } from './clips.ts';
 import { BEEPS, Controls, type AudioView } from './controls.ts';
 import { SR } from './dsp.ts';
 import type { SoundArrays, SoundData, SoundMeta } from './kit.ts';
+import { VEHICLE } from '../vehicle.ts';
 import type { ToWorklet } from './worklet.ts';
 import workletUrl from './worklet.ts?worker&url';
 
@@ -47,6 +48,7 @@ export class GameAudio {
   }
   private tail: AudioNode | null = null;
   get out() { return { context: this.context, node: (this.tail ?? this.node) as AudioNode | null }; }
+  private vehicle = 'shas';
   private send(m: ToWorklet) { this.node?.port.postMessage(m); }
 
   /** Call it from a click or a key. */
@@ -57,6 +59,10 @@ export class GameAudio {
   /** Once per picture. dt = seconds since the last picture, on the clock of the game. */
   update(car: CarState, events: readonly CarEvent[], weather: Weather, view: AudioView, dt: number, damage: DamageNow | null = null) {
     const C = this.controls; if (!this.wanted || this.paused || dt <= 0 || this.context?.state !== 'running') { C.reset(); C.events.length = 0; return; }
+    if (this.node && this.vehicle !== VEHICLE.id) {
+      this.vehicle = VEHICLE.id;
+      this.send({ vehicle: this.vehicle });
+    }
     C.update(car, events, weather, view, dt, damage); this.time += Math.min(dt, .25) * C.rate;
     // a replay that is held or winds is silent: no engine that hums the same note for ever
     if (C.still !== this.held) { this.held = C.still; this.send({ pause: this.held }); } if (this.held) { C.events.length = 0; return; }

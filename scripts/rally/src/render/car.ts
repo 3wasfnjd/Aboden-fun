@@ -35,6 +35,7 @@ export interface CarView { lightHead?: boolean; sets: SetName[]; lod: number; he
 const LAMP: Record<string, number> = { head: 1, aux: 2, brake: 3, rear: 4, indicator: 5, reverse: 6 };
 /** حجم الصورة على معالج الرسوم تقريبًا (مضغوطة ٤×٤) */
 const sizeOf = (t: GPUTexture) => { const comp = /^(bc|astc)/.test(t.format), px = t.width * t.height * t.depthOrArrayLayers * (t.mipLevelCount > 1 ? 1.33 : 1); return px * (comp ? 1 : 4); };
+const tyres: Record<string, number> = { wheel_fl: 0, wheel_fr: 1, wheel_rl: 2, wheel_rr: 3 };
 export class Car {
   readonly sets = new Map<string, CarSet>(); /** the damaged car, once it is loaded */ hurt: Hurt | null = null; readonly setLayout: GPUBindGroupLayout; readonly code: string; readonly layout: GPUBindGroupLayout; private pipes = new Map<string, GPURenderPipeline>(); private module!: GPUShaderModule; readonly nodeBuf: GPUBuffer; private nodeData = new Float32Array(NODE_FLOATS * (MAX_NODES + BONES)); /** bones of the driver, 3 rows each: what they have done since the straight wheel (DriverBody.bones) */ readonly bones = new Float32Array(BONES * 12); private bonesWas: Float32Array | null = null; private nodes: Node[] = []; private tmp = mat4.create(); private tmp2 = mat4.create();
   readonly prev = new Map<number, Mat4>(); /** folder of the sets inside the assets */ folder = 'car';
@@ -122,10 +123,12 @@ export class Car {
   }
 
   /** Matrices of all nodes to the graphics card, and the step of each node since the last frame (now -> then) for the anti-aliasing. */
+  cloth = 0;
+  readonly squash = new Float32Array(4);
   upload() {
     const f = this.nodeData; for (const n of this.nodes) {
       const o = n.id * NODE_FLOATS, parent = n.meta.parent ? this.node(n.meta.parent) : undefined, w = parent && parent !== n ? mat4.mul(this.tmp, parent.local, n.local) : n.local, was = this.prev.get(n.id) ?? mat4.copy(mat4.create(), w), st = mat4.mul(this.tmp2, was, mat4.invRigid(this.tmp2, w));
-      f.set([n.meta.lo[0], n.meta.lo[1], n.meta.lo[2], /^(wheel|hub|arm|flap)_/.test(n.meta.name) ? 1 : 0, n.meta.size[0], n.meta.size[1], n.meta.size[2], 0, w[0], w[4], w[8], w[12], w[1], w[5], w[9], w[13], w[2], w[6], w[10], w[14]], o);
+      f.set([n.meta.lo[0], n.meta.lo[1], n.meta.lo[2], /^(wheel|hub|arm|flap)_/.test(n.meta.name) ? 1 : 0, n.meta.size[0], n.meta.size[1], n.meta.size[2], n.meta.name === 'head' ? -1 - this.cloth : this.squash[tyres[n.meta.name]] ?? 0, w[0], w[4], w[8], w[12], w[1], w[5], w[9], w[13], w[2], w[6], w[10], w[14]], o);
       f.set([st[0], st[4], st[8], st[12], st[1], st[5], st[9], st[13], st[2], st[6], st[10], st[14]], o + 20); this.prev.set(n.id, mat4.copy(was, w));
     }
     const b = this.bones, was = this.bonesWas ?? b; for (let k = 0; k < BONES; k++) { const o = (MAX_NODES + k) * NODE_FLOATS + 8; f.set(b.subarray(k * 12, k * 12 + 12), o); f.set(was.subarray(k * 12, k * 12 + 12), o + 12); } (this.bonesWas ??= new Float32Array(b.length)).set(b); this.gpu.queue.writeBuffer(this.nodeBuf, 0, f);

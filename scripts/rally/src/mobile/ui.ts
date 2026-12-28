@@ -19,6 +19,7 @@ import { save } from './recorder';
 import { reel, STYLES } from '../reel';
 
 export { chosen, loadSettings, saveSettings } from './settings';
+import { setup } from '../physics/handling';
 export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; pause(): void; key(a: 'camera' | 'reset' | 'pause' | 'hazard'): void; /** شماغ السائق */ dress(id: string): Promise<boolean>; /** الورشة: زاوية الكاميرا حول السيارة، أو null للرجوع */ show(a: number | null, near?: boolean): void; turn(by: number): void; /** الإعادة */ reel(): Reel; film(o: { hold: boolean }): void; seek(t: number): void; style(id: string): void; tall(on: boolean): void; best(on: boolean): void; record(): boolean; stopRecord(): Promise<File | null>; /** العالم */ place(p: Place): void; spot(): Dot & { car: number; goal: { x: number; y: number } | null; cops: { x: number; y: number; siren: boolean }[] }; world(): World; vehicle(id: string, tell: (x: number) => void): Promise<boolean>; quest(c: Challenge | null, here?: boolean): void; done(): Set<string> }
 export interface Reel { t: number; end: number; hold: boolean; ready: boolean; recording: number }
 
@@ -47,9 +48,45 @@ const item = (icon: string, label: string, run: () => void, cls = '') => { const
 const stars = (n: number) => { const e = h('span', 'stars', ...[1, 2, 3].map(k => { const i = svg(ICON.star); if (k <= n) i.classList.add('on'); return i; })); e.setAttribute('aria-label', `الصعوبة ${n} من 3`); return e; };
 
 export class UI {
+  private readonly controls = { size: 1, raise: 0, inset: 0 };
+  private readonly pulse = h('i', 'drive-pulse');
+  private wasDrifting = false;
+  private flashUntil = 0;
+  private layoutControls(save = false) {
+    const k = 'aboden.ezbin.thumb';
+    const o = this.controls;
+    try {
+      if (save) localStorage.setItem(k, JSON.stringify(o));
+      else {
+        const stored = JSON.parse(localStorage.getItem(k) ?? '{}');
+        if ([.84, 1, 1.1].includes(stored.size)) o.size = stored.size;
+        if ([0, 5, 10].includes(stored.raise)) o.raise = stored.raise;
+        if ([0, 2, 4].includes(stored.inset)) o.inset = stored.inset;
+      }
+    } catch { /* Private browsing. */ }
+    this.el.style.setProperty('--thumb', String(o.size));
+    this.el.style.setProperty('--raise', o.raise + 'vh');
+    this.el.style.setProperty('--inset', o.inset + 'vw');
+  }
+  reaction(events: readonly import('../types').CarEvent[], slide: boolean) {
+    const start = slide && !this.wasDrifting;
+    this.wasDrifting = slide;
+    if (this.phase !== 'drive' || this.page || (!start && !events.length)) return;
+    const now = performance.now();
+    if (now < this.flashUntil) return;
+    const hit = events.find(e => e.type === 'hit' && e.strength > .18);
+    const land = events.find(e => e.type === 'land' && e.strength > .15);
+    if (!hit && !land && !start) return;
+    this.flashUntil = now + 380;
+    this.pulse.style.color = hit ? '#ff7847' : land ? '#ffe9c3' : '#ffbf52';
+    const strength = hit?.strength ?? land?.strength ?? .14;
+    this.pulse.animate([{ opacity: .08 + .3 * strength }, { opacity: 0 }],
+      { duration: hit ? 340 : 240, easing: 'ease-out' });
+  }
   readonly el = h('div', 'ui'); board: unknown = null;
   private s: Settings; private phase: Phase | '' = ''; private isReady = false; private dead = false; private page: HTMLElement | null = null; private loadEl: HTMLElement; private bar = h('i'); private stepEl = h('span', 'step'); private pct = h('b', 'pct', '0%');
   private chaseT = h('b'); private chaseB = h('i'); private chaseN = h('span', 'beacons', h('i'), h('i'), h('i')); private chaseEl = h('div', 'chase-now', this.chaseN, this.chaseT, h('span', 'bar', this.chaseB)); private fix = btn('tool fix', ICON.wrench, 'إصلاح وتعديل السيارة', () => this.on.key('reset'));
+  private pressure = h('button', 'air-pressure', 'تنسيم');
   private flash = btn('tool flash', ICON.hazard, 'فليشر', () => this.on.key('hazard')); private lift!: HTMLButtonElement; private needle = h('i'); private leanEl = h('div', 'lean', h('span'), this.needle); private endT = h('b'); private endS = h('span'); private endGo!: HTMLButtonElement; private endAt = ''; private endEl = h('div', 'ended'); private endId = '';
   private brake!: HTMLButtonElement; private drive: HTMLElement; private map: MiniMap; private driftN = h('b'); private driftX = h('span'); private driftEl = h('div', 'drift-now', this.driftN, this.driftX); private speed = h('b', 'kmh', '0'); private questT = h('b'); private questV = h('span'); private questEl = h('div', 'quest-now', this.questT, this.questV); private say = h('div', 'say'); private drop: (() => void)[] = []; private due = 0; private shown: Record<string, string> = {}; private sayT = 0; private offerAt = ''; private offer = (() => { const b = h('button', 'offer') as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { const c = CHALLENGES.find(q => q.id === this.offerAt); if (c) this.on.quest(c, true); }); return b; })(); 
 
@@ -59,8 +96,15 @@ export class UI {
     const L = btn('pad left', ICON.left, 'يسار'), R = btn('pad right', ICON.right, 'يمين'), G = btn('pad gas', ICON.gas, 'بنزين'), B = this.brake = btn('pad brake', ICON.hand, 'هاند بريك، وللرجوع إذا وقفت'), H = btn('pad drift', ICON.drift, 'تفحيط'), U = this.lift = btn('pad lift', ICON.lift, 'على كفرين');
     const knob = h('i', 'knob'), base = h('div', 'wheel', svg(ICON.left), svg(ICON.right), knob), pull = h('div', 'zone pull', base), steer = h('div', 'zone steer', L, R), feet = h('div', 'zone feet', H, B, U, G); this.drop = [slider(pull, base, knob), zone(steer, [[L, 'left'], [R, 'right']]), zone(feet, [[G, 'gas'], [B, 'brake'], [H, 'hand'], [U, 'lift']])];
     this.map = new MiniMap(() => this.on.world()); this.map.el.setAttribute('role', 'button'); this.map.el.setAttribute('aria-label', 'الخريطة'); this.map.el.addEventListener('click', () => this.bigMap());
-    this.drive = h('section', 'drive', pull, steer, feet, h('div', 'corner', this.map.el, h('div', 'lines', this.chaseEl, this.questEl, this.driftEl, this.say, this.offer)), h('div', 'dial', this.speed), this.leanEl, this.endEl,
-      h('div', 'tools', btn('tool', ICON.pause, 'إيقاف', () => this.on.key('pause')), btn('tool', ICON.camera, 'الكاميرا', () => this.on.key('camera')), btn('tool', ICON.film, 'إعادة المشاهدة', () => this.on.replay()), this.flash, this.fix));
+    this.layoutControls();
+    this.drive = h('section', 'drive', this.pulse, pull, steer, feet, h('div', 'corner', this.map.el, h('div', 'lines', this.chaseEl, this.questEl, this.driftEl, this.say, this.offer)), h('div', 'dial', this.speed), this.leanEl, this.endEl,
+      h('div', 'tools', btn('tool', ICON.pause, 'إيقاف', () => this.on.key('pause')), btn('tool', ICON.camera, 'الكاميرا', () => this.on.key('camera')), btn('tool', ICON.film, 'إعادة المشاهدة', () => this.on.replay()), this.flash, this.fix), this.pressure);
+    this.pressure.addEventListener('click', () => {
+      setup.airedDown = !setup.airedDown;
+      this.pressure.textContent = setup.airedDown ? 'نفخ' : 'تنسيم';
+      this.pressure.setAttribute('aria-pressed', String(setup.airedDown));
+      this.tell(setup.airedDown ? 'الكفرات منسّمة للرمل' : 'ضغط الخط', 'good');
+    });
     this.endGo = item(ICON.reset, 'مرة ثانية', () => { const c = CHALLENGES.find(q => q.id === this.endId); this.endEl.classList.remove('on'); if (c) this.on.quest(c); }); this.endEl.append(h('div', '', this.endT, this.endS), this.endGo, btn('shutit', ICON.close, 'إخفاء', () => this.endEl.classList.remove('on')));
     const back = this.reel();
     this.el.append(this.drive, back, this.loadEl, h('section', 'turn', svg('<rect x="15" y="5" width="18" height="34" rx="4"/><path d="M8 30a18 18 0 0 0 12 13M20 43l-6 1M20 43l-1-6"/>'), h('p', '', 'لف الجوال بالعرض'))); root.append(this.el); this.el.dataset.page = 'loading';
@@ -162,12 +206,23 @@ const n = this.on.done().size, R = rank(n), chip = h('button', 'rank', svg(ICON.
   /** الطقس والوقت وأنوار السيارة. الجو يتغير ورا اللوحة وأنت تختار */
   private skies(back: () => void) {
     const row = <K extends keyof typeof sky>(label: string, key: K, all: [string, (typeof sky)[K]][]) => { const g = h('div', 'opts'), draw = () => g.replaceChildren(...all.map(([t, v]) => { const b = h('button', sky[key] === v ? 'on' : '', t) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { setSky({ [key]: v }); draw(); }); return b; })); draw(); return h('div', 'row', h('span', '', label), g); };
-    this.open('settings skies', h('div', 'panel two', h('div', 'row head', h('h2', '', 'الطقس والأنوار'), big('رجوع', back, 'go')), row('الطقس', 'wx', [['تلقائي', 'auto'], ['صحو', 'clear'], ['غائم', 'cloudy'], ['مطر', 'rain'], ['غبار', 'haze'], ['عاصفة', 'storm']]), row('الوقت', 'hour', [['تلقائي', 'auto'], ['نهار', 'day'], ['مغرب', 'dusk'], ['ليل', 'night']]), row('أنوار سيارتك', 'lamps', [['تلقائي', 'auto'], ['شغالة', 'on'], ['مطفية', 'off']])));
+    this.open('settings skies', h('div', 'panel two', h('div', 'row head', h('h2', '', 'الطقس والأنوار'), big('رجوع', back, 'go')), row('الطقس', 'wx', [['تلقائي', 'auto'], ['صحو', 'clear'], ['غائم', 'cloudy'], ['مطر', 'rain'], ['غبار', 'haze'], ['عاصفة', 'storm']]), row('الوقت', 'hour', [['تلقائي', 'auto'], ['فجر', 'dawn'], ['نهار', 'day'], ['مغرب', 'dusk'], ['ليل', 'night']]), row('أنوار سيارتك', 'lamps', [['تلقائي', 'auto'], ['شغالة', 'on'], ['مطفية', 'off']])));
   }
   private settings(back: () => void) {
     const row = (label: string, options: [string, () => boolean, () => void][]) => { const g = h('div', 'opts'), draw = () => g.replaceChildren(...options.map(([t, is, run]) => { const b = h('button', is() ? 'on' : '', t) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { run(); draw(); }); return b; })); draw(); return h('div', 'row', h('span', '', label), g); };
     const set = (o: Partial<Settings>) => { this.s = { ...this.s, ...o }; saveSettings(this.s); this.on.settings({ ...this.s }); }, q = (p: Pick, t: string): [string, () => boolean, () => void] => [t, () => quality() === p, () => { this.s = choose(p, this.s); this.on.settings({ ...this.s }); }], v = (x: number, t: string): [string, () => boolean, () => void] => [t, () => Math.abs(this.s.volume - x) < .05, () => set({ volume: x })], a = (x: number, t: string): [string, () => boolean, () => void] => [t, () => Math.abs(this.s.steeringHelp - x) < .05, () => set({ steeringHelp: x })];
-    this.open('settings', h('div', 'panel two', h('div', 'row head', h('h2', '', 'الإعدادات'), big('رجوع', back, 'go')), row('الرسوم', [q('auto', 'تلقائي'), q('low', 'خفيف'), q('medium', 'متوسط'), q('high', 'عالي')]), row('الأولوية', [['وضوح', () => !smooth(), () => { setSmooth(false, this.s); this.on.settings({ ...this.s }); }], ['سلاسة', () => smooth(), () => { setSmooth(true, this.s); this.on.settings({ ...this.s }); }]]), row('الدركسون', [['سحب', () => !useArrows(), () => setArrows(false, this.s)], ['سهمين', () => useArrows(), () => setArrows(true, this.s)]]), row('مساعدة القيادة', [a(1, 'كاملة'), a(.5, 'متوسطة'), a(0, 'بدون')]), row('الصوت', [v(0, 'مغلق'), v(.4, 'هادي'), v(.8, 'عالي')]), row('الانعكاسات', DESERT ? [['من السماء', () => true, () => {}]] : [['حية', () => !simpleLight(), () => { if (simpleLight() && setSimple(false)) location.reload(); }], ['بسيطة', () => simpleLight(), () => { if (!simpleLight() && setSimple(true)) location.reload(); }]]), row('الدوريات', [['تطاردك', () => patrols, () => setPatrols(true)], ['بدون', () => !patrols, () => setPatrols(false)]])));
+    const thumb = (key: keyof typeof this.controls, values: number[], names: string[]) =>
+      values.map((n, j): [string, () => boolean, () => void] => [
+        names[j], () => this.controls[key] === n,
+        () => { this.controls[key] = n; this.layoutControls(true); },
+      ]);
+    this.open('settings', h('div', 'panel two', h('div', 'row head', h('h2', '', 'الإعدادات'), big('رجوع', back, 'go')), row('الرسوم', [q('auto', 'تلقائي'), q('low', 'خفيف'), q('medium', 'متوسط'), q('high', 'عالي')]), row('الأولوية', [['وضوح', () => !smooth(), () => { setSmooth(false, this.s); this.on.settings({ ...this.s }); }], ['سلاسة', () => smooth(), () => { setSmooth(true, this.s); this.on.settings({ ...this.s }); }]]), row('الدركسون', [['سحب', () => !useArrows(), () => setArrows(false, this.s)], ['سهمين', () => useArrows(), () => setArrows(true, this.s)]]), row('حجم الأزرار', thumb('size', [.84, 1, 1.1], ['صغير', 'وسط', 'كبير'])),
+      row('ارتفاعها', thumb('raise', [0, 5, 10], ['تحت', 'وسط', 'فوق'])),
+      row('بعدها عن الحافة', thumb('inset', [0, 2, 4], ['قريبة', 'وسط', 'بعيدة'])),
+      row('مساعدة القيادة', [a(1, 'كاملة'), a(.5, 'متوسطة'), a(0, 'بدون')]), row('الصوت', [v(0, 'مغلق'), v(.4, 'هادي'), v(.8, 'عالي')]), row('الانعكاسات', DESERT ? [['من السماء', () => true, () => {}]] : [['حية', () => !simpleLight(), () => { if (simpleLight() && setSimple(false)) location.reload(); }], ['بسيطة', () => simpleLight(), () => { if (!simpleLight() && setSimple(true)) location.reload(); }]]), VEHICLE.id === 'hilux09' ? row('الحمولة', [
+        ['فارغة', () => !setup.cargo, () => { setup.cargo = false; }],
+        ['محمّلة', () => setup.cargo, () => { setup.cargo = true; }],
+      ]) : null, row('الدوريات', [['تطاردك', () => patrols, () => setPatrols(true)], ['بدون', () => !patrols, () => setPatrols(false)]])));
   }
 
   // ------------------------------------------------------------------ أثناء القيادة

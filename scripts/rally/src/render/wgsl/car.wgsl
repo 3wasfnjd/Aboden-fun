@@ -37,7 +37,21 @@ fn local(v: CarIn, N: Node) -> Local {
   let k = shape(v, C.steer, C.arm); let a = u32(k); let i = a * U.morphCount + v.vi - U.morphFirst; var n = mix(normal_at(i), normal_at(i + U.morphCount), k - f32(a)); let g = C.grip; let w = g.x + g.y + g.z;
   if (w > 0 && grips(v)) { n = n * (1 - w) + normal_at(grip_at(v, 0u)) * g.x + normal_at(grip_at(v, 1u)) * g.y + normal_at(grip_at(v, 2u)) * g.z; } o.n = normalize(n); return o;
 }
-fn placed(v: CarIn, N: Node, p: vec3f) -> vec3f { let b = bone(v); if (b.x == 0) { return apply(N, p) + U.shift.xyz; } let i = u32(b.x); return mix(apply(nodes[i], p), apply(nodes[i + 1u], p), b.y) + U.shift.xyz; }
+fn placed(v: CarIn, N: Node, p: vec3f) -> vec3f { let b = bone(v); if (b.x == 0) {
+    var at = apply(N, p) + U.shift.xyz;
+    if (N.size.w > 0) {
+      let contact = 1.0 - smoothstep(.0, .14, at.z - N.m2.w);
+      at.z += N.size.w * contact;
+      at.x += sign(at.x) * contact * N.size.w * .2;
+    }
+    if (N.size.w < 0) {
+      // Keep the face and upper folds rigid. Only the lower tails catch the air.
+      let fringe = 1 - smoothstep(.86, 1.025, p.z);
+      let lift = fringe * (-1 - N.size.w);
+      at += vec3f(.012 * lift, -.014 * abs(lift), .018 * lift);
+    }
+    return at;
+  } let i = u32(b.x); return mix(apply(nodes[i], p), apply(nodes[i + 1u], p), b.y) + U.shift.xyz; }
 fn turned(v: CarIn, N: Node, n: vec3f) -> vec3f { let b = bone(v); if (b.x == 0) { return turn(N, n); } let i = u32(b.x); return normalize(mix(turn(nodes[i], n), turn(nodes[i + 1u], n), b.y)); }
 fn back(n: Node, p: vec3f) -> vec3f { let q = vec4f(p, 1); return vec3f(dot(n.p0, q), dot(n.p1, q), dot(n.p2, q)); }
 /** Where the point was one frame ago, car space of then. */
@@ -107,7 +121,11 @@ fn shot_at(p: vec3f, n: vec3f) -> Shot {
 }
 fn material(i: CarOut) -> Mat {
   var m: Mat; let b = textureSampleBias(tBase, linearClamp, i.uv, -.5); let q = textureSampleBias(tNrm, linearClamp, i.uv, -.5); let o = textureSampleBias(tOrm, linearClamp, i.uv, -.5); m.base = b.rgb; m.coat = o.r; m.rough = clamp(o.g, .03, 1); m.metal = o.b; m.cavity = q.b;
-  if (U.paint.w > .5) { let k = textureSampleBias(tFill, linearClamp, i.uv, -.5).r; let d = decal_at(i.p, normalize(i.normal), dpdx(i.p), dpdy(i.p)); m.base = max(m.base + (U.paint.rgb * (1 - d.a) + d.rgb - vec3f(.60, .585, .54)) * k, vec3f(.002)); }
+  var paintMask = 0.0;
+  if (U.paint.w > .5) {
+    let k = textureSampleBias(tFill, linearClamp, i.uv, -.5).r;
+    paintMask = k;
+    let d = decal_at(i.p, normalize(i.normal), dpdx(i.p), dpdy(i.p)); m.base = max(m.base + (U.paint.rgb * (1 - d.a) + d.rgb - vec3f(.60, .585, .54)) * k, vec3f(.002)); }
   if (U.paint2.x > .5) { let s = shot_at(i.p, normalize(i.normal)); let w = max(length(fwidth(i.p)) / .015, .08); if (s.d < 6) {
     // صاج مثقوب: سواد داخله، حافة معدن مكشوف متعرجة، ودهان متقشر
     let e = 1 + .16 * sin(s.a * 3 + s.k) + .10 * sin(s.a * 7 + s.k * 2.3); let d = s.d / e; let chip = 1 - smoothstep(2.3 - w, 2.3 + w, d * (1 + .14 * sin(s.a * 11 + s.k))); let hole = 1 - smoothstep(1 - w, 1 + w, d);
@@ -116,7 +134,22 @@ fn material(i: CarOut) -> Mat {
   if (i.hurt.x + i.hurt.y > .012) {   // معدن متجعد، ودهان مقشر، وأطراف مغبرة
     let p = i.p - 0; let fold = sat(i.hurt.x * 5) ; let a = grain(p * 9); let b_ = vec3f(grain(p * 9 + vec3f(.45, 0, 0)), grain(p * 9 + vec3f(0, .45, 0)), grain(p * 9 + vec3f(0, 0, .45))) - a; let c_ = grain(p * 23); let bump = (b_ * 1.5) * fold; m.n = normalize(m.n - (bump - m.n * dot(bump, m.n))); m.g = normalize(m.g - (bump - m.g * dot(bump, m.g)) * .6);
     let line = grain(vec3f(p.x * 30, p.y * 3.2, p.z * 46)); let worn = smoothstep(.62, .50, line - (i.hurt.y - .5) * .62) * smoothstep(.05, .35, i.hurt.y); let deep = smoothstep(.10, .30, i.hurt.x) * smoothstep(.62, .42, a); let bare = sat(worn * .85 + deep * .7); m.base = mix(m.base, mix(vec3f(.16, .155, .15), vec3f(.045, .042, .04), c_), bare); m.coat *= (1 - bare) * (1 - .45 * fold); m.rough = mix(m.rough, .55, bare); m.cavity *= 1 - .35 * fold * (1 - a);
-  } return m;
+  }
+  if (U.paint.w > .5) {
+    let body = paintMask;
+    m.coat = max(m.coat, body * (.55 + .18 * C.finish.z));
+    m.rough = mix(m.rough, .19, .28 * body);
+    if (C.finish.x + C.finish.y > .002) {
+      let fleck = grain(i.p * vec3f(19, 19, 32));
+      let edge = sat(1.24 - i.p.z + .34 * fleck);
+      let mud = C.finish.y * smoothstep(.3, .92, edge + .32 * fleck);
+      let soil = sat(.55 * C.finish.x * edge + mud);
+      m.base = mix(m.base, mix(vec3f(.45, .28, .13), vec3f(.095,.052,.022), mud), soil);
+      m.coat *= 1 - soil;
+      m.rough = mix(m.rough, .86, soil);
+    }
+  }
+  return m;
 }
 /** Everything that reaches the eye from a point of the car. */
 fn car_shade(i: CarOut, m: Mat) -> vec3f {
@@ -134,6 +167,13 @@ fn car_shade(i: CarOut, m: Mat) -> vec3f {
       let sh = own_shadow(i.p, m.g, i.pos.xy); if (sh > .002) { let h = normalize(l + v); let e = C.sunColor * C.sun * sh * NoL * sun_visible(i.rel, vec3f(0), i.pos.xy); c += e * (body / PI + fresnel(F0, sat(dot(v, h))) * ggx(sat(dot(n, h)), NoL, NoV, max(m.rough, .09))); if (m.coat > .01) { let hc = sat(dot(m.g, h)); c += e * m.coat * fresnel1(.04, sat(dot(v, h))) * ggx(hc, max(dot(m.g, l), .01), NoV, max(film, .1)); } }
     }
   }
+  if (C.finish.w > .5 && U.paint.w > .5) {
+    let r = reflect(-v, n);
+    let rail = 1 - smoothstep(.045, .17, abs(r.z - .57));
+    let edge = pow(1 - NoV, 3);
+    c += vec3f(1.0, .91, .75) * (rail * .22 + edge * .12) * m.coat;
+    c += m.base * (.13 + .09 * max(n.z, 0));
+  }
   return c;
 }
 /** Alpha of the picture = which part of the car this is, for the anti-aliasing: (node + 1) / 64. Parts that hang loose (nodes from 64 on) go with the bodywork, those on the road (bit 22) belong to the world. */
@@ -148,7 +188,11 @@ fn shade_led(i: CarOut) -> vec4f {
   return vec4f(col * (on * (.35 + .65 * f) + .004) + inside_mirror(i.p, reflect(-v, n), .2) * .05, tag(i));
 }
 fn shade_mirror(i: CarOut) -> vec4f { let v = normalize(C.cam - i.p); let n = normalize(i.normal); return vec4f(outside_mirror(reflect(-v, n), .03) * .75, tag(i)); }
-fn shade_lamp(i: CarOut) -> vec4f { let m = material(i); var c = car_shade(i, m); let q = (i.id >> 8u) & 255u; let on = select(0.0, F.lamps[(q - 1u) & 3u], q > 0u && q < 5u); c += select(textureSample(tEmit, linearClamp, i.uv).rgb * max(U.emit, 1), beside_lens(i.p, normalize(C.cam - i.p)), q == 1u || q == 2u) * on; return vec4f(c, tag(i)); }
+fn shade_lamp(i: CarOut) -> vec4f { let m = material(i); var c = car_shade(i, m);
+  let eye = normalize(C.cam - i.p);
+  let lens = reflect(-eye, m.n);
+  c += outside_mirror(lens, .065) * (.08 + .18 * (1 - abs(dot(eye,m.n))));
+  let q = (i.id >> 8u) & 255u; let on = select(0.0, F.lamps[(q - 1u) & 3u], q > 0u && q < 5u); c += select(textureSample(tEmit, linearClamp, i.uv).rgb * max(U.emit, 1), beside_lens(i.p, normalize(C.cam - i.p)), q == 1u || q == 2u) * on; return vec4f(c, tag(i)); }
 /** Iridium visor of the helmet: an opaque mirror whose colour changes with the angle. The atlas holds the colour seen straight on, with dust and scratches. */
 fn iridium(facing: f32) -> vec3f { return mix(mix(vec3f(.27, .285, .31), vec3f(.30, .33, .40), sat(facing / .45)), mix(vec3f(.40, .40, .54), vec3f(.62, .60, .66), sat((facing - .78) / .22)), smoothstep(.45, .78, facing)); }
 fn shade_visor(i: CarOut) -> vec4f {
@@ -159,7 +203,9 @@ fn shade_glass(i: CarOut) -> vec4f {
   let v = normalize(C.cam - i.p); var n = normalize(i.normal); if (dot(n, v) < 0) { n = -n; } let NoV = max(dot(n, v), .02); let t = textureSample(tBase, linearClamp, i.uv); let r = reflect(-v, n);
   if (U.inside > .5) { let f = fresnel1(.04, NoV) * 1.8; var c: vec3f; if (dot(C.cam - C.panoPos, C.cam - C.panoPos) < 1.4) { c = inside_mirror(i.p, r, .04); } else { c = outside_mirror(r, .02); } return vec4f(c * f, sat(f + .08)); }
   let print = ((i.id >> 8u) & 255u) == 1u; var cover = textureSample(tOrm, linearClamp, i.uv).r; var under = t.rgb; if (U.paint.w > .5) { let g = vec2f((i.p.x + .6) / 1.2, (1.86 - i.p.z) / .45); let d = textureSampleGrad(tInd, linearClamp, g, 4, dpdx(i.p.xz) * vec2f(1 / 1.2, -1 / .45), dpdy(i.p.xz) * vec2f(1 / 1.2, -1 / .45)); let k = d.a * select(0.0, 1.0, i.p.y < 0 && all(abs(g - .5) < vec2f(.5))) ; under = mix(under, d.rgb / max(d.a, .01) * .75, k); cover = max(cover, k * .96); } if (U.paint2.x > .5) { let s = shot_at(i.p, normalize(i.normal)); let w = max(length(fwidth(i.p)) / .015, .1); if (s.d < 13) { let u = s.a * 1.7507 + s.k; let ray = abs(fract(u + .10 * sin(s.d * 1.3 + s.k) + .16 * sin(floor(u) * 4.1)) - .5) * 2; let far = 7 + 5 * sin(floor(u) * 2.7 + s.k); let line = (1 - smoothstep(.10 + .5 / max(s.d, 1), .16 + 1.3 / max(s.d, 1), ray)) * (1 - smoothstep(far - 1.5, far, s.d)); let ring = 1 - smoothstep(.12, .12 + w, abs(s.d - 3.2 - .5 * sin(s.a * 5 + s.k))); let white = 1 - smoothstep(1.7, 2.6 + w, s.d); let hole = 1 - smoothstep(1 - w, 1 + w, s.d); let k = max(max(line * .75, ring * .6), white); under = mix(mix(under, vec3f(.80, .83, .84), k), vec3f(.01), hole); cover = max(cover, max(k * .85, hole)); } } let f = fresnel1(.04, NoV) * select(1.8, 1.0, print); let L = lobe_light(i.uv, n, n, v, .6, NoV);
-  var c = under * L.diffuse * cover + outside_mirror(r, .02 + .5 * cover) * f * sat(L.open * 1.3 + .1);
+  let rim = (1 - NoV) * (1 - NoV);
+  var c = under * L.diffuse * cover + vec3f(.018,.034,.042) * rim * (1 - cover)
+    + outside_mirror(r, .02 + .5 * cover) * f * sat(L.open * 1.3 + .1);
   if (C.sun > 0) { let l = C.sunDir; let NoL = dot(n, l); if (NoL > 0) { let e = C.sunColor * C.sun * NoL * sun_visible(i.rel, vec3f(0), i.pos.xy); let h = normalize(l + v); c += e * (under * cover / PI + f * ggx(sat(dot(n, h)), NoL, NoV, .06 + .4 * cover)); } }
   // التظليل: فيلم أسود على قزاز المقصورة فقط، والكشافات (تحت ١٫١٨ م) تبقى صافية. من داخل السيارة أخف عشان الطريق يبان
   var film = 0.0; if (U.paint2.y > 0) { let pane = normalize(cross(dpdx(i.p), dpdy(i.p))); let screen = i.p.y > .02 && abs(pane.x) < .7 && abs(pane.z) < .93; film = select(U.paint2.y, U.paint2.z, screen) * step(1.185, i.p.z) * select(1.0, 0.0, print); if (dot(C.cam - C.panoPos, C.cam - C.panoPos) < 1.4) { film *= select(.6, .2, screen); } }

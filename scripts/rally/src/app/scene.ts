@@ -96,6 +96,7 @@ export class Scene {
     if (this.dash.draw(g.car, hud) || this.stale) { this.R.car.setScreen(this.dash.canvas); this.stale = false; }
     const i = this.frame.build(g, st, time, dt, this.aspect, this.lod, calm);
     i.driving = hud.phase === 'drive';
+    i.showroom = hud.phase === 'menu';
     i.pressure = this.pressure;
     this.R.car.options.shadowLod = this.pressure >= 1 ? 2 : this.shadowLod;
     this.R.render(i, this.context.getCurrentTexture().createView()); return i;

@@ -2,6 +2,7 @@
 import { Crumple } from './crumple';
 import { MAP } from '../map';
 import { half } from '../world/desert';
+import { setup } from '../physics/handling';
 import { VEHICLE } from '../vehicle';
 import { bufferOf, shader, target } from '../core/gpu';
 import { halton, mat4, transformPoint, type Mat4 } from '../core/math';
@@ -28,7 +29,7 @@ const SHADOW = 1024, MASK_W = 480, MASK_H = 270, SOLID: DrawKind[] = ['opaque', 
 const sub = (t: GPUTexture, m = 0) => t.createView({ baseMipLevel: m, mipLevelCount: 1 });
 
 export class CarLayer {
-  readonly car: Car; private uniform: GPUBuffer; private data = new Float32Array(68); private ints = new Uint32Array(this.data.buffer); readonly shadow: GPUTexture; private lobes: GPUBuffer; private cube: GPUTexture; private pano: GPUTexture; private screen: GPUTexture; private spare: GPUTexture; private noShadow: GPUTexture;
+  readonly car: Car; private uniform: GPUBuffer; private data = new Float32Array(72); private ints = new Uint32Array(this.data.buffer); readonly shadow: GPUTexture; private lobes: GPUBuffer; private cube: GPUTexture; private pano: GPUTexture; private screen: GPUTexture; private spare: GPUTexture; private noShadow: GPUTexture;
   private view: WorldView; private group!: GPUBindGroup; private groupBack!: GPUBindGroup; private groupShadow!: GPUBindGroup; private stale = true; private W = 0; private H = 0; private scene!: GPUTexture; private behind!: GPUTexture; private depth!: GPUTexture; private hist!: [GPUTexture, GPUTexture]; private histOut!: [GPUTexture, GPUTexture]; /** how far each point of the cabin has moved in the picture since the last frame (uv) */ move!: GPUTexture; private blur: MotionBlur; private sharp!: GPUTexture;
   private taaLayout: GPUBindGroupLayout; private taaPipe: GPURenderPipeline; private taaBuf: GPUBuffer; private taaGroups: (GPUBindGroup | null)[] = [null, null, null, null]; private steerWas = 0; private prevCar = mat4.create(); private prevCam = [0, 0, 0]; private prevProj = mat4.create(); private fresh = true; /** the driver at work */ body: DriverBody | null = null; private armWas = 0; private gripWas = [0, 0, 0, 0]; /** the rim of the steering wheel under the right hand has its shadow baked in: a second piece takes its place while the hand is away */ private rim = ['hands_rim_free', 'head_', 'lead_'];
   private hullVb: GPUBuffer | null = null; private hullIb!: GPUBuffer; private hullCount = 0; private hullPipe!: GPURenderPipeline; private maskPipe!: GPURenderPipeline; private growPipe!: GPURenderPipeline; private downPipe!: GPURenderPipeline; private maskLayout: GPUBindGroupLayout; private mask: GPUTexture; private maskRaw: GPUTexture; private maskGroups: GPUBindGroup[] = [];
@@ -88,6 +89,7 @@ export class CarLayer {
   }
 
   /** Pose of all moving parts and the uniforms. After R.main has been set for this frame. */
+  private surfaces = new Map<string, { dust: number; mud: number }>();
   private detail = 0;
   private lightHead = false;
   prepare(i: FrameInput) {
@@ -97,11 +99,36 @@ export class CarLayer {
     this.detail = shellDetail(this.detail, distance, i.tanY, i.cut);
     this.lightHead = !!i.driving && distance * i.tanY > (this.lightHead ? 2.8 : 3.4);
     const R = this.R, c = this.car, s = i.state, q = R.gpu.queue, rad = Math.PI / 180; this.resize(R.opt.width, R.opt.height);
+    let dirt = this.surfaces.get(VEHICLE.id);
+    if (!dirt) {
+      dirt = { dust: 0, mud: 0 };
+      this.surfaces.set(VEHICLE.id, dirt);
+    }
+    if (s && i.driving) {
+      const ground = (s.wheels[2].dirt + s.wheels[3].dirt) * .5;
+      const distance = Math.min(55, Math.abs(s.speed)) * i.dt;
+      const rinse = Math.exp(-i.dt * i.rain * .16);
+      dirt.dust = Math.min(1, dirt.dust * rinse + ground * distance * .00084 * (1 - i.rain));
+      dirt.mud = Math.min(1, dirt.mud * rinse + ground * distance * .005 * i.rain);
+    }
+    this.data[68] = dirt.dust;
+    this.data[69] = dirt.mud;
+    this.data[70] = i.rain;
+    this.data[71] = i.showroom ? 1 : 0;
     if (s) {
       const turn = -s.steerWheel * rad; for (const n of ['hands', 'rim', 'screen_spin', 'paddle_l', 'paddle_r']) c.pose(n, 0, 0, turn);
       // gear lever, handbrake and pedals move only with the hand and the feet of the driver
-      const b = this.body, h = b?.head ?? [0, 0, 0]; b?.step(s); c.pose('head', s.headPitch, s.headRoll, -s.headYaw, h[0], h[1], h[2]); c.pose('shifter', b ? b.lever : s.shifter); c.pose('handbrake', b ? b.handbrake : s.handbrake * .35); if (b) for (const k of ['gas', 'brake', 'clutch'] as const) c.pose('pedal_' + k, -PEDAL[k] * b.pedals[k]);
-      (['fl', 'fr', 'rl', 'rr'] as const).forEach((n, k) => { const w = s.wheels[k], up = Math.min(w.heave, .1), e = i.damage?.state.bent[k], bad = e && c.hurt && e.t <= i.damage!.t ? e : null; c.pose('hub_' + n, 0, bad ? (k & 1 ? 1 : -1) * bad.camber : 0, -w.steer + (bad?.toe ?? 0), 0, bad?.back ?? 0, up); c.pose('wheel_' + n, -w.spin); c.pose('arm_' + n, 0, (k & 1 ? -1 : 1) * Math.asin(Math.max(-.4, Math.min(.4, up / .37)))); c.pose('flap_' + n, -Math.min(.55, (i.speed / 30) ** 2 * .42) - Math.sin(i.time * (31 + k * 3)) * .05 * Math.min(1, i.speed / 25)); });
+      const b = this.body;
+      b?.step(s);
+      const h = b?.head ?? [0, 0, 0];
+      const breeze = Math.min(1, (Math.abs(s.speed) + i.wind[0]) / 34);
+      const flop = Math.min(.95, Math.max(-.95, s.vz * .14 + s.az * .018));
+      c.cloth = breeze * (.54 * Math.sin(8.4 * s.t) + .31 * Math.sin(13.1 * s.t)) + flop;
+      c.pose('head', s.headPitch, s.headRoll, -s.headYaw, h[0], h[1], h[2]); c.pose('shifter', b ? b.lever : s.shifter); c.pose('handbrake', b ? b.handbrake : s.handbrake * .35); if (b) for (const k of ['gas', 'brake', 'clutch'] as const) c.pose('pedal_' + k, -PEDAL[k] * b.pedals[k]);
+      (['fl', 'fr', 'rl', 'rr'] as const).forEach((n, k) => { const w = s.wheels[k];
+        const squash = Math.min(.046, w.load * (setup.airedDown ? .000006 : .000003));
+        c.squash[k] = squash;
+        const up = Math.min(w.heave, .1) - squash * .48, e = i.damage?.state.bent[k], bad = e && c.hurt && e.t <= i.damage!.t ? e : null; c.pose('hub_' + n, 0, bad ? (k & 1 ? 1 : -1) * bad.camber : 0, -w.steer + (bad?.toe ?? 0), 0, bad?.back ?? 0, up); c.pose('wheel_' + n, -w.spin); c.pose('arm_' + n, 0, (k & 1 ? -1 : 1) * Math.asin(Math.max(-.4, Math.min(.4, up / .37)))); c.pose('flap_' + n, -Math.min(.55, (i.speed / 30) ** 2 * .42) - Math.sin(i.time * (31 + k * 3)) * .05 * Math.min(1, i.speed / 25)); });
     }
     if (this.body) { c.bones.set(this.body.bones); this.rim = [this.body.grip[0] + this.body.grip[1] + this.body.grip[2] > .5 ? 'hands_rim_held' : 'hands_rim_free', 'head_', 'lead_']; } c.holes = (Track.last as unknown as { police?: { shots: NonNullable<Car['holes']> } } | null)?.police?.shots ?? null; c.holesAt = i.damage?.t ?? 0; c.repaint(); c.upload(); c.hurt?.prepare(i); const inv = mat4.invRigid(mat4.create(), i.car), eye = transformPoint(inv, [i.camera[12], i.camera[13], i.camera[14]]); this.eye[0] = eye[0]; this.eye[1] = eye[1]; this.eye[2] = eye[2];
     const z = i.camera, w = i.car, to = Math.atan2(-(z[8] * w[0] + z[9] * w[1] + z[10] * w[2]), -(z[8] * w[4] + z[9] * w[5] + z[10] * w[6])); this.yaw = to; this.hullFits = to > CarLayer.AHEAD[0] && to < CarLayer.AHEAD[1]; const F = CarLayer.FILM, up = Math.asin(Math.max(-1, Math.min(1, -(z[8] * w[8] + z[9] * w[9] + z[10] * w[10])))) - F.up; this.around = Math.abs(to - F.yaw) > F.side || up < -F.down || up > F.above || i.tanY > F.open;

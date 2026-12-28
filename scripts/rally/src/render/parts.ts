@@ -30,6 +30,7 @@ export interface FrameInput {
   lodScale: number;
   pressure?: number;
   driving?: boolean;
+  showroom?: boolean;
   /** the car itself: steering, wheels, head, lever, engine speed (none = everything at rest) and what has just happened to it */
   state?: CarState | null; events?: readonly CarEvent[];
   /** what is bent and broken, and the moment of it that is to be seen (seconds on the tape; runs backwards in a replay that is wound back). none = the car is whole */

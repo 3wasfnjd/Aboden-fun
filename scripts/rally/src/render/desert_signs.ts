@@ -36,6 +36,14 @@ export function drawSigns(bar: HTMLImageElement): HTMLCanvasElement {
   plate(512, 1536, 512, 256, '#6b4423'); text('الطريق الزراعي', 768, 1626, 72); text('Farm Road', 768, 1722, 54);
   plate(0, 1792, 384, 256, '#8f1318', 18); text('نهاية الطريق', 192, 1850, 56); text('ROADWAY END', 192, 1914, 38); text('300 M', 95, 1986, 36); text('٣٠٠ متر', 280, 1984, 42);
   c.fillStyle = '#ddd'; c.fillRect(384, 1792, 256, 256); c.fillStyle = '#c01420'; c.beginPath(); c.arc(512, 1920, 124, 0, 7); c.fill(); c.fillStyle = '#f6f5ef'; c.beginPath(); c.arc(512, 1920, 96, 0, 7); c.fill(); c.fillStyle = '#111'; text('80', 512, 1926, 112, 'center', 800); plate(640, 1792, 384, 256, '#17181a', 18); text('ساحة', 832, 1868, 76, 'center', 800); c.fillStyle = '#f4c02c'; text('التفحيط', 832, 1964, 84, 'center', 800);
+  // Shared bodywork strip in the unused corner beside the light bar.
+  const lacquer = c.createLinearGradient(0, 1860, 0, 2036);
+  for (const [at, color] of [[0,'#58545a'], [.28,'#afa598'], [.46,'#f8eadb'],
+    [.51,'#aaa9ae'], [.82,'#dde5ed'], [1,'#ffffff']] as const) lacquer.addColorStop(at, color);
+  c.fillStyle = lacquer;
+  c.fillRect(1380,1850,152,196);
+  c.fillStyle = '#32333a88';
+  for (const x of [1419,1460,1500]) c.fillRect(x,1850,1.8,196);
   // صورة السفتي
   if (bar.naturalWidth) c.drawImage(bar, 1024, 1848, 340, 150 / 256 * 340); return e;
 }

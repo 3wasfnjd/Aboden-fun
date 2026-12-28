@@ -98,3 +98,12 @@ https://github.com/zeux/meshoptimizer). Original head textures are unchanged.
 Normal detail maps were baked from the original meshes. Auxiliary lighting and
 material maps were resized using Pillow. Traffic meshes and film data were
 optimized from existing packs. No new third-party art, audio or music was added.
+
+Ezbin driving, sound and weather update
+Vehicle dynamics, cylinder firing profiles, road and location ambience,
+storm and dawn effects, showroom lighting, touch controls and garment motion
+are generated in code for Ezbin. The new engine voices reuse the existing
+credited impulse responses. Road traffic shares a procedurally drawn atlas.
+The added camps and highway scenery reuse the credited in-game meshes.
+The optional driver converter uses NumPy and Pillow during development.
+No additional third-party models, recordings or music were bundled.

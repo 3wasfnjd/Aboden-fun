@@ -46,6 +46,10 @@ item('beacon', () => { const K: [number, number, number] = [.012, .012, .014], B
     const BROWN = [.052, .033, .023], OR = [.80, .125, .022], SLATE = [.115, .125, .13], STONE = [.25, .243, .228], BRICK = [.055, .058, .062], TRIM = [.20, .215, .21], KY = [.62, .40, .05], KB = [.035, .038, .042], k = (x: number, y: number) => [2 + x / 1024, 2 + y / 1024];
     const face = (n: number, x: number, y: number, z: number, w: number, h: number, [x0, y0, x1, y1]: number[]) => { const s = Math.sin(n * Math.PI / 2), c = Math.cos(n * Math.PI / 2), rx = c, ry = s, p = (e: number, q: number) => [x + rx * e * w / 2, y + ry * e * w / 2, z + q]; quad(p(-1, 0), p(1, 0), p(1, h), p(-1, h), [s, -c, 0], W3, [k(x0, y1), k(x1, y1), k(x1, y0), k(x0, y0)]); };
     item('kiosk', () => {
+      // Service sill, warm under-counter strip and fluted wood at the window.
+      box(2.54, 0, 1.12, .56, 2.53, .065, TRIM);
+      box(2.79, 0, 1.09, .026, 2.42, .03, [1, .72, .36]);
+      for (let j = -6; j <= 6; j++) box(2.34, j * .174, .2, .045, .13, .85, BROWN);
       box(0, 0, -.5, 5.6, 8.0, .68, CURB); for (let i = 0; i < 8; i++) { const q = i & 1 ? KB : KY, y = -3.5 + i; for (const e of [-1, 1]) box(e * 2.80, y, .0, .05, 1, .16, q); } for (let i = 0; i < 6; i++) for (const e of [-1, 1]) box(-2.33 + i * .933, e * 4.0, .0, .933, .05, .16, i & 1 ? KY : KB);
       box(0, 0, .18, 4.6, 7.0, 2.95, STONE); box(0, 0, .18, 4.66, 7.06, .62, BRICK); for (const z of [.32, .47, .62]) box(0, 0, z, 4.68, 7.08, .012, [.03, .032, .035]); for (const y of [-1.2, 1.2]) box(0, y, .8, 4.612, .012, 2.3, [.18, .175, .165]);
       box(0, 0, 3.13, 4.9, 7.3, .16, TRIM); box(0, 0, 3.29, 4.6, 7.0, 1.2, SLATE); box(0, 0, 4.49, 4.9, 7.3, .16, TRIM);
