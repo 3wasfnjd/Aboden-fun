@@ -5,6 +5,7 @@ https://github.com/matthewthedude/rallybench
 Code: MIT License. Models, textures, sound data and pictures: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Changes: smaller textures and models, view from inside the car removed, touch controls, Arabic interface, ASTC texture compression, simpler reflections.
 Scans and sky: Poly Haven (CC0). Crash sounds: Freesound (CC0).
+Car crash recordings: Freesound (CC0): PauliusI 346299 346300, softwalls 449062, LPA134 329516, Pól 385940, dslrguide 321482, craigsmith 675475.
 
 --- MIT License (Trollvei 84) ---
 MIT License

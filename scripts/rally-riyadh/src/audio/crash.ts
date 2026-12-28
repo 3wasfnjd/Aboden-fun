@@ -24,13 +24,13 @@ const three = (name: string) => [name + '_soft', name + '_mid', name + '_hard'],
 /** What goes on, in the order of `last`. */
 const LOOPS = ['scrape_wood', 'scrape_stone', 'scrape_ground', 'bonnet_flap', 'drag', 'steam', 'wind_side', 'wind_side', 'wind_front', 'wind_front'].map(n => 'loop_' + n);
 /** What answers, by MADE. */
-const HIT: Record<number, string[]> = { [MADE.earth]: three('hit_ground'), [MADE.road]: three('hit_asphalt'), [MADE.wood]: three('hit_tree'), [MADE.tree]: three('hit_tree'), [MADE.stone]: three('hit_stone'), [MADE.metal]: one('hit_sign'), [MADE.thin]: one('hit_post'), [MADE.soft]: one('hit_bush') };
+const HIT: Record<number, string[]> = { [MADE.earth]: three('hit_ground'), [MADE.road]: three('hit_asphalt'), [MADE.wood]: three('hit_tree'), [MADE.tree]: three('hit_tree'), [MADE.stone]: three('hit_stone'), [MADE.metal]: three('hit_car'), [MADE.thin]: one('hit_post'), [MADE.soft]: one('hit_bush') };
 /** Parts that come off: how they tear, how they land, how loud, from which height (m), how often they land again. */
 const small = (g: number, h: number): Part => ['tear_small', 'bounce_small', g, h, 2]; type Part = [string, string, number, number, number]; const bumper = (h: number): Part => ['tear_bumper', 'bounce_bumper', 1, h, 1];
 const PART: Record<number, Part> = { [ID.bumperF]: bumper(.35), [ID.bumperR]: bumper(.4), [ID.bonnet]: ['tear_bonnet', 'bounce_bonnet', 1, 1.1, 1], [ID.pod]: small(.8, .6), [ID.mirrorL]: small(.55, 1), [ID.mirrorR]: small(.55, 1), [ID.spoiler]: small(.8, 1.4), [ID.scoop]: small(.6, 1.5), [ID.skirtL]: small(.75, .2), [ID.skirtR]: small(.75, .2), [ID.flapFL]: small(.35, .2), [ID.flapFR]: small(.35, .2), [ID.flapRL]: small(.35, .2), [ID.flapRR]: small(.35, .2) };
 
 /** Every recording that is played here (tests). */
-export const SOUNDS = [...new Set([...Object.values(HIT).flat(), ...CRUMPLE, ...CRUSH, ...Object.values(PART).flatMap(p => [p[0], p[1]]), 'part_loose', 'settle', 'glass_lamp', 'glass_fall_road', 'glass_fall_cabin', 'window_crack', 'window_burst', 'windscreen_crack', 'windscreen_craze', 'windscreen_out', ...LOOPS])];
+export const SOUNDS = [...new Set([...Object.values(HIT).flat(), 'hit_sign', ...CRUMPLE, ...CRUSH, ...Object.values(PART).flatMap(p => [p[0], p[1]]), 'part_loose', 'settle', 'glass_lamp', 'glass_fall_road', 'glass_fall_cabin', 'window_crack', 'window_burst', 'windscreen_crack', 'windscreen_craze', 'windscreen_out', ...LOOPS])];
 
 /** A sound that is still to come: v = speed of the thing when it left the car, far = how far it is behind by now, again = how many times more, every `gap` seconds. */
 interface Later { on: boolean; wait: number; name: string; g: number; step: number; bus: number; v: number; far: number; again: number; gap: number }
