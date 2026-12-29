@@ -3,7 +3,7 @@
 import { OTHER, OURS, WALL } from '../map.ts';
 import { centrePoint, surfacePoint, Track, type CentrePoint, type Solid, type StagePoint, type SurfacePoint, type Vec3 } from './track.ts';
 import { DesertTrack } from './desert.ts';
-import { BOWL, City, CITY, CROSS, END, eastRoad, PLAZA, RAMPS, RAMP_W, RING, sands, source, taas, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, QUIET, rim, SERVICE, SERVICE_W, SPLIT, WEST, WIDE } from './city.ts';
+import { BOWL, City, CITY, CROSS, END, eastRoad, PLAZA, RAMPS, RAMP_W, RING, sands, source, taas, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, QUIET, rim, SERVICE, SERVICE_W, SPLIT, STATION, WEST, WIDE } from './city.ts';
 
 export { RING, STATION, TAAS } from './city.ts';
 export const PERIOD = LOOP, LINE_DY = 4, LINE_N = PERIOD / LINE_DY; const TAU = Math.PI * 2;
@@ -49,6 +49,7 @@ export class World extends DesertTrack {
   }
   private readonly along1 = { h: 0, d: 0 }; private readonly near1: Near = { a: 1e9, d: 0, z: 0, w: 0, way: null, i: 0, u: 0 }; private readonly foot1 = { d: 0, s: 0, z: 0, h: 0 };
   /** الطريق تحتك: h فرق اتجاهه عن وجهك، d بعدك عن وسطه لليمين. null = ما فيه طريق */
+  private near2: Near = { a: 1e9, d: 0, z: 0, w: 0, way: null, i: 0, u: 0 };
   along(x: number, y: number, yaw: number): { h: number; d: number } | null { const o = this.along1, n = this.near(x, y, this.near1); let h: number; if (n.way && n.a < n.w + 1 && n.way.name !== 'yard') { h = n.way.h[n.i]; o.d = n.d; } else { const f = this.foot(x, y, this.foot1); if (!this.paved(f.d)) return null; h = f.h; o.d = f.d; } let e = h - yaw; e -= Math.round(e / 6.283185307) * 6.283185307; if (Math.abs(e) > 1.5708) { e -= Math.sign(e) * Math.PI; o.d = -o.d; } o.h = e; return Math.abs(e) < .7 ? o : null; }
   private no: Near = { a: 1e9, d: 0, z: 0, w: 0, way: null, i: 0, u: 0 };
   /** أقرب طريق فرعي في مدى أمتار قليلة */
@@ -89,6 +90,11 @@ export class World extends DesertTrack {
   override surface(s: number, d: number, o: SurfacePoint = surfacePoint()): SurfacePoint { o.water = o.patch = 0; const e = this.firm(d, s); o.soft = e > 0 ? 0 : sst(0, 3.5, -e) * (d > 2300 ? 1 : .5); o.dirt = e > 0 ? .05 : 1; return o; }
   /** قوة الطعوس */ amp(x: number, y: number) { return sands(x, y); } kind(_x: number, _y: number) { return 0; } mood(_x: number, _y: number) { return 0; }
   /** مساحة فاضية: لا شارع ولا مبنى ولا ساحة */
+/** أسفل السقف فوق المكان: كوبري أو مظلة المحطة. كبير إذا السماء مفتوحة */
+  lid(x: number, y: number, z: number): number {
+    if (z < 3 && Math.abs(x - STATION.x) < 18.6 && Math.abs(mod(y) - STATION.y - 8) < 9.1) return 5.4;
+    const q = this.zq; this.zq = 1e9; const n = this.near(x, y, this.near2), way = n.way; this.zq = q; return way && way.air[n.i] && n.a < n.w + 2 && n.z > z + 3 ? n.z - 1.6 : 1e9;
+  }
   free(x: number, y: number, m = 1) { if (this.city.at(x, y)) return false; if (mod(y) > QUIET[0] && mod(y) < QUIET[1] && Math.abs(x - MID) > HALF + 6) { const n = this.near(x, y); return !n.way || n.a > n.w + m; } if (Math.abs(x - MID) < SERVICE + SERVICE_W + m) return false; const n = this.near(x, y); if (n.way && n.a < n.w + m) return false; for (const [a, b] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]]) if (this.city.at(x + a, y + b)) return false; return true; }
   /** نقطة على طريق فرعي عند المسافة s، وبُعد d يمينه */
   on(name: string, s: number, d = 0): { x: number; y: number; z: number; h: number } { const W = this.ways.find(w => w.name === name)!; let i = 0, j = W.n - 1; while (j - i > 1) { const m = (i + j) >> 1; if (W.s[m] <= s) i = m; else j = m; } const u = clamp((s - W.s[i]) / Math.max(W.s[j] - W.s[i], 1e-3), 0, 1), h = W.h[i] + Math.atan2(Math.sin(W.h[j] - W.h[i]), Math.cos(W.h[j] - W.h[i])) * u; return { x: W.x[i] + (W.x[j] - W.x[i]) * u + Math.cos(h) * d, y: W.y[i] + (W.y[j] - W.y[i]) * u - Math.sin(h) * d, z: W.z[i] + (W.z[j] - W.z[i]) * u, h }; }
