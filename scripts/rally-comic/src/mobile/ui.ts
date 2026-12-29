@@ -1,6 +1,7 @@
 /** واجهة الجوال: التحميل، القائمة، أزرار القيادة، العدادات، التوقف، والنتيجة. */
 import './ui.css';
 import './print.css';
+import './menus.css';
 import type { HudState, Phase, Settings } from '../types';
 import { clock, delta } from '../ui/format';
 import { setSky, sky } from '../weather';
@@ -40,10 +41,8 @@ Object.assign(ICON, {
 const btn = (cls: string, icon: string, label: string, run?: () => void) => { const b = h('button', cls, svg(icon)) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', label); if (run) b.addEventListener('click', run); return b; };
 const big = (label: string, run: () => void, cls = '') => { const b = h('button', 'big ' + cls, label) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
 
-const CAPTIONS: Record<string, string> = {
-  Stage: 'نجهّز الرياض', Land: 'نرسم الشوارع', Light: 'نضبط الإضاءة',
-  Car: 'نجهّز السيارة', Sound: 'نوزن الصوت', Shaders: 'نضبط الصورة',
-};
+/** عبارات التحميل: ترتيبها عشوائي وتتبدل كل ثانيتين ونص */
+const HYPE = ['الدرب فاضي يا الذيب، والميدان ياحميدان', 'دوووس ولا توقف', 'انتبه من الحكومه، لا تطرح', 'أول دعسة دايم لها طعم غير', 'من جد وجد، ومن وزن الطارة عقد', 'لا تشيل رجلك عن البنزين، خابرينك قدها', 'اللي يهاب ما يفحّط', 'النفود ياطير البر', 'سرها يا ذيبان', 'اليوم تكسر رقمك وتخلي العلوم لك', 'كفو يا طارة', 'الدركسون بيدك يا الذيب… ورّنا علومك', 'هنا مدرسة'].sort(() => Math.random() - .5);
 
 /** سطر فيه أيقونة */
 const item = (icon: string, label: string, run: () => void, cls = '') => { const b = h('button', 'item ' + cls, svg(icon), h('span', '', label)) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
@@ -91,22 +90,22 @@ export class UI {
   slowGpu() { /* يخص الكمبيوتر */ }
 
   // ------------------------------------------------------------------ التحميل
-  private bootStep = '';
+  private bootStep = ''; private born = performance.now(); private hype = 0;
   loading(x: number, step: string, detail = '') {
     if (this.isReady) return;
+    if (!this.hype) { const next = () => { this.stepEl.textContent = HYPE[Math.floor((performance.now() - this.born) / 2600) % HYPE.length]; }; next(); this.hype = window.setInterval(next, 400); }
     const value = Math.floor(Math.min(1, x) * 100);
     this.bar.style.transform = 'scaleX(' + x + ')';
     this.bar.parentElement!.setAttribute('aria-valuenow', String(value));
     this.pct.textContent = value + '%';
     if (step && step !== this.bootStep) {
       this.bootStep = step;
-      this.stepEl.textContent = CAPTIONS[step] ?? 'نجهّز الرياض';
       if (!detail) boot(step);
     }
   }
   ready() {
     this.loading(1, '');
-    this.stepEl.textContent = 'جاهز!';
+    clearInterval(this.hype); this.stepEl.textContent = 'جاهز!';
     this.isReady = true;
     started();
     this.loadEl.classList.add('gone');

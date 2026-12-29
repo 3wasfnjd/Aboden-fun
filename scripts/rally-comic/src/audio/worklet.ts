@@ -10,7 +10,6 @@ declare const currentTime: number;
 
 /** What the page sends. */
 export type ToWorklet =
-  | { vehicle: string }
   | { data: SoundData } | { /** the recordings of crashes: they come later */ clips: Clips }
   /** state of the car for one picture */ | { row: Float32Array; events: Float32Array | null; time: number }
   /** states of a whole drive, played by the clock of the audio thread (tests) */ | { script: { row: Float32Array; events: Float32Array | null; time: number }[] }
@@ -23,7 +22,6 @@ class RallySynth extends AudioWorkletProcessor {
   private hear(m: ToWorklet) {
     if ('row' in m) this.synth?.post(m.row, m.events ?? [], m.time);
     else if ('data' in m) { try { const s = new Synth(m.data); s.pause(this.paused); this.synth = s; this.port.postMessage({ ready: true }); } catch (e) { this.port.postMessage({ error: String(e) }); } }
-    else if ('vehicle' in m) this.synth?.engine.select(m.vehicle);
     else if ('clips' in m) this.synth?.crash.give(m.clips);
     else if ('beep' in m) this.synth?.beep(m.beep);
     else if ('pause' in m) { this.paused = m.pause; this.synth?.pause(m.pause); }

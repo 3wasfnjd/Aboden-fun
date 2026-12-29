@@ -28,15 +28,12 @@ type V3 = [number, number, number]; const mix = (a: V3, b: V3, t: number): V3 =>
 const DAY = { top: hex('#2f8fe6'), mid: hex('#6fc0f0'), low: hex('#bfeaf6'), cloud: hex('#ffffff'), disc: hex('#fff6c9'), lit: [1.04, 1.02, .97] as V3, dim: [.60, .60, .82] as V3 }, SUNSET = { top: hex('#5a3a9c'), mid: hex('#ff7d86'), low: hex('#ffb35c'), cloud: hex('#ffd9a8'), disc: hex('#fff2b0'), lit: [1.10, .84, .62] as V3, dim: [.56, .40, .66] as V3 }, DARKNESS = { top: hex('#0f1638'), mid: hex('#1d2a5c'), low: hex('#33447e'), cloud: hex('#3c4a80'), disc: hex('#f4f2df'), lit: [.50, .54, .82] as V3, dim: [.30, .31, .56] as V3 };
 /** الألوان المعتمدة: شمس دافية وأفق مغبر. ?pal=old للألوان الأولى */
 const WARM = new URLSearchParams(location.search).get('pal') === 'old' ? 0 : 1; if (WARM) {
-  Object.assign(DAY, { top: hex('#2959af'), mid: hex('#46b9e9'), low: hex('#ffe1b3'),
-    cloud: hex('#fff4dd'), lit: [1.06, 1.01, .96], dim: [.53, .53, .77] });
-  Object.assign(SUNSET, { top: hex('#32236a'), mid: hex('#f44c6b'), low: hex('#ffb350'),
-    cloud: hex('#ffb182'), lit: [1.17, .86, .65], dim: [.49, .38, .68] });
-  Object.assign(DARKNESS, { top: hex('#100e32'), mid: hex('#24255d'), low: hex('#794878'),
-    cloud: hex('#48386c'), lit: [.57, .66, .91], dim: [.25, .25, .48] });
+  Object.assign(DAY, { top: hex('#3f8cc8'), mid: hex('#8cc3da'), low: hex('#f6dfb2'), cloud: hex('#fff7e8'), lit: [1.10, 1.01, .85], dim: [.52, .60, .72] });
+  Object.assign(SUNSET, { top: hex('#3d5590'), mid: hex('#ee8a5e'), low: hex('#ffcb6b'), cloud: hex('#ffbd8c'), lit: [1.16, .86, .56], dim: [.44, .46, .62] });
+  Object.assign(DARKNESS, { top: hex('#0a1a2e'), mid: hex('#163a4e'), low: hex('#4a6468'), cloud: hex('#24485a'), lit: [.48, .60, .72], dim: [.24, .34, .44] });
 }
 /** قلم الحبر: العرض، القوة، قوة الخطوط الداخلية */
-const PEN = [.44, .81, .34];
+const PEN = [.36, .62, .30];
 export class Scene {
   readonly g: GL; readonly frame: FrameBuilder; readonly parts = new Map<string, any>(); readonly missing: string[] = []; width = 0; height = 0; aspect = 16 / 9; boost = 1; hero!: Hero; private wantW = 0; private wantH = 0; private wantAt = 0; private box: ResizeObserver | null = null; private device = [0, 0];
   /** ما تحتاجه بقية اللعبة من الرسام */ readonly R = { timer: { ms: {} as Record<string, number> }, opt: { width: 0, height: 0, scale: 1 }, rw: 0, rh: 0, input: null as FrameInput | null, gpu: { name: 'WebGL2' }, textures: { bytes: 0 } }; /** للقياس */ readonly count = { tris: 0, calls: 0 };
@@ -146,6 +143,7 @@ export class Scene {
     const P = this.planes; [[1, 0], [-1, 0], [1, 1], [-1, 1]].forEach(([s, a], k) => { let l = 0; for (let q = 0; q < 3; q++) { P[k * 4 + q] = F[q * 4 + 3] + s * F[q * 4 + a]; l += P[k * 4 + q] ** 2; } l = Math.sqrt(l); for (let q = 0; q < 3; q++) P[k * 4 + q] /= l; P[k * 4 + 3] = 0; }); for (let q = 0; q < 3; q++) P[16 + q] = -c[8 + q]; P[19] = 0;
     const body = i.car, s = i.state, w = s?.wheels, up = [body[8], body[9], body[10]]; let gz = 0, gn = 0; if (w) for (const q of w) if (q.contact) { gz += up[0] * q.x + up[1] * q.y + up[2] * q.z; gn++; } let plane = [0, 0, 1, -((this.track as unknown as World).ground?.(body[12], body[13]) ?? body[14])]; if (gn > 1 && up[2] > .7) plane = [up[0], up[1], up[2], -gz / gn]; const shade = showroom ? 1 : i.shade?.[0] ?? 1;
     const sc = Math.max(1, this.R.rh / 430), put = (o: number, a: readonly number[]) => F.set(a, 16 + o * 4); put(0, [c[12], c[13], c[14], time % 3600]); put(1, showroom ? [-.46, .62, .635, 1] : [...i.sunDir, look.gold]); put(2, [...S.lit, showroom ? 0 : look.night]); put(3, [...S.dim, showroom ? 0 : A(i, 10)]); put(4, [...S.fogc, S.fog]); put(5, [body[12], body[13], body[14], (i.lamps?.head ?? 0) * Math.max(look.night, i.rain * .5)]); put(6, [body[0], body[1], body[2], sc]); put(7, [body[4], body[5], body[6], look.dust]); put(8, shade < .3 ? [0, 0, 1, 1e9] : plane); g.bindBuffer(g.UNIFORM_BUFFER, this.ubo); g.bufferSubData(g.UNIFORM_BUFFER, 0, F);
+    this.hero.show = showroom;
     this.hero.prepare(i);
     if (!showroom) {
       this.cull(i);

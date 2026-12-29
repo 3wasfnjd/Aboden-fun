@@ -1,0 +1,80 @@
+/* القوائم الداخلية بنفس شكل الواجهة: حبر بنفسجي، إطار كريمي، أصفر مكتوم وظل مزاح */
+.ui {
+  --night:linear-gradient(200deg,#4a1a52f2,#1c1238f5 46%,#100f28fa);
+  --frame:.42vmin solid #fff2d9b3;
+}
+.ui .settings,.ui .quests,.ui .fatal,.ui .map {background:var(--dots),var(--night)}
+.ui .settings.skies {background:linear-gradient(#100f2873,#100f28d9)}
+.ui .quests h2,.ui .panel h2,.ui .side h2 {
+  color:var(--sun); transform:rotate(-2deg); transform-origin:100% 50%; text-shadow:-.05em .06em 0 var(--ink);
+}
+/* الأزرار الكبيرة: صفراء بإطار حبر وظل */
+.ui .panel .big.go,.ui .side .big.go,.ui .pause .item.main {
+  clip-path:none; border:.6vmin solid var(--ink)!important; color:var(--ink)!important; font-weight:800;
+  background:linear-gradient(170deg,#ffdf52 62%,#ffb635 63%)!important;
+  box-shadow:-.6vmin .75vmin 0 var(--sign)!important; transform:skewX(-9deg) rotate(-1deg);
+}
+.ui .panel .big.go,.ui .side .big.go {padding-inline:1.5em!important}
+.ui .pause .item.main {margin-bottom:1.2vmin}
+.ui .panel .big:not(.go),.ui .side .big:not(.go) {
+  clip-path:none; background:var(--dots),var(--ink)!important; border:var(--frame)!important; transform:skewX(-9deg);
+}
+.ui .big.go:active,.ui .item:active,.ui .card:active,.ui .opts button:active,.ui .chips button:active {filter:brightness(1.22)}
+/* الاستراحة */
+.ui .pause .side {background:var(--dots),var(--night)!important}
+.ui .pause .side::before {background:linear-gradient(160deg,#ff70453d,#0000 45%)}
+.ui .pause .pairs {gap:1.7vmin}
+.ui .pause .pairs .item {
+  background:var(--dots),var(--ink)!important; border:var(--frame)!important; border-radius:0!important;
+  box-shadow:-.5vmin .6vmin 0 #0e0d25!important; transform:skewX(-6deg);
+}
+.ui .pause .item svg {color:var(--aqua)}
+.ui .pause .item.main svg {color:var(--ink)}
+.ui .pause .pairs .item:first-child svg {color:var(--sun)}
+/* الاختيارات */
+.ui .opts {background:var(--ink); border:var(--frame); border-radius:0; box-shadow:-.45vmin .55vmin 0 #0e0d25; transform:skewX(-6deg); overflow:hidden}
+.ui .opts button {border-radius:0}
+.ui .opts .on {background:var(--sun)!important; color:var(--ink)!important; font-weight:800}
+.ui .panel .row>span,.ui .group h3 {color:var(--aqua); opacity:1; font-weight:700}
+.ui .chips button {background:var(--ink); border:var(--frame); border-radius:0!important; transform:skewX(-6deg)}
+.ui .chips button.on {background:#ffcf4330; border-color:var(--sun); color:var(--sun)}
+.ui .places button.on {background:var(--sun)!important; border-color:var(--ink); color:var(--ink); font-weight:800; box-shadow:-.5vmin .6vmin 0 var(--sign)}
+.ui .swatch.on {border-color:var(--sun); box-shadow:0 0 0 .5vmin var(--ink),0 0 0 .9vmin var(--sun)}
+.ui .look {border:var(--frame); border-radius:0; background:var(--ink)}
+.ui .look.on {border-color:var(--sun); background:#ffcf4330; color:var(--sun); font-weight:700}
+.ui .work input,.ui .plate-in select {border-radius:0; border:var(--frame); background:var(--ink)}
+/* التحديات */
+.ui .quests .head .tool {
+  border-radius:3px; background:var(--sun)!important; color:var(--ink); border:.55vmin solid var(--ink);
+  box-shadow:-.5vmin .6vmin 0 var(--sign)!important; transform:skewX(-9deg);
+}
+.ui .quests .head .tool svg {stroke-width:6}
+.ui .card {background:var(--dots),var(--ink)!important; border-radius:0; box-shadow:inset 0 0 0 .42vmin #fff2d98c}
+.ui .card::before {height:.9vmin; background:var(--sign)}
+.ui .card .cap b {color:var(--paper)}
+.ui .card .stars svg {color:var(--sun)}
+.ui .card .with {background:#61e7f426; color:var(--aqua); border-radius:0}
+.ui .card.done {background:var(--dots),#123b46!important; box-shadow:inset 0 0 0 .42vmin var(--aqua)}
+.ui .card.done::before {background:var(--aqua)}
+.ui .card .cap svg {color:var(--aqua)}
+.ui .level b {color:var(--sun)}
+.ui .quests .way {height:1.6vmin; border-radius:0; background:#413455; transform:skewX(-23deg)}
+.ui .quests .way i {background:linear-gradient(90deg,#fff176,#ff9d28,#ff415b)}
+/* الخريطة والإعادة ونهاية التحدي */
+.ui .map .bigmap canvas {border-radius:0; box-shadow:0 0 0 .5vmin var(--paper),-1vmin 1.2vmin 0 .5vmin var(--ink)}
+.ui .bigmap button {border-radius:0!important; background:var(--sun)!important; color:var(--ink); border:.4vmin solid var(--ink)}
+.ui .reel .make .big.on {background:var(--sun)!important; color:var(--ink)}
+.ui .ended {border-radius:0; background:var(--dots),#100f28f0; border-inline-start-color:var(--aqua)}
+.ui .offer {border-radius:0; background:#100f28e6!important; box-shadow:inset 0 0 0 .4vmin var(--sun)}
+/* مقاسات */
+.ui .panel {padding-inline:1.6vmin}
+.ui .look {min-width:0; padding-inline:.6vmin}
+.ui .look span {font-size:clamp(11px,3.3vmin,15px); line-height:1.2; white-space:normal; text-align:center}
+.ui .map .shut {border-radius:3px; background:var(--sun)!important; color:var(--ink); border:.55vmin solid var(--ink); box-shadow:-.5vmin .6vmin 0 var(--sign)!important; transform:skewX(-9deg)}
+.ui .map .shut svg {stroke-width:6}
+.load .step {min-width:15em}
+@media (orientation:portrait) {.load .step {min-width:0}}
+.ui .map .bigmap canvas {box-shadow:none; outline:.5vmin solid var(--paper); outline-offset:-.5vmin}
+.ui .reel .big:not(.on) {clip-path:none; background:var(--ink)!important; border:var(--frame)!important; transform:skewX(-6deg)}
+.ui .result .final {color:var(--aqua)}
+.ui .result h1 {color:var(--sun)}
