@@ -33,7 +33,7 @@ fn cloth(p: vec3f) -> vec3f {
   return mix(mix(U.holes[j * CLOTH_ACROSS + i].xyz, U.holes[j * CLOTH_ACROSS + k].xyz, e), mix(U.holes[(j + 1) * CLOTH_ACROSS + i].xyz, U.holes[(j + 1) * CLOTH_ACROSS + k].xyz, e), t);
 }
 fn posed(v: CarIn, N: Node, steer: f32, arm: f32, grip: vec4f) -> vec3f {
-  let p = N.lo.xyz + N.size.xyz * v.pos.xyz; if (!morphs(v)) { return p + cloth(p); }
+  let p = N.lo.xyz + N.size.xyz * v.pos.xyz; if (!morphs(v)) { if (v.tan.w <= 0) { return p; } return p + cloth(p) * v.tan.w; }
   let k = shape(v, steer, arm); let a = u32(k); let i = a * U.morphCount + v.vi - U.morphFirst; var d = mix(offset(i), offset(i + U.morphCount), k - f32(a));
   if (grips(v)) { let w = grip.x + grip.y + grip.z; if (w > 0) { d = d * (1 - w) + offset(grip_at(v, 0u)) * grip.x + offset(grip_at(v, 1u)) * grip.y + offset(grip_at(v, 2u)) * grip.z; } } return p + d * U.morphScale;
 }

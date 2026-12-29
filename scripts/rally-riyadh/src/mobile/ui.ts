@@ -108,7 +108,7 @@ export class UI {
   private menu(s: HudState) {
     const tab = (icon: string, t: string, run: () => void) => { const b = btn('tab', icon, t, run); b.append(h('span', '', t)); return b; }, back = () => this.menu(s);
 const n = this.on.done().size, R = rank(n), chip = h('button', 'rank', svg(ICON.star), h('b', '', R.title), h('span', '', `${n} / ${CHALLENGES.length}`)) as HTMLButtonElement; chip.type = 'button'; chip.addEventListener('click', () => this.quests(back));
-    this.open('menu', chip, h('div', 'cars', this.garage()), h('div', 'low', big('انطلق', () => this.go(), 'go'), h('div', 'tabs', tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.paint, 'اللون والتظليل', () => this.workshop(back)), tab(ICON.head, 'الشماغ', () => this.wardrobe(back)), tab(ICON.cloud, 'الطقس', () => this.skies(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back)))), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
+    this.open('menu', chip, h('div', 'cars', this.garage()), h('div', 'low', big('انطلق', () => this.go(), 'go'), h('div', 'tabs', tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.paint, 'اللون والتظليل', () => this.workshop(back)), tab(ICON.head, 'السائق', () => this.wardrobe(back)), tab(ICON.cloud, 'الطقس', () => this.skies(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back)))), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
   }
   private busy = false;
   /** السيارات: سهم يمين ويسار، والسيارة تتبدل قدامك بدون تحميل الصفحة */
@@ -127,7 +127,7 @@ const n = this.on.done().size, R = rank(n), chip = h('button', 'rank', svg(ICON.
   /** اختيار الشماغ والكاميرا قريبة من السائق */
   private wardrobe(back: () => void) {
     const B = DRIVERS.map(d => { const i = h('img') as HTMLImageElement; i.src = `shemagh/${d.id}.webp`; i.alt = ''; i.draggable = false; const b = h('button', 'look', i, h('span', '', d.title)) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { const p = this.on.dress(d.id); mark(); b.classList.add('wait'); void p.then(() => { B.forEach(q => q.classList.remove('wait')); mark(); }); }); return b; }), mark = () => B.forEach((b, k) => { const on = DRIVERS[k].id === driver.look; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    this.open('shop', h('div', 'side work', h('div', 'row head', h('h2', '', 'الشماغ'), big('تم', () => { this.on.show(null); back(); }, 'go')), h('div', 'looks', ...B), VEHICLE.closed ? h('p', 'small', 'زجاج هذه السيارة مظلل، فالسائق يبان في الشاص واللكزس واللاندكروزر.') : null)); mark(); this.on.show(-48, !VEHICLE.closed); this.spin();
+    this.open('shop', h('div', 'side work', h('div', 'row head', h('h2', '', 'السائق'), big('تم', () => { this.on.show(null); back(); }, 'go')), h('div', 'looks', ...B), VEHICLE.closed ? h('p', 'small', 'زجاج هذه السيارة مظلل، فالسائق يبان في الشاص واللكزس واللاندكروزر.') : null)); mark(); this.on.show(-48, !VEHICLE.closed); this.spin();
   }
   private taught = false; private endGone = 0; private tabAt: Where | 'cars' = 'highway';
   private quests(back: () => void) {

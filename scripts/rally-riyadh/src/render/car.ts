@@ -22,7 +22,7 @@ export interface Draw { kind: DrawKind; first: number; count: number; hero?: num
 interface NodeMeta { name: string; parent: string | null; lo: number[]; size: number[]; pivot?: number[]; axes?: number[][]; draws: Draw[] }
 interface SetMeta { nodes: NodeMeta[]; /** skeleton of the driver: the 4th value of the place of a vertex says which bone moves it */ body?: BodyMeta; morph?: { nodes: string[]; angles: number[]; scale: number; first?: number; count?: number; /** right glove: three more shapes */ grip?: { first: number; count: number } }; /** no light maps: every point is lit by the lobes it faces */ plain?: boolean; prtScale: number[]; indScale?: number[]; fillScale?: number; emitScale?: number; [k: string]: any }
 
-export const SETS = ['driver', 'wheel', 'shemagh', 'exterior'] as const; export type SetName = typeof SETS[number];
+export const SETS = ['wheel', 'shemagh', 'exterior'] as const; export type SetName = typeof SETS[number];
 /** numbers of the nodes: those of the sets, the bones of the driver, the parts of the damaged car (hurt.ts) */
 /** قماش الشماغ */ export const CLOTH = `const CLOTH_ACROSS = ${ACROSS}u; const CLOTH_DOWN = ${DOWN}u; const CLOTH_TOP = ${TOP.toFixed(4)}; const CLOTH_STEP = ${STEP.toFixed(4)};`;
 const NODE_FLOATS = 32, MAX_NODES = 64, BONES = 40, ALL_NODES = 170; export const HURT_NODES = MAX_NODES + BONES;
