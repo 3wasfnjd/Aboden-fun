@@ -59,7 +59,17 @@ void main() {
 #endif
 #endif
   P = p; rel = vec3(p, z) - F.cam.xyz; gl_Position = F.vp * vec4(rel, 1); }`;
-export const GROUND_FS = OUT + ROADS + `in vec3 rel; in vec2 P; in vec3 N; uniform sampler2D classTex, shadeTex;
+const SAND = `uniform sampler2D heights;
+/** ميل الرمل عند كل نقطة شاشة، فما يعتمد على تقسيم الأرض */
+vec3 sandN(vec2 p, float px) { float e = clamp(px * 1.5, 1.6, 14.), a = sands(p); vec2 u = (p + .5) / 1024., o = vec2(e, 0) / 1024.; vec2 g = a * vec2(textureLod(heights, u + o, 0.).r - textureLod(heights, u - o, 0.).r, textureLod(heights, u + o.yx, 0.).r - textureLod(heights, u - o.yx, 0.).r); g += vec2(taas(p + vec2(e, 0)) - taas(p - vec2(e, 0)), taas(p + vec2(0, e)) - taas(p - vec2(0, e))); return normalize(vec3(-g / (2. * e), 1)); }
+/** رمل: تدرج ناعم من الذهبي للبني المحمر، بلا نقط ولا حدود قاسية */
+vec3 dunes(vec3 b, vec3 nn, float sh, vec3 rel) { float flat_ = max(F.sun.z, .22), q = dot(nn, normalize(vec3(F.sun.xy, max(F.sun.z, .42)))) / max(F.sun.z, .42); float t = smoothstep(.46, 1.30, q); t = mix(t, floor(t * 6. + .5) / 6., .30); vec3 deep = b * mix(F.dim.rgb, F.lit.rgb, .34) * vec3(1.02, .86, .78), mid_ = b * F.lit.rgb * vec3(.97, .93, .90), top = b * F.lit.rgb * vec3(1.05, 1.10, 1.14); vec3 c = t < .62 ? mix(deep, mid_, smoothstep(0., .62, t)) : mix(mid_, top, (t - .62) / .38); c = mix(b * F.dim.rgb, c, mix(.0, 1., sh)); void_(flat_); return mix(c, b * vec3(1.05, .98, .78), lamp(rel) * .85); }
+`;
+export const GROUND_FS = OUT + ROADS + `
+#ifdef PATCH
+` + SAND.replace(' void_(flat_);', '').replace('float flat_ = max(F.sun.z, .22), q', 'float q') + `
+#endif
+in vec3 rel; in vec2 P; in vec3 N; uniform sampler2D classTex, shadeTex;
 const vec3 TAR = vec3(.43, .43, .50), WHITE = vec3(.98, .97, .94), GOLDEN = vec3(1., .76, .16), WALK = vec3(.90, .82, .68), PLOT = vec3(.95, .83, .60), GRASS = vec3(.47, .72, .30), KERB = vec3(.97, .95, .90);
 vec3 sandAt(float x) { return mix(vec3(.96, .80, .52), vec3(.96, .57, .30), smoothstep(1200., 2500., x)); }
 float stripe(float x, float w, float px) { return sat((w * .5 - abs(x)) / px + .5) * min(1., w / px); }
@@ -93,11 +103,15 @@ void main() {
   tar = mix(tar, WHITE, sat(white)); tar = mix(tar, GOLDEN, sat(gold));
   float e = max(-road, isle); vec3 land = mix(WALK, PLOT, smoothstep(3.6 - px, 3.6 + px, -road)); vec2 tl = floor(P / 1.6); land *= 1. - .05 * mod(tl.x + tl.y, 2.) * step(-road, 3.6) * smoothstep(1., .3, px); float line = max(.10, px * .9); land = mix(land, KERB * mix(1., .55, step(.5, fract((P.x + P.y) / 2.4)) * smoothstep(1.2, .5, px)), smoothstep(.40 + px, .40 - px, e)); float green = smoothstep(-px * .5, px * .5, max(c.y, gore > -.5 ? -1. : isle - .45) + (noise(P * .9) - .5) * .8); land = mix(land, GRASS * (1. - .10 * step(.58, noise(P * .35))), green * step(.42, e));
   float ink = stripe(e - .42, line, px) * smoothstep(120., 30., far) * (1. - on);
-  if (s0.z < .5) { vec3 sd3 = sandAt(P.x); float rip = noise(P * vec2(.10, .32) + noise(P * .05) * 5.); land = sd3 * (rip > .60 ? .93 : 1.) * (1. - .16 * smoothstep(.52, .56, length(N.xy) / N.z)); ink = 0.; float creep = noise(P * .4) * 2.4; road = road - creep * step(road, 3.); on = smoothstep(-px, px, road); tar = mix(tar, sd3 * .92, smoothstep(2.2, .2, road) * .0); }
-  vec3 b = mix(land, tar, on); b = mix(b, b * .30, ink * .8); float sh = shadeAt(P); vec3 t = toon(b, N, sh, rel);
+  if (s0.z < .5) { vec3 sd3 = sandAt(P.x); float rip = noise(P * vec2(.10, .32) + noise(P * .05) * 5.), wind = sin((P.x * .42 + P.y * .9 + noise(P * .16) * 5.) * 5.2); land = sd3 * (1. - .035 * smoothstep(.55, .68, rip)) * (1. - .05 * smoothstep(.45, .95, wind) * smoothstep(.16, .05, px)); ink = 0.; float creep = noise(P * .4) * 2.4; road = road - creep * step(road, 3.); on = smoothstep(-px, px, road); tar = mix(tar, sd3 * .92, smoothstep(2.2, .2, road) * .0); }
+  vec3 b = mix(land, tar, on); b = mix(b, b * .30, ink * .8); float sh = shadeAt(P); vec3 nn = N; vec3 t;
+#ifdef PATCH
+  if (s0.z < .5 && P.x > 2290.) { nn = sandN(P, px); t = mix(dunes(b, nn, sh, rel), toon(b, vec3(0, 0, 1), sh, rel), on); } else
+#endif
+  t = toon(b, N, sh, rel);
   if (NIGHT > .3) { float l = max(pool(P.y, P.x - MID), max(s0.z > .5 ? pool(P.y, x - OLAYA) : 0., P.x < END && P.x > WEST - WIDE ? pool(P.x, y - RING) : 0.)); vec2 st = vec2(P.x, y) - STATION; if (abs(st.x) < 40. && abs(st.y) < 34.) l = 1.; vec2 q = vec2(x, y) - YARD; if (dot(q, q) < 3200.) l = 1.; t = mix(t, b * vec3(1.05, .84, .52), l * .75 * NIGHT); }
   if (WET > .1) { float w = noise(P * .22) * .7 + noise(P * .9) * .3; t = mix(t, F.fogc.rgb * 1.08, step(.60, w) * on * WET * .55); t *= 1. - .18 * WET * on; }
-  put(t, N, .1, 1., far); }
+  put(t, nn, .1, 1., far); }
 #endif`;
 
 export const HOUSE_VS = `layout(location = 0) in vec3 at; layout(location = 1) in vec4 nn; layout(location = 2) in vec2 uv_; layout(location = 3) in vec4 k_; layout(location = 4) in float h; uniform vec2 tile; out vec3 rel; out vec3 N; out vec2 U; out float Z; flat out vec3 K;
@@ -197,13 +211,18 @@ export const MARK_FS = `in float K; in vec3 rel; layout(location = 0) out vec4 o
 
 /** كرات الدخان واللهب والشرر: a = مكان ونصف قطر، b = لون ونوع */
 export const PUFF_VS = `layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; out vec2 q; out vec3 rel; flat out vec4 B; flat out float R; uniform vec3 right, upw;
-void main() { q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; q *= 1.15; B = b; R = a.w; rel = a.xyz + (right * q.x + upw * q.y) * a.w - F.cam.xyz; gl_Position = F.vp * vec4(rel, 1); }`;
+void main() { q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; q *= 1.15; B = b; R = a.w; rel = a.xyz + (right * q.x + upw * q.y) * a.w - F.cam.xyz; gl_Position = F.vp * vec4(rel, 1);
+#ifndef GLOW
+  { float w = gl_Position.w; if (w > .5) gl_Position.z = w * (1. - (w - gl_Position.z) / max(w - R * .8, .4)); } /* أقرب للعدسة بنصف قطرها، فما تنقص عند الأرض */
+#endif
+}`;
 export const PUFF_FS = OUT + `in vec2 q; in vec3 rel; flat in vec4 B; flat in float R; uniform vec3 right, upw;
 void main() { float l = length(q), an = atan(q.y, q.x), type = floor(B.w), s = fract(B.w) * 40.; 
 #ifdef GLOW
+  if (B.w > 0.) { float g = (B.w - 1.) * 6.2832, ca = cos(g), sa = sin(g); vec2 k = vec2(q.x * ca + q.y * sa, -q.x * sa + q.y * ca); float w = .065 * (1. + k.x * .5) * sqrt(max(1. - k.x * k.x, 0.)), z = smoothstep(w + fwidth(k.y), w, abs(k.y)) * step(abs(k.x), 1.); if (z < .02) discard; o0 = vec4(mix(B.rgb, vec3(1., .98, .86), smoothstep(-.1, 1., k.x)) * z, z); o1 = vec4(0); return; }
   float e = l < .34 ? 1. : l < .62 ? .45 : l < 1. ? .20 : 0.; if (e <= 0.) discard; o0 = vec4(B.rgb * e, 0); o1 = vec4(0); return;
 #endif
-  if (type < .5) { float r = .86 + .10 * sin(an * 5. + s) + .05 * sin(an * 9. - s * 2.); if (l > r) discard; vec2 k = q / r; vec3 nn = normalize(right * k.x + upw * k.y + cross(right, upw) * sqrt(max(1. - dot(k, k), 0.))); float t = dot(nn, normalize(F.sun.xyz + vec3(0, 0, .5))); vec3 c = B.rgb * mix(F.dim.rgb, F.lit.rgb, step(.22, t)); put(c, nn, .8, 1., length(rel)); }
+  if (type < .5) { float r = .86 + .10 * sin(an * 5. + s) + .05 * sin(an * 9. - s * 2.); if (l > r) discard; vec2 k = q / r; vec3 nn = normalize(right * k.x + upw * k.y + cross(right, upw) * sqrt(max(1. - dot(k, k), 0.))); float t = dot(nn, normalize(F.sun.xyz + vec3(0, 0, .5))); vec3 c = B.rgb * mix(mix(F.dim.rgb, F.lit.rgb, .50), F.lit.rgb, smoothstep(.10, .34, t)); put(c, nn, .8, .6, length(rel)); }
   else if (type < 1.5) { float r = .78 + .22 * sin(an * 5. + s + TIME * 9.); if (l > r) discard; vec3 c = l < r * .42 ? vec3(1., .97, .62) : l < r * .74 ? vec3(1., .74, .16) : vec3(1., .36, .10); put(c, normalize(cross(right, upw)), .85, 1., length(rel)); }
   else { float r = mix(.40, 1., pow(abs(cos(an * 4. + s)), 2.5) * (.72 + .28 * sin(an * 3. + s * 2.))); if (l > r) discard; put(B.rgb, normalize(cross(right, upw)), .9, .25, length(rel)); } }`;
 
