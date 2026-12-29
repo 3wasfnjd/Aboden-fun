@@ -38,4 +38,4 @@ for (const id of ['shas', ...Object.keys(motors)]) {
   assert(Math.abs(fires - 120 * BLOCK * 2 / 48000 * 3200 * count / 120) < 4);
   signatures.add(energy.toFixed(3));
 }
-assert.equal(signatures.size, 7);
+assert.equal(signatures.size, 8);

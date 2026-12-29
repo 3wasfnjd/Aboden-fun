@@ -110,3 +110,6 @@ to the comic vehicles, road geometry and weather. No external recordings added.
 "Gmc Sierra Work Truck" by Renafox (kryik1023), https://sketchfab.com/3d-models/gmc-sierra-work-truck-1fae2b50fbe14d2c98296a2560a38399
 Licence: https://creativecommons.org/licenses/by-nc/4.0/
 Changes: textures replaced by flat colours cut along their outlines, lettering and rust removed, tyres rounded, paint made changeable. Used in the Comic edition.
+
+--- GMC Sierra (single cab), supplied by the studio ---
+Generated 3D model (Tripo) supplied as gmc_pickup_3d_model.glb. Changes: front wheels straightened, colours cut into flat parts, simple cabin added.
