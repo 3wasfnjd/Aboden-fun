@@ -45,7 +45,7 @@ export class Cinema {
   private go(t: Take, cut: boolean) { this.cut ||= cut || !!t.cut || !!this.take.brief; this.take = t; this.t = 0; this.hidden = this.sharp = 0; this.span = t.time * (.9 + .25 * this.rnd()); this.flip = t.brief || t.name === 'eagle' || this.rnd() < .5 ? 1 : -1; }
 
   /** أعلى شي فوق السيارة أو بينها وبين الكاميرا: كوبري أو مظلة المحطة. يرجع ارتفاع أسفله، أو كبير إذا السماء مفتوحة */
-  private cover(x: number, y: number, z: number): number { const W = this.track as unknown as { zq?: number; near?: (x: number, y: number) => { way: { name: string; air: ArrayLike<number> } | null; z: number; a: number; w: number; i: number } }; if (!W.near) return 1e9; const q = W.zq!; W.zq = 1e9; const n = W.near(x, y), way = n.way; W.zq = q; if (!way) return 1e9; if (way.name === 'stop') return n.z + 4.6; return way.air[n.i] && n.a < n.w + 2 && n.z > z + 3 ? n.z - 1.6 : 1e9; }
+  private cover(x: number, y: number, z: number): number { return (this.track as unknown as World).lid?.(x, y, z) ?? 1e9; }
   private hides(c: CarState, x: number, y: number, z: number): boolean { if (((this.track as unknown as World).city?.reach(c.x, c.y, c.z + 1.2, x, y, z) ?? 1) < .8) return true; const dx = c.x - x, dy = c.y - y, l = Math.hypot(dx, dy) || 1; for (const q of this.track.solidsNear(x + dx / 2, y + dy / 2, l / 2 + 1, this.near)) { if (q.kind !== 'fixed') continue; const t = ((q.x - x) * dx + (q.y - y) * dy) / l; if (t < -.5 || t > l - 2.6) continue; if (Math.abs((q.x - x) * dy - (q.y - y) * dx) / l < q.r + .25 && q.top > z + (c.z + 1 - z) * clamp(t / l, 0, 1)) return true; } return false; }
 
   /** سيارة أو شاحنة بين الكاميرا والسيارة، أو الكاميرا داخلها */
