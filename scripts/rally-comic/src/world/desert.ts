@@ -13,14 +13,14 @@ function noise(p: number, seed: number) {
 const WIND = .70, wave = (t: number) => { t -= Math.floor(t); if (t < WIND) { const s = t / WIND; return s * s * (.45 + .55 * (3 - 2 * s) * .9 + .055); } const q = (t - WIND) / (1 - WIND); return Math.pow(1 - q, 1.12); };
 
 function dunes(): Float32Array {
-  const h = new Float32Array(N * N), a = noise(4, 3), b = noise(9, 5), c = noise(5, 11), e = noise(6, 17), f = noise(40, 23), g = noise(13, 29), big = DUNES;
+  const h = new Float32Array(N * N), a = noise(4, 3), b = noise(9, 5), c = noise(5, 11), e = noise(6, 17), f = noise(40, 23), g = noise(13, 29), gap = noise(8, 7), big = DUNES;
   const p1 = new Float32Array(N * N), p2 = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = i / N, v = j / N, w = a(i, j) * .62 + b(i, j) * .20; p1[j * N + i] = 7 * u + 2 * v + w * 1.0; p2[j * N + i] = 3 * u - 10 * v + w * 1.8 + .3; }
   // قمم كبيرة: «الطعس»
   const peaks = big ? [[250, 700, 22, 125], [760, 250, 19, 110], [820, 800, 25, 135], [300, 250, 15, 95]] : [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const m = sst(-.75, .55, c(i, j)), m2 = sst(-.5, .8, e(i, j)), o = j * N + i, tall = (q: Float32Array, whole: number, z: number, most: number) => { const d = (x: number) => x - Math.round(x), px = d(q[j * N + ((i + 3) & M)] - q[j * N + ((i - 3) & M)]), py = d(q[((j + 3) & M) * N + i] - q[((j - 3) & M) * N + i]); return Math.min(z, whole * most * (1 - WIND) / (Math.hypot(px, py) / 6 + 1e-5)); };
     // موجة مضغوطة تكون أقصر، حتى لا يزيد الميل عن زاوية انهيال الرمل
-    let z = wave(p1[o]) * tall(p1, 1, big ? 4 + 19 * m : .8 + 5.2 * m, .60) + wave(p2[o]) * tall(p2, 1, big ? .8 + 4.6 * m2 : .4 + 1.6 * m2, .24) + f(i, j) * .13 + g(i, j) * (big ? .9 : .5);
+    /* القمة تعلى وتنزل على طولها، فما تصير جدار مستقيم */ const low = big ? .42 + .58 * sst(-.42, .30, gap(i, j)) : 1; let z = low * wave(p1[o]) * tall(p1, 1, big ? 4 + 19 * m : .8 + 5.2 * m, .60) + wave(p2[o]) * tall(p2, 1, big ? .8 + 4.6 * m2 : .4 + 1.6 * m2, .24) + f(i, j) * .13 + g(i, j) * (big ? .9 : .5);
     for (const [px, py, k, r] of peaks) { let dx = i - px, dy = j - py; dx -= Math.round(dx / N) * N; dy -= Math.round(dy / N) * N; const q = Math.hypot(dx * (dx > 0 ? 1.45 : .8), dy * .85) / r; if (q < 1) { const s = 1 - q; z += k * s * s * (3 - 2 * s); } }
     if (big && !WORLD) { const dx = i > N / 2 ? i - N : i, dy = j > N / 2 ? j - N : j, r = Math.hypot(dx, dy); z = 1.2 + (z - 1.2) * (.10 + .90 * sst(22, 115, r)); }
     h[j * N + i] = z;
