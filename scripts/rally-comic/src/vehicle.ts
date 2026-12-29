@@ -42,6 +42,9 @@ const after: (() => void)[] = [];
 /** ما يُحسب من مقاسات السيارة يُعاد حسابه هنا عند كل تبديل */
 export function onVehicle(f: () => void) { after.push(f); f(); }
 export function useVehicle(id: string) { const q = VEHICLES.find(v => v.id === id) ?? VEHICLES[0]; Object.assign(VEHICLE, q); try { localStorage.setItem(KEY, q.id); } catch { /* نافذة خاصة */ } for (const f of after) f(); }
+/** يحسب بمقاسات سيارة ثانية ثم يرجع. ما يغير سيارة اللاعب */
+export function withVehicle(v: Vehicle, f: () => void) { const own = { ...VEHICLE }; Object.assign(VEHICLE, v); try { f(); } finally { Object.assign(VEHICLE, own); } }
+/** ارتفاع السقف عند y */ export function roofAt(v: Vehicle, y: number) { const L = v.hull; for (let i = 1; i < L.length; i++) if (y <= L[i - 1][0] && y >= L[i][0]) return L[i - 1][1] + (L[i][1] - L[i - 1][1]) * (L[i - 1][0] - y) / Math.max(L[i - 1][0] - L[i][0], 1e-3); return v.roof; }
 /** ملفات السيارات الثانية لا تُحمّل حتى يختارها اللاعب */
 export const otherCar = (path: string) => path.startsWith('shas/') || otherHead(path) || VEHICLES.some(q => q.folder !== VEHICLE.folder && path.startsWith(q.folder + '/'));
 

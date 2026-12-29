@@ -17,10 +17,13 @@ const FIRSTS: Record<string, Paint> = Object.fromEntries(([['shas', 'beige', 'fa
 /** لوحات سيارات الخط، والثالثة للدوريات */ export const STREET = ['طرب', 'صقر', 'امن', 'حلم', 'بدر', 'ورد', 'ملك', 'سهل'].map(w => [NUMBER, w] as const);
 let KEY = '', FIRST: Paint = FIRSTS.shas;
 export function loadPaint(): Paint { try { const q = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (q) { const old = q.plates !== PLATES; return { color: COLORS.some(c => c.id === q.color) ? q.color : FIRST.color, sticker: STICKERS.some(c => c.id === q.sticker) ? q.sticker : FIRST.sticker, digits: !old && plateDigits(String(q.digits ?? '')) || FIRST.digits, letters: !old && typeof q.letters === 'string' && q.letters.length === 3 && [...q.letters].every((l: string) => PLATE_LETTERS[l]) ? q.letters : FIRST.letters, tint: TINTS[q.tint] ? q.tint : 0 }; } } catch { /* نافذة خاصة */ } return { ...FIRST }; }
-export let paint: Paint = FIRST; let version = 1; onVehicle(() => { KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id); FIRST = FIRSTS[VEHICLE.id] ?? FIRSTS.shas; paint = loadPaint(); version++; }); export const paintVersion = () => version;
+/** أونلاين شرطة: أبيض وأسود وكلمة الدوريات، ولون سيارتك محفوظ مثل ما هو */ export const uniform = (p: Paint): Paint => ({ ...p, color: 'white', sticker: 'police', tint: 0 }); let duty = false;
+export function setDuty(on: boolean) { if (duty === on) return; duty = on; paint = on ? uniform(loadPaint()) : loadPaint(); version++; }
+/** يرسم بلون سيارة ثانية ثم يرجع */ export function withPaint(p: Paint, f: () => void) { const own = paint; paint = p; try { f(); } finally { paint = own; } }
+export let paint: Paint = FIRST; let version = 1; onVehicle(() => { KEY = 'aboden.rally.paint' + (VEHICLE.id === 'shas' ? '' : '.' + VEHICLE.id); FIRST = FIRSTS[VEHICLE.id] ?? FIRSTS.shas; paint = duty ? uniform(loadPaint()) : loadPaint(); version++; }); export const paintVersion = () => version;
 export function setPaint(p: Partial<Paint>) { paint = { ...paint, ...p }; version++; try { localStorage.setItem(KEY, JSON.stringify({ ...paint, plates: PLATES })); } catch { /* نافذة خاصة */ } }
 /** اللون الخطي للدهان المختار */
-export function paintColor(): [number, number, number] { const h = COLORS.find(c => c.id === paint.color)!.hex, f = (k: number) => { const x = parseInt(h.slice(k, k + 2), 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return [f(1), f(3), f(5)]; }
+export function paintColor(): [number, number, number] { const h = (COLORS.find(c => c.id === paint.color) ?? COLORS[0]).hex, f = (k: number) => { const x = parseInt(h.slice(k, k + 2), 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return [f(1), f(3), f(5)]; }
 
 /** الطبقات: يمين، يسار، الكبوت، الباب الخلفي، الزجاج الخلفي (و٣ فارغة). المقاسات بالمتر في car.wgsl (decal_at). */
 export const DECAL = { w: 2048, h: 512, layers: 8, mips: 8 };
@@ -88,14 +91,19 @@ function flame(c: C2) {     // لهب يبدأ من مقدمة السيارة و
 }
 function ink() { return dark() ? '#f4f0e6' : '#17181a'; }
 
+/** الشرطة: أسود قدام وورا والباب أبيض، نفس الدوريات في اللعبة */
+function patrol(c: C2) { c.fillStyle = '#17181d'; for (const [a, b, lean] of [[-2.72, -.98, .1], [.92, 2.42, -.1]]) { c.beginPath(); c.moveTo(X(a), 0); c.lineTo(X(b + (a < 0 ? lean : 0)), 0); c.lineTo(X(b), DECAL.h); c.lineTo(X(a + (a > 0 ? lean : 0)), DECAL.h); c.closePath(); c.fill(); } }
+function patrolWords(c: C2, x: number, font: string) { const m = DECAL.w / LONG, k = DECAL.h / HIGH / m; c.save(); c.translate(x, 0); c.fillStyle = '#17181d'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${.27 * m}px Arial, sans-serif`; c.save(); c.translate(0, Y(1.02)); c.scale(1, k); c.fillText('POLICE', 0, 0, 1.35 * m); c.restore(); c.fillRect(-.70 * m, Y(.86), 1.40 * m, Y(.68) - Y(.86)); c.fillStyle = '#f4f2ec'; c.direction = 'rtl'; c.font = `800 ${.15 * m}px ${font}`; c.translate(0, Y(.77)); c.scale(1, k); c.fillText('الدوريات الأمنية', 0, .01 * m, 1.3 * m); c.restore(); }
+
 /** يرسم كل الطبقات. اليسار صورة معكوسة من اليمين إلا الكتابة والأرقام. */
 export function drawDecals(font = "'Changa', sans-serif"): (HTMLCanvasElement | null)[] {
   const make = () => { const e = document.createElement('canvas'); e.width = DECAL.w; e.height = DECAL.h; return e; }, id = paint.sticker, out: (HTMLCanvasElement | null)[] = Array(DECAL.layers).fill(null); 
   if (id !== 'none') {
-    const right = make(), c = right.getContext('2d')!; if (id === 'factory') factory(c); else if (id === 'classic') classic(c); else if (id === 'sadu') sadu(c, X(-2.6), X(2.02), Y(1.10), Y(.90) - Y(1.10)); else if (id === 'race') race(c, font, false); else if (id === 'sunset') sunset(c); else flame(c);
-    const left = make(), l = left.getContext('2d')!; l.save(); l.translate(DECAL.w, 0); l.scale(-1, 1); l.drawImage(right, 0, 0); l.restore();
+    const right = make(), c = right.getContext('2d')!; if (id === 'factory') factory(c); else if (id === 'classic') classic(c); else if (id === 'sadu') sadu(c, X(-2.6), X(2.02), Y(1.10), Y(.90) - Y(1.10)); else if (id === 'race') race(c, font, false); else if (id === 'sunset') sunset(c); else if (id === 'police') patrol(c); else flame(c);
+    const left = make(), l = left.getContext('2d')!; l.save(); l.translate(DECAL.w, 0); l.scale(-1, 1); l.drawImage(right, 0, 0); l.restore(); if (id === 'police') { patrolWords(c, X(-.05), font); patrolWords(l, DECAL.w - X(-.05), font); }
     if (id === 'race') { const kx = DECAL.w / LONG, ky = DECAL.h / HIGH, d = (q: C2, x: number) => roundel(q, x, Y(.95), .19 * kx, .19 * ky, '79', font); d(c, X(.13)); d(l, DECAL.w - X(.13)); }
     out[0] = right; out[1] = left; const hood = make(), h = hood.getContext('2d')!, W = DECAL.w, H = DECAL.h, bar = (q: string, x: number, w: number) => { h.fillStyle = q; h.fillRect((x - w / 2) * W, 0, w * W, H); };
+    if (id === 'police') { h.fillStyle = '#17181d'; h.fillRect(0, 0, W, H); h.fillStyle = '#f4f2ec'; h.textAlign = 'center'; h.textBaseline = 'middle'; h.font = `900 ${H * .30}px Arial, sans-serif`; h.save(); h.translate(W / 2, H * .5); h.scale(W / 1.5 / (H / 1.35), 1); h.fillText('POLICE', 0, 0); h.restore(); const t = make(), q = t.getContext('2d')!; q.fillStyle = '#17181d'; q.fillRect(0, 0, W, H); out[3] = t; }
     if (id === 'race') { roundel(h, W / 2, H * .5, .19 / 1.5 * W, .19 / 1.35 * H, '79', font); } else if (id === 'classic') { const S = dark() ? ['#e8d9b5', '#d98a2b', '#b8321f'] : ['#7c1d16', '#c4501d', '#e0a03a']; for (const s of [-1, 1]) S.forEach((q, k) => bar(q, .5 + s * (.36 - k * .045), .032)); } else if (id === 'sadu') { h.save(); h.translate(W * .5, 0); h.scale(W / 1.5, H / 1.35); h.rotate(Math.PI / 2); h.scale(1 / 400, 1 / 400); sadu(h, 0, 1.35 * 400, -.1 * 400, .2 * 400); h.restore(); }
     if (id !== 'sunset' && id !== 'flame' && id !== 'factory') out[2] = hood;
     if (id === 'sadu') { const t = make(), q = t.getContext('2d')!; q.save(); q.scale(DECAL.w / 1.6 / 556, DECAL.h / .55 / 556); sadu(q, 0, 1.6 * 556, .33 * 556, .13 * 556); q.restore(); out[3] = t; }

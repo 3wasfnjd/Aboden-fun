@@ -132,7 +132,7 @@ export interface HudState {
   /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
   /** الكاميرا السينمائية شغالة */ cinema?: boolean;
   /** نقاط التفحيط */ drift?: { points: number; mult: number; last: number; shown: number; best: number; record: boolean };
-  /** المطاردة: كم دورية، وأقربها بالمتر، وكم باقي للهرب أو المسك (٠ … ١) */ chase?: { level: number; near: number; hide: number; hold: number } | null; /** تلف السيارة ٠ … ١ */ wear?: number;
+  /** المطاردة: كم دورية، وأقربها بالمتر، وكم باقي للهرب أو المسك (٠ … ١) */ chase?: { level: number; near: number; hide: number; hold: number; /** كلام بدل المسافة (أونلاين) */ text?: string } | null; /** تلف السيارة ٠ … ١ */ wear?: number;
   /** تحدي قريب تقدر تبدأه */ offer?: string;
   /** التحدي الشغال، ورسالة لمرة واحدة */ quest?: { title: string; text: string } | null; /** تحدي انتهى الآن */ ended?: { id: string; good: boolean; text: string } | null; say?: { text: string; good: boolean } | null;
   target?: { n: number; of: number; distance: number; angle: number } | null;

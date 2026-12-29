@@ -13,7 +13,7 @@ import type { Moment } from './frame';
 /** A moment of the game; its track knows what the car has run into. */
 type Heard = Moment & {
   traffic?: { cars: { x: number; y: number; side: number; v: number }[] } | null;
-  police?: { cars: { on: boolean; siren: boolean; wear: number; x: number; y: number; side: number; v: number }[]; shots: { fires: { t: number; car: number; hit: Hit; auto: boolean }[] } } | null; track?: { solids: ArrayLike<{ type: string }> }; /** صدمة بعد t ثانية */ soon?: (t: number) => Soon | null };
+  online?: { cars: { on: boolean; siren: boolean; wear: number; x: number; y: number; side: number; v: number }[]; team: string; siren: boolean } | null; police?: { cars: { on: boolean; siren: boolean; wear: number; x: number; y: number; side: number; v: number }[]; shots: { fires: { t: number; car: number; hit: Hit; auto: boolean }[] } } | null; track?: { solids: ArrayLike<{ type: string }> }; /** صدمة بعد t ثانية */ soon?: (t: number) => Soon | null };
 
 /** The drive behind the menu and behind the time card is heard from farther away. */
 const BEHIND: Partial<Record<Phase, number>> = { menu: .4, finish: .6 };
@@ -79,12 +79,12 @@ export class Sound {
     const out = A.out;
     if (out.context && out.node && out.context.state === 'running' && ph !== 'menu') {
       this.ambience ??= new Ambience(out.context as AudioContext, out.node);
-      this.ambience.update(g.car, g.weather, g.traffic?.cars, mode === 'cockpit',
+      this.ambience.update(g.car, g.weather, g.online?.cars ?? g.traffic?.cars, mode === 'cockpit',
         this.volumes[0] * this.volumes[2], v.matrix);
     } else this.ambience?.hush();
     // الضربة أول شي في الصورة، وقبل وقتها بقد تأخير السماعة
     { const c = A.out.context as AudioContext | null, m = v.matrix; this.blow.update(c, dt, g.events, g.damage ?? null, g.car.d, g.track?.solids ?? null, ph === 'drive' ? g.soon?.(Blow.late(c) + Math.min(dt, .05) * .5) ?? null : null, mode === 'cockpit' || mode === 'bonnet', Math.hypot(g.car.x - m[12], g.car.y - m[13], g.car.z - m[14]), ph === 'menu' ? 0 : this.volumes[0] * this.volumes[2]); } if (v.cut) this.ears.look(mode, v.matrix, g.car, 0); A.setSolids(g.track?.solids ?? null); A.update(g.car, g.events, g.weather, this.ears.look(mode, v.matrix, g.car, dt, wiperPhase), dt, g.damage);
-    { let near: Parameters<Siren['update']>[2] = null, best = 340; for (const o of g.police?.cars ?? []) { const l = o.on && o.siren && o.wear < 1 ? Math.hypot(o.x - v.matrix[12], o.y - v.matrix[13]) : 1e9; if (l < best) { best = l; near = { x: o.x, y: o.y, vx: Math.sin(o.side) * o.v - g.car.vx, vy: Math.cos(o.side) * o.v - g.car.vy }; } } this.siren.update(A.out.context as AudioContext | null, v.matrix, ph === 'menu' ? null : near, this.volumes[0] * this.volumes[2]); }
+    { let near: Parameters<Siren['update']>[2] = null, best = 340; for (const o of g.online?.cars ?? g.police?.cars ?? []) { const l = o.on && o.siren && o.wear < 1 ? Math.hypot(o.x - v.matrix[12], o.y - v.matrix[13]) : 1e9; if (l < best) { best = l; near = { x: o.x, y: o.y, vx: Math.sin(o.side) * o.v - g.car.vx, vy: Math.cos(o.side) * o.v - g.car.vy }; } } /* سفتي سيارتي أنا: كأنه أبعد شوي حتى ما يغطي المكينة */ if (g.online?.team === 'cop' && g.online.siren && best > 45) near = { x: v.matrix[12] + v.matrix[8] * -45, y: v.matrix[13] + v.matrix[9] * -45, vx: 0, vy: 0 }; this.siren.update(A.out.context as AudioContext | null, v.matrix, ph === 'menu' ? null : near, this.volumes[0] * this.volumes[2]); }
     this.squeal.update(A.out.context as AudioContext | null, v.matrix, g.car, mode === 'cockpit' || mode === 'bonnet', g.weather.wet ?? 0, ph === 'menu' ? 0 : this.volumes[0] * this.volumes[2]);
     // الطلقات بساعة اللعبة: نفسها في القيادة وفي الإعادة
     { const t = g.damage?.t ?? 0, from = this.heard; this.heard = t; if (t > from && t - from < .3 && ph !== 'menu') for (const f of g.police?.shots.fires ?? []) if (f.t > from && f.t <= t) { const o = g.police!.cars[f.car]; this.gun.fire(A.out.context as AudioContext | null, v.matrix, o.x, o.y, f.hit, this.volumes[0] * this.volumes[2], f.auto); } }

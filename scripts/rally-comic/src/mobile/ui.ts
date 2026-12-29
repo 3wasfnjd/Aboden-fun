@@ -19,33 +19,36 @@ import { release, slider, zone } from './touch';
 import { patrols, setPatrols } from '../game/police';
 import { save } from './recorder';
 import { reel, STYLES } from '../reel';
+import { OnlineUI } from './online';
+import type { Online } from '../online/index';
 
 export { chosen, loadSettings, saveSettings } from './settings';
-export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; pause(): void; key(a: 'camera' | 'reset' | 'pause' | 'hazard'): void; /** شماغ السائق */ dress(id: string): Promise<boolean>; /** الورشة: زاوية الكاميرا حول السيارة، أو null للرجوع */ show(a: number | null, near?: boolean): void; turn(by: number): void; /** الإعادة */ reel(): Reel; film(o: { hold: boolean }): void; seek(t: number): void; style(id: string): void; tall(on: boolean): void; best(on: boolean): void; record(): boolean; stopRecord(): Promise<File | null>; /** العالم */ place(p: Place): void; spot(): Dot & { car: number; goal: { x: number; y: number } | null; cops: { x: number; y: number; siren: boolean }[] }; world(): World; vehicle(id: string, tell: (x: number) => void): Promise<boolean>; quest(c: Challenge | null, here?: boolean): void; done(): Set<string> }
+export interface UIEvents { online: Online; start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; pause(): void; key(a: 'camera' | 'reset' | 'pause' | 'hazard'): void; /** شماغ السائق */ dress(id: string): Promise<boolean>; /** الورشة: زاوية الكاميرا حول السيارة، أو null للرجوع */ show(a: number | null, near?: boolean): void; turn(by: number): void; /** الإعادة */ reel(): Reel; film(o: { hold: boolean }): void; seek(t: number): void; style(id: string): void; tall(on: boolean): void; best(on: boolean): void; record(): boolean; stopRecord(): Promise<File | null>; /** العالم */ place(p: Place): void; spot(): Dot & { car: number; goal: { x: number; y: number } | null; cops: { x: number; y: number; siren: boolean; tint?: string }[] }; world(): World; vehicle(id: string, tell: (x: number) => void): Promise<boolean>; quest(c: Challenge | null, here?: boolean): void; done(): Set<string> }
 export interface Reel { t: number; end: number; hold: boolean; ready: boolean; recording: number }
 
-const h = (tag: string, cls = '', ...kids: (string | Node | null)[]) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is string | Node => k !== null)); return e; };
-const svg = (body: string, box = '0 0 48 48') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${box}" aria-hidden="true">${body}</svg>`; return t.content.firstChild as SVGElement; };
-const ICON: Record<string, string> = {
+export const h = (tag: string, cls = '', ...kids: (string | Node | null)[]) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is string | Node => k !== null)); return e; };
+export const svg = (body: string, box = '0 0 48 48') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${box}" aria-hidden="true">${body}</svg>`; return t.content.firstChild as SVGElement; };
+export const ICON: Record<string, string> = {
   left: '<path d="M30 8 14 24l16 16"/>', right: '<path d="m18 8 16 16-16 16"/>',
   gas: '<rect x="15" y="5" width="18" height="34" rx="5"/><path d="M20 13h8M20 20h8M20 27h8"/>', brake: '<rect x="7" y="12" width="34" height="20" rx="5"/><path d="M15 18v8M24 18v8M33 18v8"/>',
   hand: '<circle cx="24" cy="24" r="13"/><path d="M24 17v8M24 30v1M6 14a21 21 0 0 0 0 20M42 14a21 21 0 0 1 0 20"/>',
   pause: '<path d="M17 11v26M31 11v26"/>', camera: '<rect x="5" y="14" width="28" height="22" rx="5"/><path d="m33 22 10-6v18l-10-6"/>', film: '<rect x="6" y="11" width="36" height="26" rx="4"/><path d="m20 18 11 6-11 6z"/>', play: '<path d="m17 10 20 14-20 14z"/>', close: '<path d="m13 13 22 22M35 13 13 35"/>', reset: '<path d="M38 24a14 14 0 1 1-4-10M35 5v10H25"/>',
 };
 Object.assign(ICON, {
+  net: '<circle cx="17" cy="17" r="7"/><path d="M5 41c0-9 5-14 12-14s12 5 12 14"/><path d="M31 11a7 7 0 0 1 0 13M35 28c5 2 8 6 8 13"/>', siren: '<path d="M14 36V24a10 10 0 0 1 20 0v12M9 41h30M24 4v4M8 11l3 3M40 11l-3 3"/>',
   hazard: '<path d="M24 7 43 40H5z"/><path d="M24 19 33 34H15z"/>',
   lift: '<g transform="rotate(-32 34 41)"><path d="M9 41V29l5-3 4-9h15l4 9 3 3v12z"/><path d="M15 26h21"/></g><path d="M5 44h38"/>', star: '<path d="m24 6 5.5 11.6 12.7 1.7-9.3 8.8 2.3 12.6L24 34.6l-11.2 6.1 2.3-12.6-9.3-8.8 12.7-1.7z"/>', cloud: '<path d="M14 34a8 8 0 0 1 0-16 11 11 0 0 1 21-1 8.600 8.600 0 0 1-1 17z"/><path d="M17 41l1-2M25 42l1-3M33 41l1-2"/>', cars: '<path d="M6 33V24l5-2 4-9h18l4 9 5 2v9z"/><path d="M11 22h26"/><circle cx="14" cy="34" r="4"/><circle cx="34" cy="34" r="4"/>', check: '<path d="m10 25 10 10 19-22"/>', out: '<path d="M28 9H11v30h17M21 24h20M34 16l8 8-8 8"/>',
   back: '<path d="M24 9v29M12 27l12 12 12-12"/>', wrench: '<path d="M31 8a10 10 0 0 0-9 14L8 36l5 5 14-14a10 10 0 0 0 13-12l-6 6-6-2-2-6 6-6z"/>',
   head: '<circle cx="24" cy="23" r="8"/><path d="M9 41c5-6 4-12 4-19C13 12 18 6 24 6s11 6 11 16c0 7-1 13 4 19M13 16h22"/>', drift: '<circle cx="19" cy="21" r="12"/><circle cx="19" cy="21" r="4"/><path d="M31 33c5-1 6-6 11-5M27 40c6 0 8-5 14-4"/>', prev: '<path d="M30 10 16 24l14 14"/>', next: '<path d="m18 10 14 14-14 14"/>', paint: '<path d="M24 6s13 14 13 23a13 13 0 0 1-26 0C11 20 24 6 24 6z"/>', flag: '<path d="M12 43V6M12 9h24l-6 8 6 8H12"/>', gear: '<path d="M8 14h20M36 14h4M8 34h4M20 34h20"/><circle cx="32" cy="14" r="4"/><circle cx="16" cy="34" r="4"/>', map: '<path d="m6 12 12-5 12 5 12-5v29l-12 5-12-5-12 5zM18 7v29M30 12v29"/>',
 });
-const btn = (cls: string, icon: string, label: string, run?: () => void) => { const b = h('button', cls, svg(icon)) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', label); if (run) b.addEventListener('click', run); return b; };
-const big = (label: string, run: () => void, cls = '') => { const b = h('button', 'big ' + cls, label) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
+export const btn = (cls: string, icon: string, label: string, run?: () => void) => { const b = h('button', cls, svg(icon)) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', label); if (run) b.addEventListener('click', run); return b; };
+export const big = (label: string, run: () => void, cls = '') => { const b = h('button', 'big ' + cls, label) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
 
 /** عبارات التحميل: ترتيبها عشوائي وتتبدل كل ثانيتين ونص */
 const HYPE = ['الدرب فاضي يا الذيب، والميدان ياحميدان', 'دوووس ولا توقف', 'انتبه من الحكومه، لا تطرح', 'أول دعسة دايم لها طعم غير', 'من جد وجد، ومن وزن الطارة عقد', 'لا تشيل رجلك عن البنزين، خابرينك قدها', 'اللي يهاب ما يفحّط', 'النفود ياطير البر', 'سرها يا ذيبان', 'اليوم تكسر رقمك وتخلي العلوم لك', 'كفو يا طارة', 'الدركسون بيدك يا الذيب… ورّنا علومك', 'هنا مدرسة'].sort(() => Math.random() - .5);
 
 /** سطر فيه أيقونة */
-const item = (icon: string, label: string, run: () => void, cls = '') => { const b = h('button', 'item ' + cls, svg(icon), h('span', '', label)) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
+export const item = (icon: string, label: string, run: () => void, cls = '') => { const b = h('button', 'item ' + cls, svg(icon), h('span', '', label)) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
 const stars = (n: number) => { const e = h('span', 'stars', ...[1, 2, 3].map(k => { const i = svg(ICON.star); if (k <= n) i.classList.add('on'); return i; })); e.setAttribute('aria-label', `الصعوبة ${n} من 3`); return e; };
 
 export class UI {
@@ -69,8 +72,8 @@ export class UI {
     this.drive = h('section', 'drive', wake, pull, steer, feet, h('div', 'corner', this.map.el, h('div', 'lines', this.chaseEl, this.questEl, this.driftEl, this.say, this.offer)), h('div', 'dial', this.speed), this.leanEl, this.endEl,
       h('div', 'tools', btn('tool', ICON.pause, 'إيقاف', () => this.on.key('pause')), btn('tool', ICON.camera, 'الكاميرا', () => this.on.key('camera')), btn('tool', ICON.film, 'إعادة المشاهدة', () => this.on.replay()), this.flash, this.fix));
     this.endGo = item(ICON.reset, 'مرة ثانية', () => { const c = CHALLENGES.find(q => q.id === this.endId); this.endEl.classList.remove('on'); if (c) this.on.quest(c); }); this.endEl.append(h('div', '', this.endT, this.endS), this.endGo, btn('shutit', ICON.close, 'إخفاء', () => this.endEl.classList.remove('on')));
-    const back = this.reel();
-    this.el.append(this.drive, back, this.loadEl, h('section', 'turn', svg('<rect x="15" y="5" width="18" height="34" rx="4"/><path d="M8 30a18 18 0 0 0 12 13M20 43l-6 1M20 43l-1-6"/>'), h('p', '', 'لف الجوال بالعرض'))); root.append(this.el); this.el.dataset.page = 'loading';
+    const back = this.reel(); this.net = new OnlineUI(on.online, { open: (n, ...e) => this.open(n, ...e), close: () => this.close('drive'), tell: (t, c) => this.tell(t, c), garage: () => this.garage(), home: () => this.menu(this.hudNow!), page: () => this.page ? this.el.dataset.page ?? '' : '', settings: b => this.settings(b), map: (who, b) => { const q = this.on.spot(); this.open('map', h('div', 'panel wide', this.map.full({ ...q, yaw: q.car }, null, who)), btn('tool shut', ICON.close, 'رجوع', b)); } });
+    this.el.append(this.drive, this.net.tags, this.net.hud, this.net.ready, back, this.loadEl, h('section', 'turn', svg('<rect x="15" y="5" width="18" height="34" rx="4"/><path d="M8 30a18 18 0 0 0 12 13M20 43l-6 1M20 43l-1-6"/>'), h('p', '', 'لف الجوال بالعرض'))); root.append(this.el); this.el.dataset.page = 'loading';
     document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false } as AddEventListenerOptions); addEventListener('blur', () => this.free()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.free(); this.on.pause(); } }); matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches) { this.free(); this.on.pause(); } });
   }
   // ------------------------------------------------------------------ الإعادة: شريط زمن، سرعة، كاميرات، وتسجيل
@@ -83,6 +86,7 @@ export class UI {
     let was = ''; this.syncReel = () => { const r = on.reel(); if (!held) range.value = String(r.t); range.max = String(r.end); const k = `${r.hold}|${r.recording ? Math.floor(r.recording) : ''}`; if (r.recording && r.hold) void stop(); if (k === was) return; was = k; play.replaceChildren(svg(r.hold ? ICON.play : ICON.pause)); text.textContent = r.recording ? `إيقاف ${Math.floor(r.recording)} ث` : 'تسجيل'; rec.classList.toggle('on', !!r.recording); };
     return sec;
   }
+  /** الأونلاين */ net!: OnlineUI; private hudNow: HudState | null = null;
   private free() { for (const f of this.drop) f(); release(); }
   get modal() { return !this.isReady || !!this.page || this.dead; }
   setTrack() { /* لا خريطة في هذه النسخة */ }
@@ -123,24 +127,24 @@ export class UI {
   private close(name: string) { this.page?.remove(); this.page = null; this.el.dataset.page = name; }
   private enter(p: Phase, s: HudState) {
     this.phase = p; this.due = 0;
-    if (p === 'menu') this.menu(s); else if (p === 'pause') this.pause(s); else if (p === 'finish') { if (this.done === s.result && s.result) this.finish(s); else { this.close('finish'); this.due = performance.now() + 1700; } } else this.close(p === 'replay' ? 'replay' : 'drive');
+    if (p === 'menu' && this.net.inside) this.net.room(); else if (p === 'menu' && this.page && this.el.dataset.page === 'online') { /* طلع من غرفة ورجع لصفحة الأونلاين */ this.hudNow = s; } else if (p === 'menu') this.menu(s); else if (p === 'pause') this.pause(s); else if (p === 'finish') { if (this.done === s.result && s.result) this.finish(s); else { this.close('finish'); this.due = performance.now() + 1700; } } else this.close(p === 'replay' ? 'replay' : 'drive');
     if (p === 'countdown') { this.done = null; this.shown = {}; } this.el.classList.toggle('arrows', useArrows()); this.el.classList.remove('calm'); this.seenAt = performance.now() + 900;
   }
   private go() { const d = document.documentElement as any; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement) d.requestFullscreen?.({ navigationUI: 'hide' }).then(() => (screen.orientation as any)?.lock?.('landscape')).catch(() => {}); this.on.start(); }
-  private menu(s: HudState) {
+  private menu(s: HudState) { this.hudNow = s;
     const tab = (icon: string, t: string, run: () => void) => { const b = btn('tab', icon, t, run); b.append(h('span', '', t)); return b; }, back = () => this.menu(s);
 const n = this.on.done().size, R = rank(n), chip = h('button', 'rank', svg(ICON.star), h('b', '', R.title), h('span', '', `${n} / ${CHALLENGES.length}`)) as HTMLButtonElement; chip.type = 'button'; chip.addEventListener('click', () => this.quests(back));
-    this.open('menu', chip, h('div', 'cars', this.garage()), h('div', 'low', big('انطلق', () => this.go(), 'go'), h('div', 'tabs', tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.paint, 'الورشة', () => this.workshop(back)), tab(ICON.head, 'السائق', () => this.wardrobe(back)), tab(ICON.cloud, 'الطقس', () => this.skies(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back)))), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
+    this.open('menu', chip, h('div', 'cars', this.garage()), h('div', 'low', big('انطلق', () => this.go(), 'go'), h('div', 'tabs', (() => { const b = tab(ICON.net, 'أونلاين', () => this.net.home()); b.classList.add('net'); return b; })(), tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.paint, 'الورشة', () => this.workshop(back)), tab(ICON.head, 'السائق', () => this.wardrobe(back)), tab(ICON.cloud, 'الطقس', () => this.skies(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back)))), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
   }
   private busy = false;
   /** السيارات: سهم يمين ويسار، والسيارة تتبدل قدامك بدون تحميل الصفحة */
   private garage(): HTMLElement {
     const I = ICON, name = h('b'), tag = h('span', 'tag'), bar = h('i'), dots = h('div', 'dots', ...VEHICLES.map(() => h('i'))), draw = (id: string) => { const k = VEHICLES.findIndex(v => v.id === id); name.textContent = VEHICLES[k].title; tag.textContent = VEHICLES[k].tag ?? ''; [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); }, box = h('div', 'garage'); let want = VEHICLE.id;
-    const step = async (by: number) => { const k = VEHICLES.findIndex(v => v.id === want); want = VEHICLES[(k + by + VEHICLES.length) % VEHICLES.length].id; draw(want); if (this.busy) return; this.busy = true; box.classList.add('busy'); while (VEHICLE.id !== want) { const id = want; if (!await this.on.vehicle(id, x => { bar.style.transform = `scaleX(${id === want ? x : 0})`; })) { want = VEHICLE.id; draw(want); name.textContent = 'ما وصلت، جرّب ثانية'; break; } } this.busy = false; box.classList.remove('busy'); bar.style.transform = 'scaleX(0)'; };
+    const step = async (by: number) => { const k = VEHICLES.findIndex(v => v.id === want); want = VEHICLES[(k + by + VEHICLES.length) % VEHICLES.length].id; draw(want); if (this.busy) return; this.busy = true; box.classList.add('busy'); while (VEHICLE.id !== want) { const id = want; if (!await this.on.vehicle(id, x => { bar.style.transform = `scaleX(${id === want ? x : 0})`; })) { want = VEHICLE.id; draw(want); name.textContent = 'ما وصلت، جرّب ثانية'; break; } } this.busy = false; if (this.net.inside) this.net.changed(); box.classList.remove('busy'); bar.style.transform = 'scaleX(0)'; };
     box.append(btn('tool', I.next, 'السيارة السابقة', () => void step(-1)), h('div', 'name', name, tag, dots, h('div', 'track', bar)), btn('tool', I.prev, 'السيارة التالية', () => void step(1))); draw(want); return box;
   }
   /** الخريطة الكاملة: اضغط مكان وتنتقل له على طول */
-  private bigMap() { this.on.pause(); const q = this.on.spot(); this.open('map', h('div', 'panel wide', this.map.full({ ...q, yaw: q.car }, p => this.on.place(p))), btn('tool shut', ICON.close, 'رجوع', () => this.on.resume())); }
+  private bigMap() { if (this.on.online.duel) { this.on.key('pause'); return; } this.on.pause(); const q = this.on.spot(); this.open('map', h('div', 'panel wide', this.map.full({ ...q, yaw: q.car }, p => this.on.place(p))), btn('tool shut', ICON.close, 'رجوع', () => this.on.resume())); }
   /** قائمة التحديات موزعة على الأماكن */
   /** السحب على الفراغ يلف الكاميرا */
   private spin() {
@@ -193,21 +197,22 @@ const n = this.on.done().size, R = rank(n), chip = h('button', 'rank', svg(ICON.
   }
 
   // ------------------------------------------------------------------ أثناء القيادة
+  private duelWas: unknown = null;
   private put(el: HTMLElement, key: string, v: string) { if (this.shown[key] !== v) { this.shown[key] = v; el.textContent = v; } }
   private tell(t: string, cls = '') { this.say.textContent = t; this.say.className = 'say on ' + cls; this.sayT = performance.now() + 2200; }
   update(s: HudState) {
     if (this.dead || !this.isReady) return; if (s.phase !== this.phase) this.enter(s.phase, s); const now = performance.now(); if (this.due && now > this.due) this.finish(s);
-    if (s.phase === 'replay') this.syncReel(); if (this.sayT && now > this.sayT) { this.sayT = 0; this.say.classList.remove('on'); } if (this.page || s.phase === 'replay') return;
+    this.hudNow = s; this.net.update(s); if (s.phase === 'replay') this.syncReel(); if (this.sayT && now > this.sayT) { this.sayT = 0; this.say.classList.remove('on'); } if (this.page || s.phase === 'replay') return;
     this.put(this.speed, 'kmh', String(Math.round(Math.abs(s.speed) * 3.6))); if (s.say) { this.tell(s.say.text, s.say.good ? 'good' : 'bad'); s.say = null; }
     { const slow = Math.abs(s.speed) < 1.5; if (!slow) this.slowAt = 0; else if (!this.slowAt) this.slowAt = now; if ((slow && now - this.slowAt > 450) || !hides()) this.seenAt = Math.max(this.seenAt, now); this.el.classList.toggle('calm', now - this.seenAt > 1600); }
     this.drive.classList.toggle('film', !!s.cinema); { const k = Math.abs(s.speed) < 1.2 || s.gear < 0 ? 'back' : 'hand'; if (this.brake.dataset.does !== k) { this.brake.dataset.does = k; this.brake.replaceChildren(svg(ICON[k])); } }
-    { const c = s.chase, w = s.wear ?? 0; this.chaseEl.classList.toggle('on', !!c); if (c) { const m = c.hold > .05 ? 'hold' : c.hide > .02 ? 'hide' : ''; this.put(this.chaseT, 'ch', m === 'hold' ? 'تحرك!' : m === 'hide' ? 'كمّل، تضيعهم' : `${Math.round(c.near)} م`); this.chaseEl.dataset.now = m; this.chaseB.style.transform = `scaleX(${m === 'hold' ? c.hold : c.hide})`; for (let k = 0; k < 3; k++) this.chaseN.children[k].classList.toggle('on', k < c.level); } const d = w > .6 ? 'bad' : w > .3 ? 'worn' : ''; if (this.fix.dataset.wear !== d) this.fix.dataset.wear = d; }
+    { const c = s.chase, w = s.wear ?? 0; this.chaseEl.classList.toggle('on', !!c); if (c) { const m = c.hold > .05 ? 'hold' : c.hide > .02 ? 'hide' : ''; this.put(this.chaseT, 'ch', c.text ? c.text : m === 'hold' ? 'تحرك!' : m === 'hide' ? 'كمّل، تضيعهم' : `${Math.round(c.near)} م`); this.chaseEl.dataset.now = m; this.chaseB.style.transform = `scaleX(${m === 'hold' ? c.hold : c.hide})`; for (let k = 0; k < 3; k++) this.chaseN.children[k].classList.toggle('on', k < c.level); } const d = w > .6 ? 'bad' : w > .3 ? 'worn' : ''; if (this.fix.dataset.wear !== d) this.fix.dataset.wear = d; }
     { const z = s.hazard ?? 0; this.flash.classList.toggle('on', z > 0); this.flash.classList.toggle('lit', z > 1); }
     { const k = LIFTS.has(VEHICLE.id); this.lift.classList.toggle('has', k); this.lift.classList.toggle('ready', !!s.canLift || !!s.two); const t = s.two; this.leanEl.classList.toggle('on', !!t); if (t) { this.needle.style.transform = `translateX(${(t.lean * t.side * 46).toFixed(1)}cqw)`; this.leanEl.classList.toggle('risk', Math.abs(t.lean) > .55); if (!this.taught) { this.taught = true; this.tell('لف جهة المؤشر عشان توازنها', 'good'); } } }
     { const e = s.ended, k = e ? e.id + e.text : ''; if (k !== this.endAt) { this.endAt = k; this.endEl.classList.toggle('on', !!e); if (e) { const n = this.on.done().size, R = rank(n); this.endId = e.id; this.endEl.classList.toggle('bad', !e.good); this.endT.textContent = e.text; this.endS.textContent = e.good ? `${R.title} · ${n} من ${CHALLENGES.length}` : CHALLENGES.find(c => c.id === e.id)?.title ?? ''; this.endGone = now + 9000; } } if (this.endGone && now > this.endGone) { this.endGone = 0; this.endEl.classList.remove('on'); } }
     this.put(this.questT, 'qt', s.quest?.title ?? ''); const q = s.target; this.put(this.questV, 'qv', s.quest ? s.quest.text + (q ? ` · ${Math.round(q.distance / 10) * 10} م` : '') : ''); this.questEl.classList.toggle('on', !!s.quest);
     const o = s.offer ?? ''; if (o !== this.offerAt) { this.offerAt = o; const c = CHALLENGES.find(q => q.id === o); if (c) this.offer.replaceChildren(svg(ICON.flag), h('b', '', c.title)); this.offer.classList.toggle('on', !!c); }
     const D = s.drift, live = !!D && D.points > 40, over = !!D && !live && D.shown < 2.2; this.driftEl.classList.toggle('on', live || over); this.driftEl.classList.toggle('done', over); if (D && (live || over)) { this.put(this.driftN, 'dn', (live ? D.points : D.last).toLocaleString('en')); this.put(this.driftX, 'dx', live ? D.mult > 1 ? `×${D.mult}` : '' : D.record ? 'رقم جديد' : ''); }
-    const p = this.on.spot(); this.map.draw(p, p.goal, now, p.cops);
+    const p = this.on.spot(), D2 = this.on.online.duel; this.map.draw(p, p.goal, now, p.cops, D2 ? 300 : undefined); if (D2 !== this.duelWas) { this.duelWas = D2; this.el.classList.toggle('versus', !!D2); this.el.classList.toggle('police', D2?.team === 'cop'); this.flash.replaceChildren(svg(D2?.team === 'cop' ? ICON.siren : ICON.hazard)); this.flash.setAttribute('aria-label', D2?.team === 'cop' ? 'السفتي' : 'فليشر'); }
   }
 }
