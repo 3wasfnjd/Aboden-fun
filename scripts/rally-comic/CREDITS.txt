@@ -105,3 +105,8 @@ Both illustrations were created with OpenAI image generation for this game.
 The approved aboden-games-white.svg is unchanged. The shared Changa typeface is SIL OFL.
 Engine voices and ambience adapt this repository's scripts/rally procedural sound
 to the comic vehicles, road geometry and weather. No external recordings added.
+
+--- GMC Sierra, CC BY-NC 4.0 (non-commercial use only) ---
+"Gmc Sierra Work Truck" by Renafox (kryik1023), https://sketchfab.com/3d-models/gmc-sierra-work-truck-1fae2b50fbe14d2c98296a2560a38399
+Licence: https://creativecommons.org/licenses/by-nc/4.0/
+Changes: textures replaced by flat colours cut along their outlines, lettering and rust removed, tyres rounded, paint made changeable. Used in the Comic edition.
