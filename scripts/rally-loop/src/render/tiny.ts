@@ -1,0 +1,9 @@
+/** موديل خفيف للسيارات البعيدة: يجمع النقاط في مكعبات صغيرة ويرمي المثلثات اللي تنطوي. يُحسب مرة عند الفتح من موديل البعيد نفسه. */
+export function tiny(vb: Uint8Array, ib: Uint32Array, first: number, count: number, cell = .23): { vb: Uint8Array; ib: Uint32Array } {
+  const v = new DataView(vb.buffer, vb.byteOffset), f16 = (o: number) => { const h = v.getUint16(o, true), e = h >> 10 & 31, m = h & 1023; return (h & 32768 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + m / 1024) : m * 2 ** -24); };
+  const spot = new Map<string, number>(), made = new Map<string, number>(), from: number[] = [], place: number[] = [], ix: number[] = [], seen = new Set<string>();
+  const cls = (o: number) => { const a = v.getInt8(o + 8), b = v.getInt8(o + 9), c = v.getInt8(o + 10), x = Math.abs(a), y = Math.abs(b), z = Math.abs(c); return `${x > y && x > z ? a > 0 ? 0 : 1 : y > z ? b > 0 ? 2 : 3 : c > 0 ? 4 : 5},${v.getUint8(o + 15) >> 4},${(v.getUint8(o + 12) + v.getUint8(o + 13) + v.getUint8(o + 14)) >> 7}`; };
+  for (let i = first; i < first + count; i += 3) { const T: number[] = [], S: number[] = []; for (let k = 0; k < 3; k++) { const o = ib[i + k] * 20, p = [f16(o), f16(o + 2), f16(o + 4)].map(q => Math.round(q / cell)).join(); let s = spot.get(p); if (s === undefined) spot.set(p, s = ib[i + k]); S.push(s); const c = p + '|' + cls(o); let n = made.get(c); if (n === undefined) { made.set(c, n = from.length); from.push(ib[i + k]); place.push(s); } T.push(n); }
+    if (S[0] === S[1] || S[1] === S[2] || S[0] === S[2]) continue; const key = [...S].sort((a, b) => a - b).join(); if (seen.has(key)) continue; seen.add(key); ix.push(T[0], T[1], T[2]); }
+  const out = new Uint8Array(from.length * 20); from.forEach((a, n) => { out.set(vb.subarray(a * 20, a * 20 + 20), n * 20); out.set(vb.subarray(place[n] * 20, place[n] * 20 + 6), n * 20); }); return { vb: out, ib: new Uint32Array(ix) };
+}

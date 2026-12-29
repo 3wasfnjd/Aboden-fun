@@ -1,0 +1,9 @@
+// @ts-nocheck
+/** ملف الصدمات يفتح صح، وكل صوت يحتاجه المحرك موجود ويبدأ من ضربته، والصدمة تنسمع بقوتها */
+import { readFileSync, writeFileSync } from 'fs'; import { execFileSync } from 'child_process'; import { unpackClips } from '../src/audio/clips.ts'; import { Crash, SOUNDS } from '../src/audio/crash.ts'; import { C, EV, MADE } from '../src/audio/controls.ts'; import { FRAME } from '../src/audio/dsp.ts';
+let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok ' : 'BAD', n, x); };
+const c = await unpackClips(new Uint8Array(readFileSync('public/assets/audio/crash.pack')), ogg => { const o = execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], { input: ogg, maxBuffer: 1e9 }); return new Float32Array(new Uint8Array(o).buffer); });
+ok('all sounds there', SOUNDS.every(n => c.at[n]), SOUNDS.filter(n => !c.at[n]).join());
+for (const n of ['hit_car_soft', 'hit_car_mid', 'hit_car_hard', 'crumple_hard', 'hit_stone_hard']) { let late = 0; for (const [a, l] of c.at[n]) { let top = 0, at = 0; for (let i = 0; i < l; i++) top = Math.max(top, Math.abs(c.data[a + i])); while (Math.abs(c.data[a + at]) < top * .2) at++; late = Math.max(late, at / 48); } ok('starts at once ' + n, late < 25, late.toFixed(1) + ' ms'); }
+const all = []; for (const [name, what] of [['car', MADE.metal], ['wall', MADE.stone]]) { let was = 0; for (const s of [.12, .45, 1.1]) { const K = new Crash(); K.give(c); K.event(EV.crunch, s, .2, what); const x = new Float64Array(C.size); let e = 0, top = 0; for (let k = 0; k < 48000 * 1.6 / FRAME; k++) { K.frame(x); for (const v of K.body) { e += v * v; top = Math.max(top, Math.abs(v)); all.push(v * .5); } } const r = Math.sqrt(e / 76800); ok(`${name} ${s}`, r > was * 1.05 && top < 6, `rms ${r.toFixed(3)} peak ${top.toFixed(2)}`); was = r; } }
+writeFileSync('/tmp/crash_out.f32', Buffer.from(new Float32Array(all).buffer)); console.log(bad ? `${bad} BAD` : 'ALL OK');
