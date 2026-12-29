@@ -33,7 +33,7 @@ export const RAMPS: { name: string; p: number[][]; fly: boolean }[] = [
 export const END = 3430, PLAZA = 36, STATION = { x: 2620, y: 9411 }, TAAS = { x: 3790, y: 9530, h: 48 };
 const bell = (q: number) => q >= 1 ? 0 : (1 - q * q) ** 2;
 /** قوة الطعوس عند نقطة: صفر في المدينة وعلى الطريق والمحطة */
-export function sands(x: number, y: number): number { if (x < 2300) return 0; y = mod(y); const a = Math.max(Math.abs(y - RING) - 21, 0), d1 = Math.hypot(Math.max(x - END, 0), a), d2 = Math.hypot(Math.max(Math.abs(x - STATION.x) - 66, 0), Math.max(Math.abs(y - 9410) - 40, 0)), dx = x - TAAS.x, dy = y - TAAS.y; return .85 * sst(2300, 2650, x) * sst(16, 170, Math.min(d1 - (x > END ? PLAZA : 0), d2)) * (1 - .9 * bell(Math.hypot(dx / 270, dy / 270))); }
+export function sands(x: number, y: number): number { if (x < 2300) return 0; y = mod(y); const a = Math.max(Math.abs(y - RING) - 21, 0), d1 = Math.min(Math.hypot(Math.max(x - END, 0), a), Math.max(Math.hypot(x - END, y - RING) - PLAZA, 0)), d2 = Math.hypot(Math.max(Math.abs(x - STATION.x) - 66, 0), Math.max(Math.abs(y - 9410) - 40, 0)), dx = x - TAAS.x, dy = y - TAAS.y; return .85 * sst(2300, 2650, x) * sst(16, 170, Math.min(d1, d2)) * (1 - .9 * bell(Math.hypot(dx / 270, dy / 270))); }
 /** طعس التحدي وحده: وجهه الغربي أطول، والشرقي أوقف */
 export function taas(x: number, y: number): number { const dx = x - TAAS.x, dy = mod(y) - TAAS.y; return TAAS.h * bell(Math.hypot(dx / (dx < 0 ? 165 : 120), dy / 200)); }
 /** كم متر داخل أسفلت الدائري الشرقي والساحة والمحطة، برا المدينة */

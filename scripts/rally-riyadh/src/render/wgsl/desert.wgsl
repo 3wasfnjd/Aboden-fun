@@ -16,7 +16,7 @@ fn spot(p: vec2f) -> Spot { let y = loop_y(p.y); let k = floor((p.x - CITY_WEST)
 fn city_uv(s: Spot) -> vec2f { return vec2f((s.x - CITY_WEST) / CITY_WIDE, s.y / CITY); }
 fn bell(q: f32) -> f32 { return select(sq(1 - q * q), 0.0, q >= 1); }
 fn sands(p: vec2f) -> f32 {
-  if (p.x < 2300) { return 0.0; } let y = loop_y(p.y); let a = max(abs(y - RING) - 21, 0.0); let d1 = length(vec2f(max(p.x - END, 0.0), a)) - select(0.0, PLAZA, p.x > END); let d2 = length(vec2f(max(abs(p.x - STATION.x) - 66, 0.0), max(abs(y - 9410) - 40, 0.0)));
+  if (p.x < 2300) { return 0.0; } let y = loop_y(p.y); let a = max(abs(y - RING) - 21, 0.0); let d1 = min(length(vec2f(max(p.x - END, 0.0), a)), max(length(vec2f(p.x - END, y - RING)) - PLAZA, 0.0)); let d2 = length(vec2f(max(abs(p.x - STATION.x) - 66, 0.0), max(abs(y - 9410) - 40, 0.0)));
   return .85 * smoothstep(2300.0, 2650.0, p.x) * smoothstep(16.0, 170.0, min(d1, d2)) * (1 - .9 * bell(length(vec2f(p.x, y) - TAAS.xy) / 270));
 }
 fn taas(p: vec2f) -> f32 { let d = vec2f(p.x, loop_y(p.y)) - TAAS.xy; return TAAS.z * bell(length(vec2f(d.x / select(120.0, 165.0, d.x < 0), d.y / 200))); }
