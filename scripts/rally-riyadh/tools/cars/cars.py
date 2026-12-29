@@ -11,6 +11,18 @@ def scan(hue):
     return f
 def gmc(raw, lum, sat, p, n, wheel):
     beige = step(.10, .16, raw[:, 0] - raw[:, 2]) * step(.32, .42, lum) * step(.62, .50, sat) * (~wheel); up = p[:, 2] > 1.28; glass = step(.02, .06, raw[:, 2] - raw[:, 0]) * up * (p[:, 1] < 1.35) * (p[:, 1] > -.75) * (np.abs(n[:, 2]) < .93); return beige * (1 - glass), glass * 1.0
+def sierra(raw, lum, sat, p, n, wheel):
+    '''جمس سييرا الجديد: دهانه أفتح وزجاجه أزرق'''
+    b = raw[:, 2] - raw[:, 0]; glass = step(.0, .035, b) * step(1.20, 1.26, p[:, 2]) * (p[:, 1] < 1.15) * (p[:, 1] > -.86) * (np.abs(p[:, 0]) < 1.04) * ((p[:, 1] > -.30) | (p[:, 2] > 1.56)) * (np.abs(n[:, 2]) < .95) * step(.80, .72, lum); beige = step(.05, .10, -b) * step(.24, .36, lum) * step(.62, .50, sat) * (~wheel); return beige * (1 - glass), glass * 1.0
+def split_sierra(L, W):
+    '''الأنوار من لونها ومكانها في موديل بمادة وحدة'''
+    from PIL import Image
+    T = np.asarray(Image.open(f'{W}/tex.png')).astype(float) / 255; out = []
+    for name, mat, p, n, uv, t in L:
+        c = uv[t].mean(1) % 1; q = T[(c[:, 1] * (T.shape[0] - 1)).astype(int), (c[:, 0] * (T.shape[1] - 1)).astype(int)]; r, g, b = q.T; a = p[t].mean(1) * 5.2; x, y, h = np.abs(a[:, 0]), a[:, 2] - .207, a[:, 1]; m = np.full(len(t), 'gmc', object)
+        m[(r > .34) & (r > g * 1.7) & (r > b * 1.6) & (y < -2.05) & (x > .72) & (h > .75)] = 'tail'; m[(y > 1.93) & (x > .62) & (h > .80) & (h < 1.32) & (b > .50) & (b >= r - .03)] = 'head'
+        for k in np.unique(m): out.append((name, k, p, n, uv, t[m == k]))
+    return out
 # ---- هايلكس غمارة: الموديل بدون صور، وكل قطعة لها اسم
 def hilux09(name, mat, p):
     n = name.replace('DesireFX.COM_', ''); n = n.split('__0')[0]; x = p[:, 2]; hi = x.max()
@@ -74,5 +86,5 @@ CARS = {
  'hilux09': dict(turn=[[0, 0, 1], [0, -1, 0], [1, 0, 0]], named=hilux09, mid=(930.75 - 889) * .004514, axle=683.5 / 2 * .004514, half=165.5 * .004514, r=.364, wide=.20, scale=.004514, drop=('drop',), glass=('windows', 'lens'), lamps={'tail': 'tail', 'head': 'head'}, split=.45, body=('paint',), tyres=('tyre',), loss=1.3,
   mat={'paint': PAINT, 'rim': ((.50, .50, .50), .38, .55, 0, 0), 'tyre': RUBBER, 'black': PLASTIC, 'chrome': CHROME, 'tail': RED, 'amber': ORANGE, 'head': CLEAR, 'dash': inn(DARK), 'seat': inn((.13, .125, .12), .85)}),
  'hilux83': dict(split_by=split83, mid=.32, axle=1.435, half=.885, r=.365, wide=.24, scale=1, cut=1.06, loose=True, drop=('drop',), glass=('windows',), lamps={'tail': 'tail', 'head': 'head'}, split=.3, body=(), texture=hilux83, wheels=('hilux09', 1.22), flat=('rim', 'tyre', 'black', 'chrome'), tyres=('tyre',), mat={'rim': ((.60, .59, .56), .36, .15, .4, 0), 'tyre': RUBBER, 'black': PLASTIC, 'chrome': CHROME, 'trim': (P, .5, 0, 0, 0), 'gear': (P, .5, 0, 0, 0), 'tail': RED, 'head': CLEAR}, loss=1.3),
- 'gmc': dict(mid=.197 * 1.05, axle=1.468 * 1.05, half=.94 * 1.05, r=.4545 * 1.05, wide=.24, scale=1.05, cut=1.04, skip=('GMC',), glass=(), body=(), texture=scan(gmc), mat={'gmc': (P, .5, 0, 0, 0), 'well': PLASTIC}, loss=1.5),
+ 'gmc': dict(split_by=split_sierra, mid=.207, axle=1.527, half=.979, r=.473, wide=.25, scale=5.2, cut=1.05, fine=('gmc',), loose=True, glass=(), lamps={'tail': 'tail', 'head': 'head'}, split=0, body=(), texture=scan(sierra), mat={'gmc': (P, .5, 0, 0, 0), 'tail': RED, 'head': CLEAR}, loss=1.5),
 }

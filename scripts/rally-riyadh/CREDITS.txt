@@ -61,7 +61,7 @@ SOFTWARE.
 "Toyota Land Cruiser J200 2017" by David_Holiday, https://sketchfab.com/3d-models/374e85a6e18743429f6d9c0e7bbffb3c
 Licence: https://creativecommons.org/licenses/by/4.0/
 Changes: triangles reduced, surfaces unwrapped again, materials, textures and light maps made for this game.
-GMC and Haval models, trees, water tank, pump and fence: Aboden Games.
+New GMC Sierra (generated model, Tripo; wheels straightened) and Haval models, trees, water tank, pump and fence: Aboden Games.
 
 --- Shemaghs ---
 Six models supplied by Aboden Games, fitted to the driver.
