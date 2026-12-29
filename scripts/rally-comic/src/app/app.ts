@@ -56,17 +56,25 @@ export class App {
 
   // ---------------------------------------------------------------- start
   async start() {
-    try { await this.load(); this.begin(); setTimeout(() => this.files.tidy(), 3000); } catch (e) { this.fail(e); }
+    try {
+      await this.load();
+      this.begin();
+      if (this.dead) return;
+      setTimeout(() => this.sound.background(this.files), 350);
+      setTimeout(() => this.files.tidy(), 3000);
+    } catch (e) {
+      this.fail(e);
+    }
   }
   private fail(e: unknown) {
     console.error(e); window.__fail = e instanceof Unsupported ? e.message : e instanceof Error ? e.stack || e.message : String(e); this.stop();
-    if (e instanceof Unsupported) this.ui?.unsupported(e.message); else this.ui?.fatal('The game could not be started', /^Error: \d{3} /.test(String(e)) ? 'A part of the game did not arrive. Check the connection and load the page again.' : String(e instanceof Error ? e.message : e));
+    if (e instanceof Unsupported || (e instanceof Error && e.message === 'no WebGL2')) this.ui?.unsupported(e.message); else this.ui?.fatal('The game could not be started', /^Error: \d{3} /.test(String(e)) ? 'A part of the game did not arrive. Check the connection and load the page again.' : String(e instanceof Error ? e.message : e));
   }
   private lost(reason: string) { if (this.dead) return; window.__fail = 'device lost: ' + reason; this.stop(); this.ui?.deviceLost(reason); }
   private stop() { this.dead = true; cancelAnimationFrame(this.raf); this.sound.hide(true); }
 
   private async load() {
-    const p = this.p, loading = new Loading((x, step, detail) => this.ui?.loading(x, step, detail), () => this.files.note, () => this.files.online); this.times = loading.times; const loader = this.files; this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost('webgl'); }); loader.onProgress = loading.arrived; await loader.init();
+    const p = this.p, loading = new Loading((x, step, detail) => this.ui?.loading(x, step, detail), () => this.files.note, () => this.files.online, p.audio); this.times = loading.times; const loader = this.files; this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost('webgl'); }); loader.onProgress = loading.arrived; await loader.init(p.audio);
     const track = this.track = await loading.run('Stage', 2, async () => { if (DESERT) { await nextFrame(); return (WORLD ? new World() : new DesertTrack()).as; } const [a, b] = await Promise.all([loader.pack('stage/track.pack'), loader.pack('stage/run.pack')]); return Track.from(a, b); });
     const S = this.scene = new Scene(this.canvas, track, p, { w: p.w, h: p.h }); this.stats = new Stats(S.R as any, this.pace); this.hooks();
     if (WORLD) (track as unknown as { gates: unknown }).gates = new Challenges(track as unknown as World).gates; await Promise.all([S.load(loader, loading), p.audio ? loading.tryRun('Sound', 1, () => this.sound.load(loader)) : null]);
@@ -77,7 +85,9 @@ export class App {
   /** Everything that will be drawn is drawn once behind the loading screen: shaders are compiled, textures arrive, buffers get their size. */
   private async warmUp(tell: (done: number) => void) {
     const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: [number, Settings['quality'] | null, typeof G.camera][] = this.p.test ? [[Math.max(this.p.s ?? 20, 11), null, 'chase']] : DESERT ? [[MAP.start + 30, null, 'chase'], [MAP.start + 160, null, 'chase']] : [[20, null, 'chase'], [520, null, 'chase'], [560, null, 'chase'], [900, null, 'trackside'], [1200, null, 'chase'], [1200, null, 'trackside'], [60, null, 'trackside']];
-    let n = 0; const steps = places.length + 4; if (WORLD) places.push([0, null, 'chase']); for (const [s, , cam] of places) { tell(n++ / steps); if (WORLD) { G.start(); G.spawn((['yard', 'kingdom', 'olaya'] as Place[])[n % 3]); } else G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
+    let n = 0; if (WORLD) places.push([0, null, 'chase']);
+    const steps = places.length + (this.pace.fixed === null ? 4 : 1);
+     for (const [s, , cam] of places) { tell(n++ / steps); if (WORLD) { G.start(); G.spawn((['yard', 'kingdom', 'olaya'] as Place[])[n % 3]); } else G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
     await this.calibrate(() => tell(n++ / steps)); if (this.dead) return; this.choose(); this.preset(); G.camera = this.p.cam ?? 'chase'; G.toMenu(); S.restart(G);
     // the pictures in the size that was chosen
     for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.pace.size, this.pace.scale, performance.now()); S.draw(G, G.hud, this.settings, this.time, 1 / 60); await S.done(); }
@@ -142,15 +152,15 @@ export class App {
     const sized = S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, now); if (sized) this.settle = SETTLE;
     // in the pause the picture stays as it is; it is drawn again only when something has changed
     const paused = h.phase === 'pause'; if (this.skyAt !== changed.n) { this.skyAt = changed.n; this.settle = Math.max(this.settle, 14); } if (paused && this.settle <= 0) { this.lastDraw = 0; if (p.stats) this.stats.show(now); return; } if (paused) this.settle--; const step = paused ? 0 : dt * G.flow; this.time += step; S.frame.flow = G.flow;
-    G.open = S.draw(this.moment(G), h, this.settings, this.time, step).tanY; if (this.tape.on) this.tape.frame(this.canvas); this.sent(); const cpu = performance.now() - t0, ms = this.lastDraw ? now - this.lastDraw : real; this.lastDraw = now; const T = S.R.timer.ms, gpu = T['(gpu)'] ?? 0; this.stats.add(ms, cpu, gpu, G.car.s);
+    G.open = S.draw(this.moment(G, dt), h, this.settings, this.time, step).tanY; if (this.tape.on) this.tape.frame(this.canvas); this.sent(); const cpu = performance.now() - t0, ms = this.lastDraw ? now - this.lastDraw : real; this.lastDraw = now; const T = S.R.timer.ms, gpu = T['(gpu)'] ?? 0; this.stats.add(ms, cpu, gpu, G.car.s);
     if (!paused) { this.pace.step(gpu, ms, now, h.phase === 'menu' || h.phase === 'finish' || h.phase === 'countdown' || G.view.cut, h.phase === 'replay' ? 'replay' : 'seat'); if (this.pace.relearn()) this.finer(); this.slow(ms); } if (p.stats) this.stats.show(now, `${h.phase} s ${G.car.s.toFixed(1)}  d ${G.car.d.toFixed(2)}  ${(G.car.speed * 3.6).toFixed(0)} km/h`); if (++this.pictures === p.frames) this.ready();
   }
 
   /** ?ghost=12: it stands there and does not move */
   private parked: CarState | null = null; /** الورشة: الكاميرا تدور حول السيارة */ private room: { a: number; want: number; idle: number; /** قريب من السائق */ near: boolean; n: number } | null = null;
   /** ?out=200&dist=6&up=1.6: another camera, degrees around the car (0 = in front of it) */
-  private moment(g: Moment): Moment {
-    const r = this.room; if (r) { const dt = 1 / 60; r.idle += dt; if (r.near) r.want = Math.max(-100, Math.min(-12, r.want)); else if (r.idle > 0) r.want += 9 * dt; r.n += ((r.near ? 1 : 0) - r.n) * .08; let e = r.want - r.a; e -= Math.round(e / 360) * 360; r.a += e * .08; const c = g.car, a = r.a * Math.PI / 180 + c.yaw, n = r.n, D = 6.4 - 4.1 * n, side = -1.25 + .87 * n, V = VEHICLE.driver, hx = (V[0] - .365) * n, hy = (V[1] - .38) * n, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sx = Math.cos(a) * side + cs * hx + sn * hy, sy = -Math.sin(a) * side - sn * hx + cs * hy, x = c.x + Math.sin(a) * D + sx, y = c.y + Math.cos(a) * D + sy, h = .85 + (1.08 + V[2] - .85) * n, z = c.z + h + .9 - .72 * n; mat4.lookAlong(this.outside, [x, y, z], [c.x + sx - x, c.y + sy - y, c.z + h - z], [0, 0, 1]); return { car: c, events: g.events, weather: g.weather, damage: g.damage, ghost: null, ghostShow: 0, view: { mode: 'free', matrix: this.outside, fov: 46 - 14 * n, inCar: null, car: g.view.car, cut: g.view.cut } }; }
+  private moment(g: Moment, dt = 1 / 60): Moment {
+    const r = this.room; if (r) { const follow = 1 - Math.pow(.92, dt * 60); r.idle += dt; if (r.near) r.want = Math.max(-100, Math.min(-12, r.want)); else if (r.idle > 0) r.want += 9 * dt; r.n += ((r.near ? 1 : 0) - r.n) * follow; let e = r.want - r.a; e -= Math.round(e / 360) * 360; r.a += e * follow; const c = g.car, a = r.a * Math.PI / 180 + c.yaw, n = r.n, D = 10.3 - 8 * n, side = -1.74 + 1.36 * n, V = VEHICLE.driver, hx = (V[0] - .365) * n, hy = (V[1] - .38) * n, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sx = Math.cos(a) * side + cs * hx + sn * hy, sy = -Math.sin(a) * side - sn * hx + cs * hy, x = c.x + Math.sin(a) * D + sx, y = c.y + Math.cos(a) * D + sy, h = .85 + (1.08 + V[2] - .85) * n, z = c.z + h + .9 - .72 * n; mat4.lookAlong(this.outside, [x, y, z], [c.x + sx - x, c.y + sy - y, c.z + h - z], [0, 0, 1]); return { car: c, events: g.events, weather: g.weather, damage: g.damage, ghost: null, ghostShow: 0, view: { mode: 'free', matrix: this.outside, fov: 46 - 14 * n, inCar: null, car: g.view.car, cut: g.view.cut } }; }
     const p = this.p, ghost = this.parked ?? g.ghost, ghostShow = this.parked ? 1 : g.ghostShow; if (p.out === null) return this.parked ? { car: g.car, events: g.events, weather: g.weather, damage: g.damage, ghost, ghostShow, view: g.view } : g; const c = g.car, a = p.out * Math.PI / 180 + c.yaw, x = c.x + Math.sin(a) * p.dist, y = c.y + Math.cos(a) * p.dist, z = c.z + p.up; mat4.lookAlong(this.outside, [x, y, z], [c.x - x, c.y - y, c.z + .6 - z], [0, 0, 1]); return { car: g.car, events: g.events, weather: g.weather, damage: g.damage, ghost, ghostShow, view: { mode: 'free', matrix: this.outside, fov: g.view.fov, inCar: null, car: g.view.car, cut: g.view.cut } };
   }
 
@@ -167,7 +177,7 @@ export class App {
   /** سيارة ثانية بدون إعادة فتح: تُحمّل والقديمة ظاهرة، ثم تتبدل في لقطة وحدة */
   private async change(id: string, tell: (x: number) => void): Promise<boolean> {
     const v = VEHICLES.find(q => q.id === id); if (!v || this.changing) return false; if (v.id === VEHICLE.id) return true; this.changing = true;
-    // تنزل ملفاتها والقديمة ظاهرة، ثم تتفرغ صور القديمة (تصير ظل رمادي لحظة) وبعدها تتحمل الجديدة: الذاكرة تشيل سيارة وحدة بس
+    // لا نفك مجسم السيارة الحالية إلا إذا اكتمل بديلها.
     try { await this.files.folder(v.folder, x => tell(x * .8)); const H = this.scene.hero, m = await H.loadCar(this.files, v.folder); this.files.release(); if (this.dead) return false; useVehicle(id); H.useCar(m); this.game!.refit(); this.scene.restart(this.game!); tell(1); return true; } catch (e) { console.warn('car stays:', String(e)); return false; } finally { this.changing = false; }
   }
   /** شماغ ثاني للسائق: يُحمّل والأول ظاهر ثم يتبدل. لو ضغط أكثر من واحد بسرعة، يمشي الأخير */

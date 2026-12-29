@@ -1,8 +1,8 @@
 {
-  "name": "rallybench",
+  "name": "ezbin-comic",
   "version": "1.0.0",
   "private": true,
-  "description": "One rally stage in your browser, WebGPU without a game engine",
+  "description": "ازبن كوميك • الرياض • WebGL 2",
   "license": "MIT",
   "author": "Matthew Abides (https://x.com/matthewabides)",
   "homepage": "https://github.com/matthewthedude/rallybench",
@@ -17,12 +17,9 @@
   "scripts": {
     "dev": "vite --port 5199 --strictPort",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && node tools/manifest.mjs dist/assets drop=car_dummy && node tools/check_release.mjs dist",
-    "preview": "vite preview --port 5198 --strictPort",
-    "shot": "node tools/shot.mjs",
-    "bench": "node tools/bench.mjs",
-    "drive": "node tools/drive.mjs",
-    "compare": "python3 tools/compare.py"
+    "test": "node --experimental-transform-types --test test/*.ts",
+    "build": "npm run typecheck && vite build && node tools/stage.mjs && node tools/manifest.mjs dist/assets",
+    "preview": "vite preview --port 5198 --strictPort"
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.74",

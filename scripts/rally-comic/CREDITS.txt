@@ -1,4 +1,4 @@
-رالي الغابة — نسخة جوال معدّلة
+ازبن كوميك — نسخة الرياض للجوال
 
 Based on "Trollvei 84" by @matthewabides (https://x.com/matthewabides)
 https://github.com/matthewthedude/rallybench
@@ -97,3 +97,11 @@ skid.mp3 from Starter Kit Racing, Copyright (c) 2023 Kenney, Copyright (c) 2026 
 --- Riyadh map, ODbL ---
 Streets, building outlines and parks: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright (Open Database License 1.0)
 Changes: turned, cleaned, simplified; heights, facades and most details added by us. The derived data is in src/world/city_data.ts and public/assets/city.
+
+--- Ezbin Comic edition ---
+brand/chase.webp is AI-assisted cover art adapted from the supplied Ezbin poster.
+brand/roof.webp is an original AI-generated illustration of a Riyadh rooftop.
+Both illustrations were created with OpenAI image generation for this game.
+The approved aboden-games-white.svg is unchanged. The shared Changa typeface is SIL OFL.
+Engine voices and ambience adapt this repository's scripts/rally procedural sound
+to the comic vehicles, road geometry and weather. No external recordings added.

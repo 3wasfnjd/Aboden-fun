@@ -46,10 +46,12 @@ export const CHALLENGES: Challenge[] = [
   { id: 'qimam', place: 'thumamah', title: 'قمم الثمامة', text: 'مر على ٤ قمم، والسهم يدلّك', kind: 'peaks', goal: 4, hard: 3, at: 2 },
   { id: 'fly', place: 'thumamah', title: 'طيران', text: 'خلّ الكفرات بالهواء ثانية كاملة في قفزة وحدة', kind: 'air', goal: 1, hard: 2, at: 3 },
   { id: 'kashta', place: 'thumamah', title: 'كشتة الثمامة', text: 'من الدائري الشمالي إلى الثمامة قبل يخلص الوقت', kind: 'run', goal: 1, hard: 2, time: 75, at: 4 },
+  { id: 'rainline', place: 'highway', title: 'بين قطرات المطر', text: 'تجاوز ٦ سيارات بالمطر من دون صدام', kind: 'pass', goal: 6, hard: 2, clean: true, wx: 'rain', hour: 'dusk', at: 1410 },
+  { id: 'neon', place: 'olaya', title: 'أنوار العليا', text: 'اجمع ١٢ ثانية درفت بالهايلكس الغمارة ليلًا', kind: 'total', goal: 12, hard: 3, car: 'hilux09', wx: 'clear', hour: 'night', at: 3100 },
   { id: 'olski', place: 'olaya', title: 'ربع العليا', text: 'امش ٣٠٠ متر على كفرين في شارع العليا', kind: 'skiDist', goal: 300, hard: 3, car: 'lj70', at: 700 },
 ];
 /** لقبك على قد ما خلصت */
-export const RANKS: [number, string][] = [[0, 'توه يتعلم'], [3, 'راعي طارة'], [8, 'مطنوخ العليا'], [11, 'ذيب الرياض'], [15, 'هامور الساحة'], [CHALLENGES.length, 'أسطورة عبودين']];
+export const RANKS: [number, string][] = [[0, 'توه يتعلم'], [3, 'راعي طارة'], [8, 'مطنوخ العليا'], [11, 'ذيب الرياض'], [15, 'هامور الساحة'], [24, 'أسطورة عبودين'], [CHALLENGES.length, 'أسطورة الرياض']];
 export const rank = (n: number) => { let k = 0; while (k + 1 < RANKS.length && n >= RANKS[k + 1][0]) k++; return { title: RANKS[k][1], next: RANKS[k + 1]?.[0] ?? 0 }; };
 const KEY = 'aboden.riyadh.done', wrap = (a: number) => a - Math.round(a / 6.283185307) * 6.283185307, DEG = 57.29578;
 export interface Goal { x: number; y: number; z: number; /** نصف قطر الدائرة على الأرض */ r: number }

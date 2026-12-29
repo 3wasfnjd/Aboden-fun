@@ -1,0 +1,155 @@
+/* غلاف العدد، ثم نفس الحبر والشريط المائل داخل اللعبة */
+:root {
+  --ink:#100f28;
+  --paper:#fff6de;
+  --sign:#ff7045;
+  --sun:#ffcf43;
+  --aqua:#61e7f4;
+  --dots:radial-gradient(#a69cff20 18%,transparent 22%) 0 0/7px 7px;
+}
+.load {
+  position:fixed; inset:0; overflow:hidden; isolation:isolate;
+  background:var(--ink); color:var(--paper); font:700 4.4vmin/1.25 Changa,sans-serif;
+  z-index:5; transition:opacity .4s;
+}
+.load.gone {opacity:0; pointer-events:none}
+.load .poster {
+  position:absolute; width:100%; height:100%; object-fit:cover; object-position:45% 43%;
+  animation:roll-in 7s cubic-bezier(.18,.7,.4,1) both;
+}
+@keyframes roll-in {from {transform:scale(1.062) translateX(-.7%)}}
+.load .logo {
+  position:absolute; top:4vmin; right:calc(var(--sr) + 5vmin);
+  height:18vmin; filter:drop-shadow(0 2px 4px var(--ink));
+}
+.load h1.title {
+  position:absolute; left:calc(var(--sl) + 13vmin); top:5vmin;
+  margin:0; transform:rotate(-8deg) skewX(-10deg);
+  font:800 min(27vmin,13vw)/1 Changa,sans-serif;
+  color:#fff6d9; -webkit-text-stroke:.069em var(--ink); paint-order:stroke fill;
+  filter:drop-shadow(-.023em .036em var(--ink)) drop-shadow(-.029em .025em #ff4d46);
+}
+.load .title span {
+  position:absolute; right:-38%; bottom:-31%; padding:.03em .63em .10em;
+  background:var(--sun); color:var(--ink); -webkit-text-stroke:0;
+  font-size:.24em; border:.1em solid var(--ink); line-height:1.2;
+  transform:rotate(4deg); box-shadow:-.12em .11em var(--ink);
+}
+.load .foot {
+  position:absolute; display:flex; gap:2.4vmin; align-items:center;
+  padding:1.65vmin calc(6vmin + var(--sr)) calc(1.65vmin + var(--sb)) calc(6vmin + var(--sl));
+  bottom:0; left:0; right:0; background:var(--dots),#0c0a22f5;
+  border-top:.45vmin solid #09081c;
+}
+.load .step {white-space:nowrap; min-width:7em; text-align:left}
+.load .pct {min-width:3em; color:var(--sun); font-size:1.2em; font-weight:800; text-align:right}
+.load .track {width:auto; flex:1; background:#413455; height:2.1vmin; border-radius:0; transform:skewX(-23deg)}
+.load .track i {
+  background:repeating-linear-gradient(90deg,transparent 0 4vmin,#100e2766 4vmin 4.5vmin),
+    linear-gradient(90deg,#ff415b,#ff9d28,#fff176);
+  transform-origin:right; transition:transform .24s ease-out;
+}
+.load .small {position:absolute; bottom:13vmin; text-align:center; width:100%; background:#100f28d9}
+.ui .turn {background:var(--dots),radial-gradient(ellipse at bottom,#552153,var(--ink) 70%);color:var(--sun)}
+@media (orientation:portrait) {
+  .ui .load:not(.gone) ~ .turn {display:none}
+  .load .poster {object-position:63% center; height:78%; top:9%; mask-image:linear-gradient(transparent,#000 19% 89%,transparent)}
+  .load h1.title {top:5%; left:8vmin; font-size:27vmin}
+  .load .foot {bottom:3%;padding-inline:4vmin}
+  .load .step {min-width:0}
+}
+.ui .menu {
+  background:linear-gradient(180deg,#1209263d,transparent 25% 70%,#120923bf);
+}
+.menu .cars {top:4.2vmin; pointer-events:none}
+.menu .garage {
+  gap:1.25vmin; transform:rotate(-2deg); pointer-events:auto;
+  filter:drop-shadow(-.7vmin .9vmin 0 var(--ink));
+}
+.menu .garage .name {
+  min-width:clamp(130px,42vmin,31vw); padding:.4vmin 4.8vmin 1vmin;
+  gap:0; background:var(--dots),var(--ink); transform:skew(-10deg);
+  border:.55vmin solid var(--paper); position:relative;
+}
+.menu .garage b {
+  display:block; color:var(--paper); font-size:clamp(19px,7.5vmin,4vw)!important;
+  text-shadow:none!important; font-style:normal; white-space:nowrap;
+}
+.menu .garage .tag {margin:0; font-size:3.55vmin; color:var(--sun); font-weight:700}
+.menu .garage .dots {position:absolute; top:calc(100% + 1.15vmin); gap:1vmin}
+.menu .garage .dots i {background:var(--ink); height:1vmin; width:2.65vmin; transform:none}
+.menu .garage .dots .on {background:var(--aqua);width:5.3vmin}
+.menu .garage .track {position:absolute;bottom:0;width:100%;border-radius:0}
+.menu .garage .tool {
+  width:max(44px,11vmin); height:max(44px,11vmin);
+  border-radius:3px; transform:skew(-10deg); box-shadow:none!important;
+  background:var(--sun)!important; border:.65vmin solid var(--ink); color:var(--ink);
+}
+.menu .garage .tool svg {stroke-width:6}
+.menu .garage.busy .name {border-color:var(--aqua)}
+@media (prefers-reduced-motion:no-preference) {
+  .menu .garage:not(.busy) .name {animation:stamp .24s ease-out}
+  @keyframes stamp {
+    from {transform:translateY(-.4em) skew(-10deg); opacity:.45}
+    to {transform:translateY(0) skew(-10deg); opacity:1}
+  }
+}
+.menu button.rank {
+  top:5vmin; right:calc(6vmin + var(--sr)); min-height:max(42px,10vmin);
+  color:var(--paper); font-size:3.65vmin; gap:1.5vmin; padding-inline:3.2vmin!important;
+  background:var(--ink)!important; clip-path:none; transform:skew(-9deg);
+  border-bottom:.65vmin solid var(--sign);
+}
+.menu .rank svg {color:var(--sun);fill:currentColor}
+.menu .rank span {opacity:1;color:var(--aqua);font-weight:700}
+.menu .low {bottom:calc(5vmin + var(--sb));left:calc(5vmin + var(--sl));right:calc(5vmin + var(--sr))}
+.menu .low .tabs {
+  clip-path:none; padding-inline:0; gap:1.2vmin; background:transparent;
+  filter:drop-shadow(-.55vmin .7vmin 0 #0e0d25); transform:skewX(-8deg);
+}
+.menu .tab {
+  background:var(--dots),var(--ink); border:.48vmin solid #fff2d9cf;
+  min-width:min(20vmin,10.8vw); padding:1.2vmin 1.5vmin!important; gap:.3vmin;
+  font-size:clamp(12px,3.56vmin,2vw)!important; color:var(--paper);
+}
+.menu .tab svg {width:8vmin; height:8vmin; color:var(--aqua)}
+.menu .tab:first-child svg {color:var(--sun)}
+.menu .tab>* {transform:skewX(8deg)}
+.menu .low .big.go {
+  min-width:min(24vw,50vmin); min-height:max(46px,16vmin);
+  padding:.1em .6em!important; color:var(--ink)!important; font-size:8.8vmin!important;
+  transform:skewX(-10deg) rotate(-2deg); font-style:normal; clip-path:none;
+  background:linear-gradient(170deg,#ffdf52 62%,#ffb635 63%)!important;
+  box-shadow:-.85vmin 1vmin var(--sign),-1.6vmin 1.7vmin var(--ink);
+  border:.8vmin solid var(--ink); text-shadow:none; display:flex;
+  align-items:center; justify-content:center; gap:.5em;
+}
+.menu .low .go::after {
+  content:'';width:.65em;height:.6em;
+  background:currentColor; clip-path:polygon(0 50%,50% 0,50% 45%,100% 0,100% 100%,50% 55%,50% 100%);
+}
+.menu .low .go:active,.menu .tab:active,.menu .tool:active {filter:brightness(1.28);translate:0 2px}
+.ui .side {background:var(--dots),linear-gradient(220deg,#13142bfa,#251535fa)!important}
+.side.work .head h2 {color:var(--sun);transform:rotate(-3deg)}
+.ui .drive .pad:not(.on),.ui .drive .tool:not(.on),.ui .drive .wheel {background:#0d0c29a3!important}
+.ui .drive .pad.gas:not(.on) {color:#ffde60;box-shadow:inset 0 0 0 2px #ffde60cc!important}
+.ui .drive .pad.drift:not(.on) {color:#75f1ff;box-shadow:inset 0 0 0 2px #72e6f6cc!important}
+.drive .kmh {color:#fff8e5;text-shadow:0 2px #0b081c;-webkit-text-stroke:.09em #100d27;paint-order:stroke fill}
+@media (max-aspect-ratio:18/10) {
+  .menu .rank b {display:none}
+  .menu .garage .name {min-width:28vw;padding-inline:2vmin}
+  .menu .rank {padding-inline:2.5vmin!important}
+}
+@media (max-aspect-ratio:3/2) {
+  .menu .garage {margin-right:17vw}
+  .menu .low .tabs {gap:.6vmin}
+  .menu .low .tab {min-width:11vw;padding-inline:.8vmin!important}
+}
+@media (prefers-reduced-motion:reduce) {
+  .load,.load *,.ui .menu * {animation:none!important;transition:none!important}
+}
+.drive .quest-now.on {
+  color:var(--paper); padding:.22em .68em .35em; background:#100f28dc;
+  border-inline-start:.24em solid var(--aqua); border-radius:2px;
+}
+.drive .quest-now b {color:var(--sun)}

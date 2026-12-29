@@ -12,9 +12,34 @@ export class Programs {
     const g = this.g; for (const { p, name, q, s } of this.wait) { if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(`${name}: ${s.map(x => g.getShaderInfoLog(x)).join('\n')} ${g.getProgramInfoLog(p)}`); s.forEach(x => g.deleteShader(x)); const b = g.getUniformBlockIndex(p, block); if (b < 4e9) g.uniformBlockBinding(p, b, 0); g.useProgram(p); const n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i)!, k = a.name.replace(/\[0\]$/, ''), l = g.getUniformLocation(p, a.name); if (!l) continue; q.u[k] = l; if (k in units) g.uniform1i(l, units[k]); } } this.wait = [];
   }
 }
+// VAOs alone do not own the lifetime of their GPU buffers.
+const owned = new WeakMap<WebGLVertexArrayObject, WebGLBuffer[]>();
+export function releaseArray(g: GL, vao: WebGLVertexArrayObject) {
+  g.deleteVertexArray(vao);
+  for (const buffer of owned.get(vao) ?? []) g.deleteBuffer(buffer);
+  owned.delete(vao);
+}
+
 /** مصفوفة نقاط بفهارسها: [مكانها، عددها، نوعها، موزونة، إزاحتها] */
 export function array(g: GL, v: ArrayBufferView, i: Uint32Array | null, stride: number, at: [number, number, number, boolean, number][]): WebGLVertexArrayObject {
-  const a = g.createVertexArray()!; g.bindVertexArray(a); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, v, g.STATIC_DRAW); for (const [k, n, t, w, o] of at) { g.enableVertexAttribArray(k); g.vertexAttribPointer(k, n, t, w, stride, o); } if (i) { g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, i, g.STATIC_DRAW); } g.bindVertexArray(null); return a;
+  const a = g.createVertexArray()!;
+  const buffers: WebGLBuffer[] = [];
+  owned.set(a, buffers);
+  const upload = (target: number, data: ArrayBufferView) => {
+    const buffer = g.createBuffer()!;
+    buffers.push(buffer);
+    g.bindBuffer(target, buffer);
+    g.bufferData(target, data, g.STATIC_DRAW);
+  };
+  g.bindVertexArray(a);
+  upload(g.ARRAY_BUFFER, v);
+  for (const [k, n, t, w, o] of at) {
+    g.enableVertexAttribArray(k);
+    g.vertexAttribPointer(k, n, t, w, stride, o);
+  }
+  if (i) upload(g.ELEMENT_ARRAY_BUFFER, i);
+  g.bindVertexArray(null);
+  return a;
 }
 export function texture(g: GL, o: { w: number; h: number; data: ArrayBufferView | null; kind?: 'rgba8' | 'rg8' | 'r16f'; mips?: boolean; clamp?: boolean; near?: boolean }): WebGLTexture {
   const t = g.createTexture()!, n = o.mips ? Math.floor(Math.log2(Math.max(o.w, o.h))) + 1 : 1, [f, a, b] = o.kind === 'rg8' ? [g.RG8, g.RG, g.UNSIGNED_BYTE] : o.kind === 'r16f' ? [g.R16F, g.RED, g.FLOAT] : [g.RGBA8, g.RGBA, g.UNSIGNED_BYTE]; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texStorage2D(g.TEXTURE_2D, n, f, o.w, o.h); if (o.data) g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, o.w, o.h, a, b, o.data); const l = o.near ? g.NEAREST : g.LINEAR; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, l); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, o.mips ? g.LINEAR_MIPMAP_LINEAR : l); if (o.clamp) for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE); if (o.mips) g.generateMipmap(g.TEXTURE_2D); return t;

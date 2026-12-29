@@ -1,20 +1,36 @@
 /** One number for everything that happens before the start: bytes that have arrived and work that is done, with the name of what is still missing. */
 
 /** Name of the part that a file belongs to, for the loading screen. */
-const PARTS: [RegExp, string][] = [[/^stage\/(road|tex|litter)/, 'Road'], [/^stage\/(land|props)/, 'Land'], [/^stage\/(scatter)|^veg\//, 'Forest'], [/^stage\/(light|ground)|^sky\//, 'Light'], [/^stage\//, 'Stage'], [/^car\//, 'Car'], [/^rain\//, 'Rain'], [/^audio\//, 'Sound'], [/^grade\//, 'Film']];
+const PARTS: [RegExp, string][] = [
+  [/^(desert|city|fonts)\//, 'Land'], [/^audio\//, 'Sound'], [/\/(car|man)\.pack$/, 'Car'],
+];
 export const partOf = (file: string) => PARTS.find(p => p[0].test(file))?.[1] ?? '';
 
 interface Job { name: string; weight: number; /** 0 … 1 */ done: number; running: boolean }
 
 /** Everything that has to be done before the start, with the time that it takes in comparison. It is known from the beginning, so that the figure moves evenly and does not stand at 99 % while the longest work is still to come. */
-const PLAN: [string, number][] = [['Stage', .5], ['Light', 5], ['Sound', .5], ['Road', 2.5], ['Land', 1.5], ['Sun', 1.5], ['Car', 1.5], ['Reflections', 1.5], ['Rain', 1.5], ['Water and smoke', 1.5], ['Shaders', 11]];
+const PLAN: [string, number][] = [
+  ['Stage', 2], ['Land', 5], ['Car', 2], ['Light', 2], ['Shaders', 8],
+];
 
 export class Loading {
-  private jobs: Job[] = PLAN.map(([name, weight]) => ({ name, weight, done: 0, running: false })); private bytes = 0; private shown = 0; private file = '';
+  private jobs: Job[];
+  private bytes = 0;
+  private shown = 0;
+  private file = '';
   /** Milliseconds from the start until each job was finished. */
   readonly times: Record<string, number> = {}; private t0 = performance.now();
   /** note = second line for the time of the download, for example "48 of 190 MB"; wire = do the files come over the network, or were they here already? */
-  constructor(private show: (progress: number, step: string, detail: string) => void, private note: () => string = () => '', private wire: () => boolean = () => false) {}
+  constructor(
+    private show: (progress: number, step: string, detail: string) => void,
+    private note: () => string = () => '',
+    private wire: () => boolean = () => false,
+    audio = true,
+  ) {
+    const plan = PLAN.slice();
+    if (audio) plan.push(['Sound', 1]);
+    this.jobs = plan.map(([name, weight]) => ({ name, weight, done: 0, running: false }));
+  }
 
   /** Share of the bytes that have arrived, name of the last file (for Loader.onProgress). */
   arrived = (share: number, file: string) => { this.bytes = share; this.file = file; this.tell(); };

@@ -8,16 +8,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b100f">
-<title>ازبن كوميك (تجربة)</title>
+<meta name="theme-color" content="#101129">
+<title>ازبن كوميك | شوارع الرياض</title>
 <meta name="apple-mobile-web-app-title" content="ازبن">
-<link rel="preload" as="image" href="brand/poster.webp" vite-ignore>
+<link rel="preload" as="image" href="brand/chase.webp" vite-ignore>
 <link rel="icon" href="data:,">
 <script src="../shared/nogesture.js" vite-ignore></script>
 <link rel="stylesheet" href="../shared/fonts.css" vite-ignore>
-<style>html,body{margin:0;height:100%;background:#0b100f;overflow:hidden;overscroll-behavior:none;touch-action:none;position:fixed;inset:0;width:100%}#view{position:fixed;inset:0;width:100%;height:100%;display:block}noscript,#none{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:20px/1.8 system-ui;color:#f3efe4;padding:2em}</style>
+<style>html,body{margin:0;height:100%;background:#101129;overflow:hidden;overscroll-behavior:none;touch-action:none;position:fixed;inset:0;width:100%}#view{position:fixed;inset:0;width:100%;height:100%;display:block}noscript,#none{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font:20px/1.8 system-ui;color:#f3efe4;padding:2em}</style>
 </head>
-<body><canvas id="view" tabindex="-1"></canvas><noscript>اللعبة تحتاج جافاسكربت.</noscript>
+<body><canvas id="view" tabindex="-1"></canvas><section class="load" id="cover" aria-label="تحميل ازبن كوميك">
+  <img class="poster" src="brand/chase.webp" alt="" fetchpriority="high" vite-ignore>
+  <img class="logo" src="brand/aboden-games-white.svg" alt="عبودين قيمز" vite-ignore>
+  <h1 class="title">ازبن<span>كوميك</span></h1>
+  <div class="foot">
+    <b class="pct" dir="ltr">0%</b>
+    <div class="track" role="progressbar" aria-label="تحميل اللعبة" aria-valuenow="0"><i></i></div>
+    <span class="step">نجهّز الرياض</span>
+  </div>
+</section>
+<noscript>اللعبة تحتاج جافاسكربت.</noscript>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

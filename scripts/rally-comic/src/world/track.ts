@@ -8,7 +8,7 @@
  *  Every function that returns an object takes a last argument `out` to write into; with it nothing is allocated.
  *
  *  Behind both ends the world goes on as its own mirror image (ends.ts): s < 0 and s > length are places like all others, for 300 m each. Only the drive of the film knows nothing of them. */
-import type { Pack } from '../core/pack.ts';
+import { loadPack, type Pack } from '../core/pack.ts';
 import { endAt, foldS, reflect, reflectDir } from './ends.ts';
 import { cos, sin } from '../physics/num.ts';
 
@@ -122,7 +122,7 @@ export class Track {
 
   /** From the asset folder. */
   static async load(base = 'assets/stage/', onProgress?: (loaded: number, total: number, url: string) => void): Promise<Track> {
-    const { loadPack } = await import('../core/pack.ts'); const [t, r] = await Promise.all([loadPack<TrackMeta>(base + 'track.pack', onProgress), loadPack<RunMeta>(base + 'run.pack', onProgress)]); return Track.from(t, r);
+    const [t, r] = await Promise.all([loadPack<TrackMeta>(base + 'track.pack', onProgress), loadPack<RunMeta>(base + 'run.pack', onProgress)]); return Track.from(t, r);
   }
 
   // ---------------------------------------------------------------- centre line

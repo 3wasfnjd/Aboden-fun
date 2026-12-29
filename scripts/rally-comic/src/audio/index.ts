@@ -11,6 +11,7 @@ import type { DamageNow } from '../damage/types.ts';
 import { loadPack, parsePack } from '../core/pack.ts';
 import { type Clips, unpackClips } from './clips.ts';
 import { BEEPS, Controls, type AudioView } from './controls.ts';
+import { VEHICLE } from '../vehicle.ts';
 import { SR } from './dsp.ts';
 import type { SoundArrays, SoundData, SoundMeta } from './kit.ts';
 import type { ToWorklet } from './worklet.ts';
@@ -45,6 +46,7 @@ export class GameAudio {
   private make() {
     return this.making ??= (async () => { const c = this.context = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }), { node, ready } = await addSynth(c, this.data!); this.node = node; ready.catch(e => console.warn('sound:', e.message)); { const soft = c.createBiquadFilter(), top = c.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 2300; soft.gain.value = -8; top.type = 'lowpass'; top.frequency.value = 6500; top.Q.value = .5; node.connect(soft).connect(top).connect(c.destination); this.tail = top; /* يشيل الحدة من صوت السيارة */ } if (this.paused) this.send({ pause: true }); this.clips?.then(clips => { if (clips) { this.onClips?.(clips); this.send({ clips }); this.clips = null; } }); })();
   }
+  private vehicle = 'shas';
   /** تسجيلات الصدمات وصلت */ onClips: ((c: Clips) => void) | null = null;
   private tail: AudioNode | null = null;
   get out() { return { context: this.context, node: (this.tail ?? this.node) as AudioNode | null }; }
@@ -58,6 +60,10 @@ export class GameAudio {
   /** Once per picture. dt = seconds since the last picture, on the clock of the game. */
   update(car: CarState, events: readonly CarEvent[], weather: Weather, view: AudioView, dt: number, damage: DamageNow | null = null) {
     const C = this.controls; if (!this.wanted || this.paused || dt <= 0 || this.context?.state !== 'running') { C.reset(); C.events.length = 0; return; }
+    if (this.node && this.vehicle !== VEHICLE.id) {
+      this.vehicle = VEHICLE.id;
+      this.send({ vehicle: this.vehicle });
+    }
     C.update(car, events, weather, view, dt, damage); this.time += Math.min(dt, .25) * C.rate;
     // a replay that is held or winds is silent: no engine that hums the same note for ever
     if (C.still !== this.held) { this.held = C.still; this.send({ pause: this.held }); } if (this.held) { C.events.length = 0; return; }

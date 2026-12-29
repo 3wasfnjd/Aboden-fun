@@ -14,6 +14,7 @@ interface List { /** size of a piece */ part: number; files: Item[] }
 const STORE = 'aboden-rally', LANES = 6;
 /** The film look, the rain and the pages of the interface fetch their few files by themselves. */
 const OWN = /^(grade|rain|ui)\//;
+const DEFER = /^audio\/(crash|guns)\.pack$/;
 const ORDER = [/^stage\/(track|run)\./, /^sky\//, /^stage\/(light|ground_light)/, /^(car|man|j79|lexus|landcruiser|gmc|lj70|hilux83|hilux09|desert|city)\//, /^veg\/|^stage\/(scatter|litter)/, /^stage\//, /./], rank = (p: string) => ORDER.findIndex(r => r.test(p));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -24,9 +25,18 @@ export class Files extends Loader {
   network = 0; stored = 0;
   private items: Item[] = []; private every: Item[] = []; private byPath = new Map<string, Item>(); private part = 0; private queue: Item[] = []; private here = new Map<string, Promise<Uint8Array>>(); private go = new Map<string, () => void>(); private asked = new Set<string>(); private store: Cache | null = null; private keep = false; private sum = 0; private all = 0; private wire = false;
 
-  override async init() {
+  override async init(audio = true) {
     let list: List; try { const r = await fetch(this.base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) return; list = await r.json() as List; } catch { return; }
-    this.part = list.part; this.every = list.files; this.items = list.files.filter(q => !OWN.test(q.path) && !NOT_HERE.test(q.path) && !otherCar(q.path)); for (const q of this.items) { this.byPath.set(q.path, q); this.all += q.bytes; } await this.open();
+    this.part = list.part;
+    this.every = list.files;
+    this.items = list.files.filter(({path}) =>
+      !OWN.test(path) && !NOT_HERE.test(path) && !otherCar(path)
+      && !DEFER.test(path) && (audio || !path.startsWith('audio/')));
+    for (const q of this.items) {
+      this.byPath.set(q.path, q);
+      this.all += q.bytes;
+    }
+    await this.open();
     this.queue = [...this.items].sort((a, b) => rank(a.path) - rank(b.path)); for (const q of this.queue) { const p = new Promise<void>(ok => this.go.set(q.path, ok)).then(() => this.load(q)); p.catch(() => { /* whoever asks for the file hears of it */ }); this.here.set(q.path, p); } for (let i = 0; i < LANES; i++) this.next();
   }
   override get total() { return this.all; }
@@ -38,12 +48,29 @@ export class Files extends Loader {
 
   override bytes(path: string): Promise<Uint8Array> {
     // not in the list: it does not exist. Asking would be wrong, some web hosts answer with the start page
-    let q = this.byPath.get(path); if (!q) { const more = this.every.find(x => x.path === path); if (more && otherCar(path)) { this.byPath.set(path, more); q = more; } } if (!q) return this.all && !OWN.test(path) ? Promise.reject(new Error(`404 ${this.base}${path}`)) : super.bytes(path); this.asked.add(path); let p = this.here.get(path);
+    let q = this.byPath.get(path); if (!q) { const more = this.every.find(x => x.path === path); if (more && (otherCar(path) || DEFER.test(path))) { this.byPath.set(path, more); q = more; } } if (!q) return this.all && !OWN.test(path) ? Promise.reject(new Error(`404 ${this.base}${path}`)) : super.bytes(path); this.asked.add(path); let p = this.here.get(path);
     // whoever has the bytes keeps them, not this list; a second question reads the file from the store again
     if (p) { this.queue = this.queue.filter(x => x !== q); this.start(q); const drop = () => { this.here.delete(path); }; p.then(drop, drop); } else p = this.load(q); return p;
   }
   /** سيارة ثانية: تُحمّل ملفاتها أول مرة وتبقى في المتصفح. يرجع كم وصل منها، ٠ … ١ */
-  async folder(name: string, tell: (x: number) => void) { const list = this.every.filter(q => q.path.startsWith(name + '/')), all = list.reduce((n, q) => n + q.bytes, 0) || 1; let got = 0; await Promise.all(list.map(async q => { if (!this.here.has(q.path)) { this.byPath.set(q.path, q); const p = this.load(q); p.catch(() => {}); this.here.set(q.path, p); } await this.here.get(q.path); got += q.bytes; tell(got / all); })); }
+  async folder(name: string, tell: (x: number) => void) {
+    const files = this.every.filter(q => q.path.startsWith(name + '/'));
+    const total = files.reduce((n, q) => n + q.bytes, 0) || 1;
+    let got = 0;
+    await Promise.all(files.map(async q => {
+      if (!this.here.has(q.path)) {
+        this.byPath.set(q.path, q);
+        const pending = this.load(q);
+        this.here.set(q.path, pending);
+        pending.catch(() => {
+          if (this.here.get(q.path) === pending) this.here.delete(q.path);
+        });
+      }
+      await this.here.get(q.path);
+      got += q.bytes;
+      tell(got / total);
+    }));
+  }
   /** Everything is loaded: forget the bytes that nobody has asked for. */
   release() { this.here.clear(); }
   /** Some time after the start: throw old versions out of the store. */
@@ -64,7 +91,7 @@ export class Files extends Loader {
   }
   private key(q: Item) { return new URL(`${this.base}${q.path}?h=${q.hash}`, location.href).href; }
   private async load(q: Item): Promise<Uint8Array> {
-    let last = 0; const tell = (n: number) => { this.sum += n - last; last = n; this.onProgress(this.sum / this.all, q.path); };
+    let last = 0; const tell = (n: number) => { if (!this.items.includes(q)) return; this.sum += n - last; last = n; this.onProgress(this.sum / this.all, q.path); };
     if (this.store) try { const r = await this.store.match(this.key(q)); if (r) { const b = new Uint8Array(await r.arrayBuffer()); if (b.length === q.bytes) { this.stored += b.length; tell(b.length); return b; } } } catch { /* then from the network */ }
     this.wire = true; const out = new Uint8Array(q.bytes), n = q.parts ?? 1, got = new Array(n).fill(0), url = (i: number) => `${this.base}${q.path}${q.parts ? '.' + i : ''}?v=${q.hash}`;
     await Promise.all(got.map((_, i) => this.piece(url(i), out.subarray(i * this.part * +(n > 1), n > 1 ? Math.min((i + 1) * this.part, q.bytes) : q.bytes), k => { got[i] = k; tell(got.reduce((a, b) => a + b)); })));

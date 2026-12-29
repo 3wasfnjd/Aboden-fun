@@ -22,18 +22,21 @@ import { Marks, Puffs } from './puffs';
 import { models } from './models';
 import { Streets, TREE_NAMES } from './streets';
 import { Town, TINTS } from './town';
-const THINGS = 1400, PATCHES = 420, NEAR = 8, LEVELS = 9, UNIT = { crumple: 0, decals: 1, plateTex: 2, classTex: 3, shadeTex: 4, heights: 5, shopTex: 6, signs: 7, colorTex: 8, normTex: 9, depthTex: 10 };
+const THINGS = 1400, PATCHES = 420, NEAR = 8, LEVELS = 9, UNIT = { crumple: 0, decals: 1, plateTex: 2, classTex: 3, shadeTex: 4, heights: 5, shopTex: 6, signs: 7, colorTex: 8, normTex: 9, depthTex: 10, roofTex: 11 };
 type V3 = [number, number, number]; const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], hex = (h: string): V3 => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16) / 255) as V3;
 /** ألوان الوقت: سماء فوق، أفق، غيم، قرص الشمس، ضرب الشمس، ضرب الظل */
 const DAY = { top: hex('#2f8fe6'), mid: hex('#6fc0f0'), low: hex('#bfeaf6'), cloud: hex('#ffffff'), disc: hex('#fff6c9'), lit: [1.04, 1.02, .97] as V3, dim: [.60, .60, .82] as V3 }, SUNSET = { top: hex('#5a3a9c'), mid: hex('#ff7d86'), low: hex('#ffb35c'), cloud: hex('#ffd9a8'), disc: hex('#fff2b0'), lit: [1.10, .84, .62] as V3, dim: [.56, .40, .66] as V3 }, DARKNESS = { top: hex('#0f1638'), mid: hex('#1d2a5c'), low: hex('#33447e'), cloud: hex('#3c4a80'), disc: hex('#f4f2df'), lit: [.50, .54, .82] as V3, dim: [.30, .31, .56] as V3 };
 /** الألوان المعتمدة: شمس دافية وأفق مغبر. ?pal=old للألوان الأولى */
 const WARM = new URLSearchParams(location.search).get('pal') === 'old' ? 0 : 1; if (WARM) {
-  Object.assign(DAY, { top: hex('#3f8cc8'), mid: hex('#8cc3da'), low: hex('#f6dfb2'), cloud: hex('#fff7e8'), lit: [1.10, 1.01, .85], dim: [.52, .60, .72] });
-  Object.assign(SUNSET, { top: hex('#3d5590'), mid: hex('#ee8a5e'), low: hex('#ffcb6b'), cloud: hex('#ffbd8c'), lit: [1.16, .86, .56], dim: [.44, .46, .62] });
-  Object.assign(DARKNESS, { top: hex('#0a1a2e'), mid: hex('#163a4e'), low: hex('#4a6468'), cloud: hex('#24485a'), lit: [.48, .60, .72], dim: [.24, .34, .44] });
+  Object.assign(DAY, { top: hex('#2959af'), mid: hex('#46b9e9'), low: hex('#ffe1b3'),
+    cloud: hex('#fff4dd'), lit: [1.06, 1.01, .96], dim: [.53, .53, .77] });
+  Object.assign(SUNSET, { top: hex('#32236a'), mid: hex('#f44c6b'), low: hex('#ffb350'),
+    cloud: hex('#ffb182'), lit: [1.17, .86, .65], dim: [.49, .38, .68] });
+  Object.assign(DARKNESS, { top: hex('#100e32'), mid: hex('#24255d'), low: hex('#794878'),
+    cloud: hex('#48386c'), lit: [.57, .66, .91], dim: [.25, .25, .48] });
 }
 /** قلم الحبر: العرض، القوة، قوة الخطوط الداخلية */
-const PEN = [.36, .62, .30];
+const PEN = [.44, .81, .34];
 export class Scene {
   readonly g: GL; readonly frame: FrameBuilder; readonly parts = new Map<string, any>(); readonly missing: string[] = []; width = 0; height = 0; aspect = 16 / 9; boost = 1; hero!: Hero; private wantW = 0; private wantH = 0; private wantAt = 0; private box: ResizeObserver | null = null; private device = [0, 0];
   /** ما تحتاجه بقية اللعبة من الرسام */ readonly R = { timer: { ms: {} as Record<string, number> }, opt: { width: 0, height: 0, scale: 1 }, rw: 0, rh: 0, input: null as FrameInput | null, gpu: { name: 'WebGL2' }, textures: { bytes: 0 } }; /** للقياس */ readonly count = { tris: 0, calls: 0 };
@@ -43,9 +46,36 @@ export class Scene {
     const g = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!g) throw new Error('no WebGL2'); this.g = g; g.getExtension('EXT_color_buffer_float'); this.frame = new FrameBuilder(track, over);
     try { this.box = new ResizeObserver(e => { const b = e[0].devicePixelContentBoxSize?.[0]; if (b) { this.device[0] = b.inlineSize; this.device[1] = b.blockSize; } }); this.box.observe(canvas, { box: 'device-pixel-content-box' }); } catch { this.box = null; }
   }
+  private roof = false;
+  private async loadRoof() {
+    const image = new Image();
+    image.src = 'brand/roof.webp';
+    try {
+      await image.decode();
+    } catch {
+      const g = this.g;
+      const empty = texture(g, { w: 1, h: 1, data: null });
+      g.activeTexture(g.TEXTURE0 + UNIT.roofTex);
+      g.bindTexture(g.TEXTURE_2D, empty);
+      g.activeTexture(g.TEXTURE0);
+      return; // Fall back to the regular 3D city.
+    }
+    const g = this.g;
+    g.activeTexture(g.TEXTURE0 + UNIT.roofTex);
+    g.bindTexture(g.TEXTURE_2D, g.createTexture());
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, image);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    for (const edge of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) {
+      g.texParameteri(g.TEXTURE_2D, edge, g.CLAMP_TO_EDGE);
+    }
+    g.activeTexture(g.TEXTURE0);
+    this.R.textures.bytes += image.naturalWidth * image.naturalHeight * 4;
+    this.roof = true;
+  }
   async load(loader: Loader, loading: Loading) {
     const g = this.g, T = this.track as unknown as World, S = new Programs(g, HEAD), D = '#define '; this.P = { ground: S.make('ground', GROUND_VS, GROUND_FS, D + 'PATCH'), road: S.make('road', GROUND_VS, GROUND_FS, D + 'HIGHWAY'), bowl: S.make('bowl', GROUND_VS, GROUND_FS, D + 'BOWLS'), house: S.make('house', HOUSE_VS, HOUSE_FS), thing: S.make('thing', THING_VS, THING_FS), flat: S.make('flat', THING_VS, FLAT_FS, D + 'FLAT'), car: S.make('car', CAR_VS, CAR_FS), glass: S.make('glass', CAR_VS, CAR_FS, D + 'GLASS'), carFlat: S.make('carFlat', CAR_VS, FLAT_FS, D + 'FLAT'), man: S.make('man', CAR_VS, CAR_FS, D + 'MAN'), manFlat: S.make('manFlat', CAR_VS, FLAT_FS, `${D}FLAT\n${D}MAN`), mark: S.make('mark', MARK_VS, MARK_FS), puff: S.make('puff', PUFF_VS, PUFF_FS), glow: S.make('glow', PUFF_VS, PUFF_FS, D + 'GLOW'), final: S.make('final', FULL_VS, FINAL_FS) };
     this.hero = new Hero(g); this.puffs = new Puffs(g); this.marks = new Marks(g); this.ubo = g.createBuffer()!; g.bindBuffer(g.UNIFORM_BUFFER, this.ubo); g.bufferData(g.UNIFORM_BUFFER, this.F.byteLength, g.DYNAMIC_DRAW); g.bindBufferBase(g.UNIFORM_BUFFER, 0, this.ubo);
+    const roof = this.loadRoof();
     await loading.run('Land', 3, async () => {
       const p = await loader.pack<{ items: Record<string, [number, number]> }>('desert/things.pack'), sets = [{ vb: await p.bytes('vb'), ib: new Uint32Array((await p.bytes('ib')).slice().buffer), items: p.meta.items }, extras(), models()], nv = sets.reduce((s, q) => s + q.vb.length, 0), ni = sets.reduce((s, q) => s + q.ib.length, 0), vb = new Uint8Array(nv), ib = new Uint32Array(ni); let a = 0, b = 0; for (const q of sets) { vb.set(q.vb, a); for (let i = 0; i < q.ib.length; i++) ib[b + i] = q.ib[i] + a / 20; for (const [k, [f, c]] of Object.entries(q.items)) this.items[k] = [f + b, c]; a += q.vb.length; b += q.ib.length; }
       this.things = array(g, vb, ib, 20, FORMAT(g)); this.inst = g.createBuffer()!; g.bindBuffer(g.ARRAY_BUFFER, this.inst); g.bufferData(g.ARRAY_BUFFER, this.rows.byteLength, g.DYNAMIC_DRAW); g.bindVertexArray(this.things); for (const k of [4, 5, 6]) { g.enableVertexAttribArray(k); g.vertexAttribPointer(k, 4, g.FLOAT, false, 48, (k - 4) * 16); g.vertexAttribDivisor(k, 1); } g.bindVertexArray(null);
@@ -54,11 +84,25 @@ export class Scene {
       const l = this.items.lamp; void l; const grid: number[] = [], ix: number[] = []; for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) grid.push(i, j); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const a = j * 17 + i; if ((i ^ j) & 1) ix.push(a, a + 1, a + 17, a + 1, a + 18, a + 17); else ix.push(a, a + 1, a + 18, a, a + 18, a + 17); } this.patch = array(g, new Float32Array(grid), new Uint32Array(ix), 8, [[0, 2, g.FLOAT, false, 0]]); this.patchBuf = g.createBuffer()!; g.bindVertexArray(this.patch); g.bindBuffer(g.ARRAY_BUFFER, this.patchBuf); g.bufferData(g.ARRAY_BUFFER, this.patches.byteLength, g.DYNAMIC_DRAW); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 4, g.FLOAT, false, 16, 0); g.vertexAttribDivisor(1, 1);
       { const q = band(), w = bowl(T); this.band = array(g, q.v, q.i, 16, [[0, 4, g.FLOAT, false, 0]]); this.bandN = q.i.length; this.bowl = array(g, w.v, w.i, 16, [[0, 4, g.FLOAT, false, 0]]); this.bowlN = w.i.length; }
       const sprite = (b: WebGLBuffer) => { const a = g.createVertexArray()!; g.bindVertexArray(a); g.bindBuffer(g.ARRAY_BUFFER, b); for (const k of [0, 1]) { g.enableVertexAttribArray(k); g.vertexAttribPointer(k, 4, g.FLOAT, false, 32, k * 16); g.vertexAttribDivisor(k, 1); } g.bindVertexArray(null); return a; }; this.puffVao = sprite(this.puffs.buf); this.glowVao = sprite(this.puffs.glowBuf); this.markVao = g.createVertexArray()!; g.bindVertexArray(this.markVao); g.bindBuffer(g.ARRAY_BUFFER, this.marks.buf); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 16, 0); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 1, g.FLOAT, false, 16, 12); this.empty = g.createVertexArray()!; g.bindVertexArray(null);
-      const sg = canvasTexture(g, await this.signs()); for (const [k, t] of [['classTex', st.classTex], ['shadeTex', st.shadeTex], ['heights', hs], ['shopTex', st.shopTex], ['signs', sg]] as const) { g.activeTexture(g.TEXTURE0 + UNIT[k]); g.bindTexture(g.TEXTURE_2D, t); } this.R.textures.bytes = 512 * 3840 * 4 * 1.33 + st.shade.length * 2 + tile.length * 2 + 1536 * 2048 * 4 * 1.33 + 1024 * 704 * 4 * 1.33;
+      const sg = canvasTexture(g, await this.signs(loader)); for (const [k, t] of [['classTex', st.classTex], ['shadeTex', st.shadeTex], ['heights', hs], ['shopTex', st.shopTex], ['signs', sg]] as const) { g.activeTexture(g.TEXTURE0 + UNIT[k]); g.bindTexture(g.TEXTURE_2D, t); } this.R.textures.bytes += 512 * 3840 * 4 * 1.33 + st.shade.length * 2 + tile.length * 2 + 1536 * 2048 * 4 * 1.33 + 1024 * 704 * 4 * 1.33;
     });
-    await loading.run('Car', 2, async () => { const [c, m] = await Promise.all([this.hero.loadCar(loader), this.hero.loadMan(loader)]); this.hero.useCar(c); this.hero.useMan(m); }); await loading.run('Light', 1, () => S.finish('Frame', UNIT)); void DESERT;
+    await loading.run('Car', 2, async () => { const [c, m] = await Promise.all([this.hero.loadCar(loader), this.hero.loadMan(loader)]); this.hero.useCar(c); this.hero.useMan(m); }); await loading.run('Light', 1, async () => { S.finish('Frame', UNIT); await roof; }); void DESERT;
   }
-  private async signs() { const pic = new Image(); pic.src = LIGHTBAR; await Promise.race([Promise.all([pic.decode().catch(() => null), document.fonts.load('800 60px Changa', 'الرياض 120'), ...[['SignAr', 'sign-ar'], ['SignEn', 'sign-en']].map(([n, f]) => new FontFace(n, `url(assets/fonts/${f}.woff2)`, { weight: '700' }).load().then(q => document.fonts.add(q)))]).catch(() => null), new Promise(r => setTimeout(r, 2500))]); return drawSigns(pic); }
+  private async signs(loader: Loader) {
+    const pic = new Image();
+    pic.src = LIGHTBAR;
+    const signFont = async (name: string, file: string) => {
+      const bytes = await loader.bytes('fonts/' + file + '.woff2');
+      const face = new FontFace(name, bytes.slice().buffer, { weight: '700' });
+      document.fonts.add(await face.load());
+    };
+    await Promise.race([
+      Promise.allSettled([pic.decode(), document.fonts.load('800 60px Changa', 'الرياض 120'),
+        signFont('SignAr', 'sign-ar'), signFont('SignEn', 'sign-en')]),
+      new Promise(resolve => setTimeout(resolve, 2500)),
+    ]);
+    return drawSigns(pic);
+  }
   quality(q: Preset) { this.lod = q.lod; }
   fit(maxPixels: number, size: number, scale: number, now: number): boolean {
     const c = this.canvas, cw = c.clientWidth || 1, ch = c.clientHeight || 1, dpr = devicePixelRatio || 1; this.aspect = this.fixed.w && this.fixed.h ? this.fixed.w / this.fixed.h : cw / ch; let w = this.fixed.w ?? (this.device[0] && Math.abs(this.device[0] - cw * dpr) < 2 ? this.device[0] : Math.round(cw * dpr)), h = this.fixed.h ?? (this.device[1] && Math.abs(this.device[1] - ch * dpr) < 2 ? this.device[1] : Math.round(ch * dpr)); if (this.boost > 1 && !this.fixed.w) { w *= this.boost; h *= this.boost; } if (!this.fixed.w) { const k = Math.min(1, maxPixels / Math.max(w, h)); w *= k; h *= k; }
@@ -90,27 +134,45 @@ export class Scene {
     const l = (S.low[0] + S.low[1] + S.low[2]) / 3, gray: V3 = [l * .80, l * .84, l * .92], sand: V3 = mix(hex('#e8ae66'), hex('#4a3a3c'), night); S.top = mix(mix(S.top, mix(gray, [.35, .40, .52], .45), cloud * .8), sand, dust * .9); S.mid = mix(mix(S.mid, mix(gray, [.35, .40, .52], .2), cloud * .8), sand, dust * .92); S.low = mix(mix(S.low, gray, cloud * .75), sand, dust * .95); S.cloud = mix(S.cloud, mix(gray, [1, 1, 1], .2), cloud * .6); S.lit = mix(S.lit, [S.lit[0] * .86, S.lit[1] * .88, S.lit[2] * .95], cloud * .8); S.dim = mix(S.dim, [S.lit[0] * .80, S.lit[1] * .80, S.lit[2] * .88], Math.max(cloud * .7, dust * .5)); S.stars = night * (1 - cloud); S.clouds = Math.min(1, .28 + cloud * .8) * (1 - dust); S.r = (night > .5 ? .0011 : .0010 + .0022 * gold) * (1 - Math.max(cloud * .9, dust)); S.fog = .00030 * Math.max(.7, Math.min(60, i.fog)) ** .92; S.fogc = S.low; return { gold, night, dust };
   }
   draw(m: Moment, _hud: HudState, st: Settings, time: number, dt: number, calm = false): FrameInput {
-    const g = this.g, i = this.frame.build(m, st, time, dt, this.aspect, this.lod, calm), c = i.camera, n = i.seat ? .05 : Math.max(.12, i.near ?? .25), X = i.tanX, Y = i.tanY, F = this.F, look = this.paint(i), S = this.sky; this.R.input = i; this.count.tris = this.count.calls = 0;
+    const g = this.g, i = this.frame.build(m, st, time, dt, this.aspect, this.lod, calm), c = i.camera, n = i.seat ? .05 : Math.max(.12, i.near ?? .25), X = i.tanX, Y = i.tanY, F = this.F, look = this.paint(i), S = this.sky; const showroom = _hud.phase === 'menu' && this.roof;
+    if (showroom) {
+      S.lit = [1.15, .98, .86];
+      S.dim = [.65, .53, .70];
+      S.fog = 0;
+    }
+    this.R.input = i; this.count.tris = this.count.calls = 0;
     // مصفوفة العدسة بالنسبة للكاميرا، وعمقها بلا نهاية: 1 − العمق = near / المسافة
     for (let k = 0; k < 3; k++) { const r = c[k] / X, u = c[4 + k] / Y, b = c[8 + k]; F[k * 4] = r; F[k * 4 + 1] = u; F[k * 4 + 2] = b * -1 * -1; F[k * 4 + 3] = -b; F[k * 4 + 2] = -b; } F[12] = F[13] = 0; F[14] = -2 * n; F[15] = 0;
     const P = this.planes; [[1, 0], [-1, 0], [1, 1], [-1, 1]].forEach(([s, a], k) => { let l = 0; for (let q = 0; q < 3; q++) { P[k * 4 + q] = F[q * 4 + 3] + s * F[q * 4 + a]; l += P[k * 4 + q] ** 2; } l = Math.sqrt(l); for (let q = 0; q < 3; q++) P[k * 4 + q] /= l; P[k * 4 + 3] = 0; }); for (let q = 0; q < 3; q++) P[16 + q] = -c[8 + q]; P[19] = 0;
-    const body = i.car, s = i.state, w = s?.wheels, up = [body[8], body[9], body[10]]; let gz = 0, gn = 0; if (w) for (const q of w) if (q.contact) { gz += up[0] * q.x + up[1] * q.y + up[2] * q.z; gn++; } let plane = [0, 0, 1, -((this.track as unknown as World).ground?.(body[12], body[13]) ?? body[14])]; if (gn > 1 && up[2] > .7) plane = [up[0], up[1], up[2], -gz / gn]; const shade = i.shade?.[0] ?? 1;
-    const sc = Math.max(1, this.R.rh / 430), put = (o: number, a: readonly number[]) => F.set(a, 16 + o * 4); put(0, [c[12], c[13], c[14], time % 3600]); put(1, [...i.sunDir, look.gold]); put(2, [...S.lit, look.night]); put(3, [...S.dim, A(i, 10)]); put(4, [...S.fogc, S.fog]); put(5, [body[12], body[13], body[14], (i.lamps?.head ?? 0) * Math.max(look.night, i.rain * .5)]); put(6, [body[0], body[1], body[2], sc]); put(7, [body[4], body[5], body[6], look.dust]); put(8, shade < .3 ? [0, 0, 1, 1e9] : plane); g.bindBuffer(g.UNIFORM_BUFFER, this.ubo); g.bufferSubData(g.UNIFORM_BUFFER, 0, F);
-    this.cull(i); this.hero.prepare(i); this.puffs.update(i, c[12] > 1800 || c[0] !== c[0] ? [.97, .66, .40] : [.93, .84, .66], this.lampsNear); this.marks.update(i);
-    g.bindFramebuffer(g.FRAMEBUFFER, this.fbo); g.viewport(0, 0, this.R.rw, this.R.rh); const BOTH = [g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1], ONE = [g.COLOR_ATTACHMENT0, g.NONE]; g.drawBuffers(BOTH); g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.disable(g.CULL_FACE); g.disable(g.STENCIL_TEST); g.stencilMask(255); g.clearBufferfv(g.COLOR, 0, [...S.low, 0]); g.clearBufferfv(g.COLOR, 1, [.5, .5, .5, 0]); g.clearBufferfi(g.DEPTH_STENCIL, 0, 1, 0);
+    const body = i.car, s = i.state, w = s?.wheels, up = [body[8], body[9], body[10]]; let gz = 0, gn = 0; if (w) for (const q of w) if (q.contact) { gz += up[0] * q.x + up[1] * q.y + up[2] * q.z; gn++; } let plane = [0, 0, 1, -((this.track as unknown as World).ground?.(body[12], body[13]) ?? body[14])]; if (gn > 1 && up[2] > .7) plane = [up[0], up[1], up[2], -gz / gn]; const shade = showroom ? 1 : i.shade?.[0] ?? 1;
+    const sc = Math.max(1, this.R.rh / 430), put = (o: number, a: readonly number[]) => F.set(a, 16 + o * 4); put(0, [c[12], c[13], c[14], time % 3600]); put(1, showroom ? [-.46, .62, .635, 1] : [...i.sunDir, look.gold]); put(2, [...S.lit, showroom ? 0 : look.night]); put(3, [...S.dim, showroom ? 0 : A(i, 10)]); put(4, [...S.fogc, S.fog]); put(5, [body[12], body[13], body[14], (i.lamps?.head ?? 0) * Math.max(look.night, i.rain * .5)]); put(6, [body[0], body[1], body[2], sc]); put(7, [body[4], body[5], body[6], look.dust]); put(8, shade < .3 ? [0, 0, 1, 1e9] : plane); g.bindBuffer(g.UNIFORM_BUFFER, this.ubo); g.bufferSubData(g.UNIFORM_BUFFER, 0, F);
+    this.hero.prepare(i);
+    if (!showroom) {
+      this.cull(i);
+      this.puffs.update(i, c[12] > 1800 ? [.97, .66, .40] : [.93, .84, .66], this.lampsNear);
+      this.marks.update(i);
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER, this.fbo); g.viewport(0, 0, this.R.rw, this.R.rh); const BOTH = [g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1], ONE = [g.COLOR_ATTACHMENT0, g.NONE]; g.drawBuffers(BOTH); g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.depthMask(true); g.disable(g.CULL_FACE); g.disable(g.STENCIL_TEST); g.stencilMask(255); g.clearBufferfv(g.COLOR, 0, showroom ? [1, 1, 1, 0] : [...S.low, 0]); g.clearBufferfv(g.COLOR, 1, [.5, .5, .5, 0]); g.clearBufferfi(g.DEPTH_STENCIL, 0, 1, 0);
     // الأقرب أول: السيارة، ثم الأشياء، ثم المباني والأرض
-    this.hero.body(this.P.car, i, 'solid'); this.hero.driver(this.P.man, i); this.hero.wheel(this.P.car, i, this.things, this.items.rim); this.drawThings(this.P.thing, false);
-    g.useProgram(this.P.house.p); this.count.tris += this.city.draw(this.P.house.u.tile);
-    const tile = Math.floor(c[13] / PERIOD); for (const [p, a, cnt] of [[this.P.road, this.band, this.bandN], [this.P.bowl, this.bowl, this.bowlN]] as const) { g.useProgram(p.p); g.bindVertexArray(a); for (let k = -1; k < 2; k++) { const y0 = (tile + k) * PERIOD, near = Math.max(0, y0 - c[13], c[13] - y0 - PERIOD); if (near > 4000) continue; g.uniform1f(p.u.turn, y0); if (a === this.bowl) { if (Math.abs(y0 + RING - c[13]) < 4000 + BOWL_L) g.drawElements(g.TRIANGLES, cnt, g.UNSIGNED_INT, 0); continue; } /* المقطع القريب من الشريط بس */ const per = 12, rows = cnt / per, r0 = Math.max(0, Math.floor((c[13] - 3500 - y0) / 4)), r1 = Math.min(rows, Math.ceil((c[13] + 3500 - y0) / 4)); if (r1 > r0) g.drawElements(g.TRIANGLES, (r1 - r0) * per, g.UNSIGNED_INT, r0 * per * 4); } }
-    g.useProgram(this.P.ground.p); g.bindVertexArray(this.patch); g.drawElementsInstanced(g.TRIANGLES, 1536, g.UNSIGNED_INT, 0, this.patchN);
+    this.hero.body(this.P.car, i, 'solid'); this.hero.driver(this.P.man, i); this.hero.wheel(this.P.car, i, this.things, this.items.rim);
+    if (!showroom) {
+      this.drawThings(this.P.thing, false);
+      g.useProgram(this.P.house.p); this.count.tris += this.city.draw(this.P.house.u.tile);
+      const tile = Math.floor(c[13] / PERIOD); for (const [p, a, cnt] of [[this.P.road, this.band, this.bandN], [this.P.bowl, this.bowl, this.bowlN]] as const) { g.useProgram(p.p); g.bindVertexArray(a); for (let k = -1; k < 2; k++) { const y0 = (tile + k) * PERIOD, near = Math.max(0, y0 - c[13], c[13] - y0 - PERIOD); if (near > 4000) continue; g.uniform1f(p.u.turn, y0); if (a === this.bowl) { if (Math.abs(y0 + RING - c[13]) < 4000 + BOWL_L) g.drawElements(g.TRIANGLES, cnt, g.UNSIGNED_INT, 0); continue; } /* المقطع القريب من الشريط بس */ const per = 12, rows = cnt / per, r0 = Math.max(0, Math.floor((c[13] - 3500 - y0) / 4)), r1 = Math.min(rows, Math.ceil((c[13] + 3500 - y0) / 4)); if (r1 > r0) g.drawElements(g.TRIANGLES, (r1 - r0) * per, g.UNSIGNED_INT, r0 * per * 4); } }
+      g.useProgram(this.P.ground.p); g.bindVertexArray(this.patch); g.drawElementsInstanced(g.TRIANGLES, 1536, g.UNSIGNED_INT, 0, this.patchN);
+    }
     // ظلال ممدودة على الأرض: لون واحد مهما تراكبت
-    g.drawBuffers(ONE); g.depthMask(false); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ZERO, g.ZERO, g.ONE); g.useProgram(this.P.mark.p); g.bindVertexArray(this.markVao); g.drawArrays(g.TRIANGLES, 0, Marks.N * 24);
-    if (S.lit[0] - S.dim[0] > .06) { g.enable(g.STENCIL_TEST); g.stencilFunc(g.EQUAL, 0, 255); g.stencilOp(g.KEEP, g.KEEP, g.INCR); if (shade >= .3) { this.hero.body(this.P.carFlat, i, 'solid'); this.hero.driver(this.P.manFlat, i); } this.drawThings(this.P.flat, true); g.disable(g.STENCIL_TEST); }
+    g.drawBuffers(ONE); g.depthMask(false); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ZERO, g.ZERO, g.ONE); if (!showroom) {
+      g.useProgram(this.P.mark.p);
+      g.bindVertexArray(this.markVao);
+      g.drawArrays(g.TRIANGLES, 0, Marks.N * 24);
+    }
+    if (S.lit[0] - S.dim[0] > .06) { g.enable(g.STENCIL_TEST); g.stencilFunc(g.EQUAL, 0, 255); g.stencilOp(g.KEEP, g.KEEP, g.INCR); if (shade >= .3) { this.hero.body(this.P.carFlat, i, 'solid'); this.hero.driver(this.P.manFlat, i); } if (!showroom) this.drawThings(this.P.flat, true); g.disable(g.STENCIL_TEST); }
     // دخان، ثم زجاج، ثم وهج
-    g.disable(g.BLEND); g.depthMask(true); g.drawBuffers(BOTH); const eye = (p: Program) => { g.useProgram(p.p); g.uniform3f(p.u.right, c[0], c[1], c[2]); g.uniform3f(p.u.upw, c[4], c[5], c[6]); }; if (this.puffs.n) { eye(this.P.puff); g.bindVertexArray(this.puffVao); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, this.puffs.n); }
-    g.drawBuffers(ONE); g.depthMask(false); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); if (!i.seat) this.hero.body(this.P.glass, i, 'glass'); if (this.puffs.glowN) { g.blendFuncSeparate(g.ONE, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); eye(this.P.glow); g.bindVertexArray(this.glowVao); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, this.puffs.glowN); }
+    g.disable(g.BLEND); g.depthMask(true); g.drawBuffers(BOTH); const eye = (p: Program) => { g.useProgram(p.p); g.uniform3f(p.u.right, c[0], c[1], c[2]); g.uniform3f(p.u.upw, c[4], c[5], c[6]); }; if (!showroom && this.puffs.n) { eye(this.P.puff); g.bindVertexArray(this.puffVao); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, this.puffs.n); }
+    g.drawBuffers(ONE); g.depthMask(false); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); if (!i.seat) this.hero.body(this.P.glass, i, 'glass'); if (!showroom && this.puffs.glowN) { g.blendFuncSeparate(g.ONE, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); eye(this.P.glow); g.bindVertexArray(this.glowVao); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, this.puffs.glowN); }
     // الحبر والسماء
-    g.disable(g.BLEND); g.disable(g.DEPTH_TEST); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.width, this.height); const q = this.P.final, u = q.u, fast = i.seat ? 0 : Math.max(0, Math.min(1, (Math.abs(i.speed) - 31) / 18)), style = reel.live ? reel.style.fx : {}; g.useProgram(q.p); g.uniform4f(u.lens, X, Y, n, 0); g.uniform3f(u.right, c[0], c[1], c[2]); g.uniform3f(u.upw, c[4], c[5], c[6]); g.uniform3f(u.back, c[8], c[9], c[10]); g.uniform4f(u.sky0, ...S.top, S.clouds); g.uniform3f(u.mid, ...S.mid); g.uniform1f(u.warm, WARM); g.uniform3f(u.pen, PEN[0], PEN[1], PEN[2]); g.uniform4f(u.sky1, ...S.low, S.stars); g.uniform4f(u.sky2, ...S.cloud, S.r); g.uniform4f(u.fx, sc, i.rain, fast, style.bars ? 1 : 0); g.uniform4f(u.look, ...S.disc, style.mono ? 1 : 0); g.uniform2f(u.size, this.R.rw, this.R.rh); g.bindVertexArray(this.empty); g.drawArrays(g.TRIANGLES, 0, 3); g.bindVertexArray(null); return i;
+    g.disable(g.BLEND); g.disable(g.DEPTH_TEST); g.depthMask(true); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.width, this.height); const q = this.P.final, u = q.u, fast = i.seat ? 0 : Math.max(0, Math.min(1, (Math.abs(i.speed) - 31) / 18)), style = reel.live ? reel.style.fx : {}; g.useProgram(q.p); g.uniform4f(u.lens, X, Y, n, showroom ? 1 : 0); g.uniform3f(u.right, c[0], c[1], c[2]); g.uniform3f(u.upw, c[4], c[5], c[6]); g.uniform3f(u.back, c[8], c[9], c[10]); g.uniform4f(u.sky0, ...S.top, S.clouds); g.uniform3f(u.mid, ...S.mid); g.uniform1f(u.warm, WARM); g.uniform3f(u.pen, PEN[0], PEN[1], PEN[2]); g.uniform4f(u.sky1, ...S.low, S.stars); g.uniform4f(u.sky2, ...S.cloud, S.r); g.uniform4f(u.fx, sc, showroom ? 0 : i.rain, fast, style.bars ? 1 : 0); g.uniform4f(u.look, ...S.disc, style.mono ? 1 : 0); g.uniform2f(u.size, this.R.rw, this.R.rh); g.bindVertexArray(this.empty); g.drawArrays(g.TRIANGLES, 0, 3); g.bindVertexArray(null); return i;
   }
   restart(_g: Moment) { this.puffs?.clear(); }
   get wiperPhase(): number | undefined { return undefined; }

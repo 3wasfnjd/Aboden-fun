@@ -1,5 +1,6 @@
 /** واجهة الجوال: التحميل، القائمة، أزرار القيادة، العدادات، التوقف، والنتيجة. */
 import './ui.css';
+import './print.css';
 import type { HudState, Phase, Settings } from '../types';
 import { clock, delta } from '../ui/format';
 import { setSky, sky } from '../weather';
@@ -39,8 +40,10 @@ Object.assign(ICON, {
 const btn = (cls: string, icon: string, label: string, run?: () => void) => { const b = h('button', cls, svg(icon)) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', label); if (run) b.addEventListener('click', run); return b; };
 const big = (label: string, run: () => void, cls = '') => { const b = h('button', 'big ' + cls, label) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
 
-/** عبارات التحميل: ترتيبها عشوائي وتتبدل كل ثانيتين ونص */
-const HYPE = ['الدرب فاضي يا الذيب، والميدان ياحميدان', 'دوووس ولا توقف', 'انتبه من الحكومه، لا تطرح', 'أول دعسة دايم لها طعم غير', 'من جد وجد، ومن وزن الطارة عقد', 'لا تشيل رجلك عن البنزين، خابرينك قدها', 'اللي يهاب ما يفحّط', 'النفود ياطير البر', 'سرها يا ذيبان', 'اليوم تكسر رقمك وتخلي العلوم لك', 'كفو يا طارة', 'الدركسون بيدك يا الذيب… ورّنا علومك', 'هنا مدرسة'].sort(() => Math.random() - .5);
+const CAPTIONS: Record<string, string> = {
+  Stage: 'نجهّز الرياض', Land: 'نرسم الشوارع', Light: 'نضبط الإضاءة',
+  Car: 'نجهّز السيارة', Sound: 'نوزن الصوت', Shaders: 'نضبط الصورة',
+};
 
 /** سطر فيه أيقونة */
 const item = (icon: string, label: string, run: () => void, cls = '') => { const b = h('button', 'item ' + cls, svg(icon), h('span', '', label)) as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', run); return b; };
@@ -48,14 +51,18 @@ const stars = (n: number) => { const e = h('span', 'stars', ...[1, 2, 3].map(k =
 
 export class UI {
   readonly el = h('div', 'ui'); board: unknown = null;
-  private s: Settings; private phase: Phase | '' = ''; private isReady = false; private dead = false; private page: HTMLElement | null = null; private loadEl: HTMLElement; private bar = h('i'); private stepEl = h('span', 'step'); private pct = h('b', 'pct', '0%');
+  private s: Settings; private phase: Phase | '' = ''; private isReady = false; private dead = false; private page: HTMLElement | null = null; private loadEl = document.getElementById('cover')!;
+  private bar = this.loadEl.querySelector('i')!;
+  private stepEl = this.loadEl.querySelector('.step')!;
+  private pct = this.loadEl.querySelector('.pct')!;
   private chaseT = h('b'); private chaseB = h('i'); private chaseN = h('span', 'beacons', h('i'), h('i'), h('i')); private chaseEl = h('div', 'chase-now', this.chaseN, this.chaseT, h('span', 'bar', this.chaseB)); private fix = btn('tool fix', ICON.wrench, 'إصلاح وتعديل السيارة', () => this.on.key('reset'));
   private flash = btn('tool flash', ICON.hazard, 'فليشر', () => this.on.key('hazard')); private lift!: HTMLButtonElement; private needle = h('i'); private leanEl = h('div', 'lean', h('span'), this.needle); private endT = h('b'); private endS = h('span'); private endGo!: HTMLButtonElement; private endAt = ''; private endEl = h('div', 'ended'); private endId = '';
   private brake!: HTMLButtonElement; private drive: HTMLElement; private map: MiniMap; private driftN = h('b'); private driftX = h('span'); private driftEl = h('div', 'drift-now', this.driftN, this.driftX); private speed = h('b', 'kmh', '0'); private questT = h('b'); private questV = h('span'); private questEl = h('div', 'quest-now', this.questT, this.questV); private say = h('div', 'say'); private drop: (() => void)[] = []; private due = 0; private shown: Record<string, string> = {}; private sayT = 0; private offerAt = ''; private offer = (() => { const b = h('button', 'offer') as HTMLButtonElement; b.type = 'button'; b.addEventListener('click', () => { const c = CHALLENGES.find(q => q.id === this.offerAt); if (c) this.on.quest(c, true); }); return b; })(); 
 
   constructor(root: HTMLElement, settings: Settings, private on: UIEvents) {
-    this.s = { ...settings }; const poster = h('div', 'poster', h('i', 'blue'), h('i', 'red')); poster.style.backgroundImage = 'url(brand/poster.webp)'; const logo = h('img', 'logo') as HTMLImageElement; logo.src = 'brand/aboden-games-white.svg'; logo.alt = 'عبودين قيمز';
-    this.loadEl = h('section', 'load', poster, logo, h('h1', 'title', 'ازبن'), h('div', 'foot', h('div', 'state', this.stepEl, this.pct), h('div', 'track', this.bar)), lite && crashed ? h('p', 'small', 'توقفت المرة السابقة، فنجرب الآن الرسوم الخفيفة.') : null);
+    this.s = { ...settings }; if (lite && crashed) {
+      this.loadEl.append(h('p', 'small', 'نجرّب الرسوم الخفيفة بعد التوقف السابق'));
+    }
     const L = btn('pad left', ICON.left, 'يسار'), R = btn('pad right', ICON.right, 'يمين'), G = btn('pad gas', ICON.gas, 'بنزين'), B = this.brake = btn('pad brake', ICON.hand, 'هاند بريك، وللرجوع إذا وقفت'), H = btn('pad drift', ICON.drift, 'تفحيط'), U = this.lift = btn('pad lift', ICON.lift, 'على كفرين');
     const knob = h('i', 'knob'), base = h('div', 'wheel', svg(ICON.left), svg(ICON.right), knob), pull = h('div', 'zone pull', base), steer = h('div', 'zone steer', L, R), feet = h('div', 'zone feet', H, B, U, G); this.drop = [slider(pull, base, knob), zone(steer, [[L, 'left'], [R, 'right']]), zone(feet, [[G, 'gas'], [B, 'brake'], [H, 'hand'], [U, 'lift']])];
     this.map = new MiniMap(() => this.on.world()); this.map.el.setAttribute('role', 'button'); this.map.el.setAttribute('aria-label', 'الخريطة'); this.map.el.addEventListener('click', () => this.bigMap());
@@ -84,15 +91,30 @@ export class UI {
   slowGpu() { /* يخص الكمبيوتر */ }
 
   // ------------------------------------------------------------------ التحميل
-  private bootStep = ''; private born = performance.now(); private hype = 0;
+  private bootStep = '';
   loading(x: number, step: string, detail = '') {
-    const f = Math.floor(x * 100); (this.bar as HTMLElement).style.transform = `scaleX(${x})`; this.pct.textContent = f + '%'; const mb = /(\d+) of (\d+)/.exec(detail); if (!this.hype) { const next = () => { const n = Math.floor((performance.now() - this.born) / 2600) % HYPE.length; if (this.stepEl.textContent !== HYPE[n]) { this.stepEl.textContent = HYPE[n]; this.stepEl.classList.remove('in'); void this.stepEl.offsetWidth; this.stepEl.classList.add('in'); } }; next(); this.hype = window.setInterval(next, 400); }
-    if (step && step !== this.bootStep && !this.isReady) { this.bootStep = step; if (!mb) boot(step); }
+    if (this.isReady) return;
+    const value = Math.floor(Math.min(1, x) * 100);
+    this.bar.style.transform = 'scaleX(' + x + ')';
+    this.bar.parentElement!.setAttribute('aria-valuenow', String(value));
+    this.pct.textContent = value + '%';
+    if (step && step !== this.bootStep) {
+      this.bootStep = step;
+      this.stepEl.textContent = CAPTIONS[step] ?? 'نجهّز الرياض';
+      if (!detail) boot(step);
+    }
   }
-  ready() { this.isReady = true; clearInterval(this.hype); started(); this.loadEl.classList.add('gone'); setTimeout(() => this.loadEl.remove(), 700); }
+  ready() {
+    this.loading(1, '');
+    this.stepEl.textContent = 'جاهز!';
+    this.isReady = true;
+    started();
+    this.loadEl.classList.add('gone');
+    setTimeout(() => this.loadEl.remove(), 500);
+  }
 
   // ------------------------------------------------------------------ أعطال
-  unsupported(why = '') { this.stop('متصفحك لا يدعم هذه الرسوم', 'تحتاج آيفون بنظام iOS 26 أو أحدث على سفاري، أو أندرويد حديث على كروم.', why); }
+  unsupported(why = '') { this.stop('متصفحك لا يدعم هذه الرسوم', 'فعّل تسريع الرسوم أو افتح اللعبة بمتصفح يدعم WebGL 2.', why); }
   deviceLost(why = '') { if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); this.stop('توقف معالج الرسوم', 'اضغط الزر وترجع اللعبة.', why); }
   fatal(title: string, why: string) { void title; this.stop('ما قدرت اللعبة تشتغل', 'تأكد من الاتصال وأعد فتح الصفحة.', why); }
   private stop(title: string, text: string, why: string) { this.dead = this.isReady = true; boot(null); this.free(); this.loadEl.remove(); this.open('fatal', h('div', 'panel', h('h2', '', title), h('p', '', text), why ? h('p', 'why', why.slice(0, 260)) : null, big('إعادة المحاولة', () => location.reload(), 'go'))); }
@@ -109,7 +131,7 @@ export class UI {
   private menu(s: HudState) {
     const tab = (icon: string, t: string, run: () => void) => { const b = btn('tab', icon, t, run); b.append(h('span', '', t)); return b; }, back = () => this.menu(s);
 const n = this.on.done().size, R = rank(n), chip = h('button', 'rank', svg(ICON.star), h('b', '', R.title), h('span', '', `${n} / ${CHALLENGES.length}`)) as HTMLButtonElement; chip.type = 'button'; chip.addEventListener('click', () => this.quests(back));
-    this.open('menu', chip, h('div', 'cars', this.garage()), h('div', 'low', big('انطلق', () => this.go(), 'go'), h('div', 'tabs', tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.paint, 'اللون والتظليل', () => this.workshop(back)), tab(ICON.head, 'السائق', () => this.wardrobe(back)), tab(ICON.cloud, 'الطقس', () => this.skies(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back)))), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
+    this.open('menu', chip, h('div', 'cars', this.garage()), h('div', 'low', big('انطلق', () => this.go(), 'go'), h('div', 'tabs', tab(ICON.flag, 'التحديات', () => this.quests(back)), tab(ICON.paint, 'الورشة', () => this.workshop(back)), tab(ICON.head, 'السائق', () => this.wardrobe(back)), tab(ICON.cloud, 'الطقس', () => this.skies(back)), tab(ICON.gear, 'الإعدادات', () => this.settings(back)))), ...(lite ? [big('الرسوم خفيفة الآن. رجّع الجودة الكاملة', () => { this.s = choose('auto', this.s); location.reload(); }, 'lite')] : []));
   }
   private busy = false;
   /** السيارات: سهم يمين ويسار، والسيارة تتبدل قدامك بدون تحميل الصفحة */

@@ -2,4 +2,6 @@
 import { App } from './app/app';
 import { readParams } from './app/params';
 
-new App(document.getElementById('view') as HTMLCanvasElement, readParams()).start();
+const params = readParams();
+if (!params.ui) document.getElementById('cover')?.remove();
+new App(document.getElementById('view') as HTMLCanvasElement, params).start();
