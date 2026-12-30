@@ -91,12 +91,39 @@ fn cross_in(y: f32) -> vec2f { var b = -1e3; var w = 0.0; for (var i = 0; i < CR
 fn road_bump(rel: vec3f, far: f32) -> vec2f { let a = ripples(near_uv(rel.xy, .61)).xy * 2 - 1; let b = ripples(near_uv(rel.yx, 6.7)).xy * 2 - 1; return a * .075 * smoothstep(24, 4, far) + b * .030 * smoothstep(110, 20, far); }
 struct Paint { base: vec3f, n: vec3f, rough: f32, spec: f32, tar: f32, sand: f32 }
 fn rg(p: vec2f, dx: vec2f, dy: vec2f, size: f32) -> vec4f { return textureSampleGrad(ripple, linearRepeat, p / size, dx / size, dy / size); }
-/** رمل البر: تموج وحبيبات وآثار كفرات، يخف مع البعد */
-fn sand_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f) -> Paint {
-  let c1 = V.cam.xy; let r1 = textureSampleGrad(ripple, linearRepeat, turned(rel.xy, .5) / 1.9 + fract(turned(c1, .5) / 1.9), turned(dx, .5) / 1.9, turned(dy, .5) / 1.9).xyz * 2 - 1; let r2 = textureSampleGrad(ripple, linearRepeat, turned(rel.xy, -.35) / 5.3 + fract(turned(c1, -.35) / 5.3), turned(dx, -.35) / 5.3, turned(dy, -.35) / 5.3).xyz * 2 - 1; let r3 = textureSampleGrad(ripple, linearRepeat, near_uv(rel.xy, .43), dx / .43, dy / .43).xyz * 2 - 1; let patch_ = rg(p, dx, dy, 71).b; let big = rg(turned(p, 1.1), turned(dx, 1.1), turned(dy, 1.1), 233).b;
-  let steep = smoothstep(.36, .56, length(n0.xy) / n0.z); let fine = (1 - steep * .85) * (.45 + .9 * smoothstep(.34, .66, patch_)); var bump = (r1.xy * .42 + r2.xy * .26) * fine + r3.xy * .16 * smoothstep(26, 5, far); var pressed = 0.0; var rim_ = 0.0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far);
-  if (seen > 0) { let e = max(.05, max(length(dx), length(dy)) * .5); let c = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).rg; let hx = textureSampleLevel(trackTex, linearRepeat, (p + vec2f(e, 0)) / 102.4, 0).rg - textureSampleLevel(trackTex, linearRepeat, (p - vec2f(e, 0)) / 102.4, 0).rg; let hy = textureSampleLevel(trackTex, linearRepeat, (p + vec2f(0, e)) / 102.4, 0).rg - textureSampleLevel(trackTex, linearRepeat, (p - vec2f(0, e)) / 102.4, 0).rg; let k = vec2f(-.075, .045); bump += vec2f(-dot(hx, k), -dot(hy, k)) / (2 * e) * seen; pressed = c.x * seen; rim_ = c.y * seen; bump *= 1 - .35 * pressed; }
-  var o: Paint; o.n = normalize(mix(normalize(n0 + vec3f(bump, 0)), n0, smoothstep(120, 700, far) * .6)); let tone = (big - .5) * .34 + (patch_ - .5) * .26; let hue = sand_at(p.x); var base = hue * (1 + tone) * mix(vec3f(1), vec3f(1.04, .97, .90), steep); base = mix(base, base * vec3f(.92, .86, .80), sat(rim_ * .5)) * (1 - .20 * pressed); base *= 1 + (r3.x + r3.y) * .06 * smoothstep(30, 8, far); o.base = base; o.rough = .85; o.spec = .35; o.tar = 0; o.sand = 1; return o;
+/** ارتفاع الرمل من آثار الكفرات، م: الحفرة تمسح ما قبلها، والرمل المدفوع يرتفع حولها */
+fn track_at(p: vec2f) -> vec2f { return textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).rg; }
+fn track_height(c: vec2f) -> f32 { return c.g * .14 * (1 - smoothstep(.02, .16, c.r)) - c.r * .36; }
+/** بقع الرمل الرخو، نفس patch في world.ts */
+fn loose_patch(p: vec2f) -> f32 { let q = 6.2831853 / PERIOD; return smoothstep(.46, .72, sin(p.x * .031 + 2.2 * sin(p.y * q * 44)) * sin(p.y * q * 70 + 2 * sin(p.x * .013))); }
+/** تموج الريح: ظهر طويل ووجه قصير، وكل نتوء يتلوى. يرجع ميله وارتفاعه، ويختفي لما يصير أصغر من البكسل */
+fn wind(rel: vec2f, long_: f32, bend: f32, high: f32, foot: f32) -> vec2f {
+  let see = smoothstep(.55, .16, foot / long_); if (see <= 0) { return vec2f(0); } let q = (rel.x / long_ + fract(V.cam.x / long_) + bend) * 6.2831853; let a = q + .55 * sin(q); return vec2f(cos(a) * (1 + .55 * cos(q)) * 6.2831853 * high / long_, sin(a)) * see;
+}
+/** رمل النفود: لون يتدرج مع الطعس، تموج الريح، وجه الانهيال، وآثار الكفرات محفورة */
+fn sand_paint(p0: vec2f, rel0: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f) -> Paint {
+  var p = p0; var rel = rel0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(95, 60, far); let near = seen > 0 && far < 40; let toEye = normalize(-rel);
+  // عمق حقيقي للحفرة: النظر ينزل لين يلقى الرمل
+  var c = vec2f(0); if (seen > 0) { c = track_at(p); if (near && toEye.z > .12) { let go = -toEye.xy / toEye.z; var q = p; for (var k = 0; k < 4; k++) { let h = track_height(c); q = p0 + go * clamp(-h, -.14, .36) * smoothstep(.12, .55, toEye.z); c = track_at(q); } p = q; rel = vec3f(rel0.xy + p - p0, rel0.z); } }
+  let foot = max(length(dx), length(dy)); let c1 = V.cam.xy; let a = textureSampleGrad(ripple, linearRepeat, turned(rel.xy, .5) / 5.3 + fract(turned(c1, .5) / 5.3), turned(dx, .5) / 5.3, turned(dy, .5) / 5.3); let b = rg(turned(p, .3), turned(dx, .3), turned(dy, .3), 23); let r3 = textureSampleGrad(ripple, linearRepeat, near_uv(rel.xy, .43), dx / .43, dy / .43).xyz * 2 - 1; let patch_ = rg(p, dx, dy, 71).b; let big = rg(turned(p, 1.1), turned(dx, 1.1), turned(dy, 1.1), 233).b;
+  let k = sat(sands(p) * 1.5); let slope = length(n0.xy) / n0.z; let steep = smoothstep(.40, .56, slope); let field = textureSampleGrad(sunGround, linearRepeat, (p + .5) / 1024, dx / 1024, dy / 1024); let crest = clamp((field.a - .90) * 4, -1.0, 1.0) * k; let soft = loose_patch(p) * k;
+  // ثلاث مقاسات: تموج صغير تحت الكفرات، ومتوسط، وواسع يبان من بعيد
+  let calm = (1 - steep) * (1 - .75 * soft); let w1 = wind(rel.xy, .19, (a.b - .5) * 1.7 + (b.b - .5) * 5, .0095, foot) * smoothstep(.30, .55, patch_ + .10); let w2 = wind(rel.xy, 1.7, (b.b - .5) * 2.6 + (patch_ - .5) * 5, .030, foot); let w3 = wind(rel.xy, 9.5, (patch_ - .5) * 1.1 + (big - .5) * 5, .11, foot) * k;
+  var pressed = 0.0; var bank = 0.0; var hide = 0.0; var bump = vec2f(0);
+  if (seen > 0) {
+    let e = max(.045, foot * .5); let xp = track_at(p + vec2f(e, 0)); let xm = track_at(p - vec2f(e, 0)); let yp = track_at(p + vec2f(0, e)); let ym = track_at(p - vec2f(0, e)); let any_ = max(max(c.r + c.g, xp.r + xp.g + xm.r + xm.g), yp.r + yp.g + ym.r + ym.g);
+    if (any_ > .004) { let g = vec2f(track_height(xp) - track_height(xm), track_height(yp) - track_height(ym)) / (2 * e); bump -= g * seen * .95; pressed = smoothstep(.0, .16, c.r) * seen; bank = c.g * seen;
+      // جدار الحفرة يظلل قاعها
+      if (far < 45 && F.sunDir.z > .05) { let h0 = track_height(c); let s = F.sunDir.xy / F.sunDir.z; for (var m = 1; m < 5; m++) { let up = f32(m) * .042; hide = max(hide, smoothstep(.0, .035, track_height(track_at(p + s * up)) - h0 - up)); } hide *= seen; } }
+  }
+  let kept = 1 - max(pressed, sat(bank * 1.4)); bump += (vec2f(-1, 0) * (w1.x + w2.x) * calm + vec2f(-1, .12) * w3.x * (1 - steep)) * kept; bump += (a.xy * 2 - 1) * .10 * (1 - steep) * kept + r3.xy * (.10 + .22 * max(sat(bank * 1.5), pressed * .6)) * smoothstep(26, 5, far);
+  // وجه الانهيال: ألسنة رمل نازلة
+  if (steep > 0) { let u = vec2f(p.x / 34 + (b.b - .5) * .25, p.y / 3.1); let f = textureSampleGrad(ripple, linearRepeat, u, vec2f(dx.x / 34, dx.y / 3.1), vec2f(dy.x / 34, dy.y / 3.1)); bump += vec2f(0, (f.y * 2 - 1) * .22) * steep * kept; }
+  var o: Paint; o.n = normalize(mix(normalize(n0 + vec3f(bump, 0)), n0, smoothstep(300, 1200, far) * .5));
+  // الظهر فاتح مغسول بالريح، والقاع أغمق بحبيبات ثقيلة، والبقعة الرخوة ناعمة وأفتح
+  var base = sand_at(p.x) * (1 + (big - .5) * .26 + (patch_ - .5) * .15) * mix(vec3f(1), vec3f(1.16, 1.20, 1.22), sat(crest) * .8) * mix(vec3f(1), vec3f(.80, .72, .66), sat(-crest) * .75); base *= mix(vec3f(1), vec3f(1.07, 1.10, 1.13), soft); base *= 1 + (w1.y * .055 + w2.y * .050) * calm * kept + w3.y * .025 * (1 - steep); base = mix(base, base * vec3f(1.05, .98, .92), steep);
+  base *= mix(vec3f(1), vec3f(.70, .635, .60), pressed); base *= mix(vec3f(1), vec3f(.93, .89, .86), sat(bank * 1.3)); base *= 1 + (r3.x + r3.y) * (.05 + .05 * pressed) * smoothstep(30, 8, far); base *= 1 - .62 * hide * smoothstep(.0, .3, F.sun); base *= 1 - .34 * sat(c.r * 1.8) * seen;
+  o.base = base; o.rough = .85; o.spec = .30; o.tar = 0; o.sand = 1; return o;
 }
 /** اللون والملمس لنقطة على أرض المدينة */
 fn city_paint(p: vec2f, rel: vec3f, far: f32, nw: vec3f) -> Paint {
@@ -148,7 +175,8 @@ fn ground_lit(i: SandOut, pix: vec2f, q: Paint, sun0: f32, ao: f32, lamp: vec3f)
   c = mix(c, sky_color(normalize(vec3f(r.xy, abs(r.z) + .02))) * uc * mix(.55, 1.0, ao), sat(f)); let lit = headlight(i.rel, n) + lamp; c += base * lit * 1.25 + lit * q.tar * (.012 + .10 * damp * pow(g, 3.0)); return vec4f(c, 1);
 }
 @fragment fn sand_fragment(i: SandOut) -> @location(0) vec4f {
-  let q = city_paint(i.p, i.rel, length(i.rel), normalize(i.n)); let ao = kerb_ao(i.p); let lamp = street(i.p); var s = shade_at(i.p); var amb = ao; let gx = dpdx(i.p) / 1024; let gy = dpdy(i.p) / 1024; if (i.p.x > 2300) { let k = sat(sands(i.p) * 1.5); let g = textureSampleGrad(sunGround, linearRepeat, i.p / 1024, gx, gy); s = mix(1.0, g.b, k); amb = mix(1.0, g.a, k); } if ((in_band(i.p.x) && !deck_at(i.p)) || in_bowl(i.p)) { discard; } return ground_lit(i, i.pos.xy, q, s, amb, lamp);
+  let gx = dpdx(i.p) / 1024; let gy = dpdy(i.p) / 1024; var nw = normalize(i.n); if (i.p.x > 2300) { let far0 = length(i.rel); let k0 = sands(i.p); let t = textureSampleGrad(sunGround, linearRepeat, (i.p + .5) / 1024, gx, gy).rg * k0; let own = vec2f(taas(i.p + vec2f(1, 0)) - taas(i.p - vec2f(1, 0)), taas(i.p + vec2f(0, 1)) - taas(i.p - vec2f(0, 1))) * .5; nw = normalize(mix(nw, normalize(vec3f(-t - own, 1)), smoothstep(25, 90, far0) * smoothstep(.2, .5, k0))); }
+  let q = city_paint(i.p, i.rel, length(i.rel), nw); let ao = kerb_ao(i.p); let lamp = street(i.p); var s = shade_at(i.p); var amb = ao; if (i.p.x > 2300) { let k = sat(sands(i.p) * 1.5); let g = textureSampleGrad(sunGround, linearRepeat, (i.p + .5) / 1024, gx, gy); let low = textureSampleLevel(heights, linearRepeat, (i.p + .5) / 1024, 0).g; s = mix(1.0, mix(low, g.b, golden_mix()), k); amb = mix(1.0, g.a, k); } if ((in_band(i.p.x) && !deck_at(i.p)) || in_bowl(i.p)) { discard; } return ground_lit(i, i.pos.xy, q, s, amb, lamp);
 }
 @fragment fn bowl_fragment(i: SandOut) -> @location(0) vec4f { var q = city_paint(i.p, i.rel, length(i.rel), normalize(i.n)); q.n = normalize(q.n + vec3f(i.n.xy, 0)); return ground_lit(i, i.pos.xy, q, shade_at(i.p), 1.0, street(i.p)); }
 @fragment fn band_fragment(i: SandOut) -> @location(0) vec4f {

@@ -18,7 +18,7 @@ fn air_top() -> vec3f { return mix(F.airTop.rgb, vec3f(.150, .185, .240) * F.air
 fn air_low() -> vec3f { return mix(F.airLow.rgb, vec3f(.60, .51, .395) * F.air.x, air_mood()); }
 fn desert_up() -> vec3f { return air_top() * .44 + air_low() * mix(.27, .20, air_mood()); }
 /** بيج حول المدينة، وأحمر في نفود الثمامة */
-fn sand_at(x: f32) -> vec3f { return mix(MAP_SAND, vec3f(.50, .195, .092), smoothstep(2080.0, 2520.0, x)); }
+fn sand_at(x: f32) -> vec3f { return mix(MAP_SAND, vec3f(.50, .222, .104), smoothstep(2080.0, 2520.0, x)); }
 fn desert_bounce() -> vec3f { return mix(sand_at(F.carPos.x) * vec3f(.62, .55, .46), vec3f(.070, .068, .040), air_mood()) * F.air.x; }
 fn ambient_fetch(sd: vec2f, height: f32) -> AmbientCube {
   let side = air_low() * .24 + air_top() * .15 + desert_bounce() * .46; let d = F.sunDir; let glow = sun_tint() * .16; var c: AmbientCube; c.xp = side + glow * max(d.x, 0); c.xn = side + glow * max(-d.x, 0); c.yp = side + glow * max(d.y, 0); c.yn = side + glow * max(-d.y, 0); c.zp = desert_up() + glow * d.z; c.zn = desert_bounce(); return c;

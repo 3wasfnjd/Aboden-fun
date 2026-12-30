@@ -31,6 +31,7 @@ export interface WheelState {
   slipLong: number; slipLat: number;
   /** ground below: standing water in metres, loose dirt 0…1, 0 = tarmac … 1 = soft ground */
   water: number; dirt: number; soft: number;
+  /** كم غاص الكفر في الرمل، م */ dig: number;
 }
 
 /** Everything the picture and the sound need to know about the car, written by the physics 60+ times a second and interpolated for the frame. */
@@ -139,6 +140,7 @@ export interface HudState {
   /** الخط السريع: كم سيارة تجاوزنا */
   /** الفليشر: ٠ طافي، ١ شغال بين ومضتين، ٢ مضيء */ hazard?: number;
   passed?: number;
+  /** الدبل: شغال، وفي الرمل الآن، وكم غرّزت ٠ … ١ */ awd?: boolean; sandy?: boolean; bog?: number;
   /** على كفرين: الميلان من −١ (بترجع) إلى ١ (بتنقلب)، ٠ = موزونة، والجهة اللي على الأرض */ two?: { lean: number; side: number; dist: number } | null; /** السيارة تقدر ترفع الآن */ canLift?: boolean;
   phase: Phase;
   /** 3, 2, 1, 0 = go; only in the countdown */

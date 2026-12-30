@@ -65,7 +65,7 @@ ${cityCode}`, 'desert'), layout = d.createPipelineLayout({ bindGroupLayouts: [R.
   }
   private async signs() { await Promise.race([Promise.all([document.fonts.load('800 60px Changa', 'الرياض 120'), ...[['SignAr', 'sign-ar'], ['SignEn', 'sign-en']].map(([n, f]) => new FontFace(n, `url(assets/fonts/${f}.woff2)`, { weight: '700' }).load().then(q => document.fonts.add(q)))]).catch(() => null), new Promise(r => setTimeout(r, 2500))]); return this.R.textures.source(drawSigns(await picture(LIGHTBAR)), { kind: 'color', mips: 8, label: 'signs' }); }
 
-  /** ارتفاعات الطعوس للرسم، نصف دقة تكفي لأن المنحنى ينعّمها */ private heights(d: GPUDevice) { const a = this.T.tile, n = Math.sqrt(a.length), t = d.createTexture({ label: 'dunes', size: [n, n], format: 'r16float', usage: 6 }); d.queue.writeTexture({ texture: t }, half(a) as BufferSource, { bytesPerRow: n * 2 }, [n, n]); return t; }
+  /** ارتفاعات الطعوس للرسم، نصف دقة تكفي لأن المنحنى ينعّمها */ private heights(d: GPUDevice) { const a = this.T.tile, low = this.T.shadow(17 * Math.PI / 180), n = Math.sqrt(a.length), both = new Float32Array(a.length * 2); for (let k = 0; k < a.length; k++) { both[k * 2] = a[k]; both[k * 2 + 1] = low[k]; } const t = d.createTexture({ label: 'dunes', size: [n, n], format: 'rg16float', usage: 6 }); d.queue.writeTexture({ texture: t }, half(both) as BufferSource, { bytesPerRow: n * 4 }, [n, n]); return t; }
 
   // ---------------------------------------------------------------- وش فيه وين
   private put(name: string, x: number, y: number, yaw = 0, o: Partial<Fixed> = {}) { this.fixed.push({ name, x, y, z: this.T.ground(x, y), yaw, size: 1, pitch: 0, kind: 0, far: 500, tint: [.6, .1, .08], flag: -1, ...o }); }
@@ -207,14 +207,24 @@ ${cityCode}`, 'desert'), layout = d.createPipelineLayout({ bindGroupLayouts: [R.
 
 /** آثار الكفرات في الرمل: مربع حول السيارة يلتف على نفسه، والأثر يبقى */
 class Tracks {
-  readonly texture: GPUTexture; private data = new Float32Array(4 * 8); private buf: GPUBuffer; private group: GPUBindGroup; private add: GPURenderPipeline; private wipe: GPURenderPipeline; private old = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, on: false })); private at: [number, number] | null = null;
+  readonly texture: GPUTexture; private data = new Float32Array(4 * 12); private buf: GPUBuffer; private group: GPUBindGroup; private add: GPURenderPipeline; private wipe: GPURenderPipeline; private old = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, on: false })); private at: [number, number] | null = null;
   constructor(R: Renderer) {
     const d = R.gpu.device; this.queue = R.gpu.queue; const format: GPUTextureFormat = 'rg8unorm', m = shader(d, trackCode, 'sand tracks'); this.texture = d.createTexture({ label: 'sand tracks', size: [TRACK_PX, TRACK_PX], format, usage: 16 | 4 }); this.buf = d.createBuffer({ size: this.data.byteLength, usage: 72 }); const l = d.createBindGroupLayout({ entries: [{ binding: 0, visibility: 3, buffer: {} }] }), layout = d.createPipelineLayout({ bindGroupLayouts: [l] }); this.group = d.createBindGroup({ layout: l, entries: [{ binding: 0, resource: { buffer: this.buf } }] });
     const pipe = (vs: string, fs: string, blend?: GPUBlendState) => d.createRenderPipeline({ label: fs, layout, vertex: { module: m, entryPoint: vs }, fragment: { module: m, entryPoint: fs, targets: [{ format, ...(blend ? { blend } : {}) }] }, primitive: { topology: 'triangle-strip' } }), max: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one', operation: 'max' }; this.add = pipe('piece', 'press', { color: max, alpha: max }); this.wipe = pipe('whole', 'nothing'); void VIEW_BYTES;
   }
   encode(enc: GPUCommandEncoder, i: FrameInput) {
     const s = i.state; if (!s || i.dt <= 0) return; const x = s.x, y = s.y, jump = !this.at || Math.hypot(x - this.at[0], y - this.at[1]) > 30, u = this.data; if (jump) for (const o of this.old) o.on = false;
-    for (let k = 0; k < 4; k++) { const w = s.wheels[k], o = this.old[k], run = Math.hypot(w.x - o.x, w.y - o.y), way = o.on && w.contact && run < 6 && run > .001, slip = Math.min(1, Math.hypot(w.slipLat, w.slipLong) / 7); const hard = w.soft < .5, skid = Math.min(1, Math.max(0, (Math.hypot(w.slipLat, w.slipLong) - 1.6) / 5)) * Math.min(1, w.load / 3500); u.set([o.x, o.y, w.x, w.y, hard ? .105 : .145 + .10 * slip, way ? hard ? skid : w.soft * Math.min(1, .55 + .2 * w.load / 5000 + .4 * slip) : 0, hard ? 1 : 0, 0], k * 8); if (!way && o.on && w.contact && run < 6) continue; o.x = w.x; o.y = w.y; o.on = w.contact; }
+    const W = Track.last as unknown as { loose?: (x: number, y: number) => number }, loose = s.wheels[2].soft > .5 && W.loose ? W.loose(x, y) : 0;
+    for (let k = 0; k < 4; k++) {
+      const w = s.wheels[k], o = this.old[k], run = Math.hypot(w.x - o.x, w.y - o.y), slide = Math.hypot(w.slipLat, w.slipLong), hard = w.soft < .5, dug = w.dig > .07 && slide > 1, way = o.on && w.contact && run < 6 && (run > .001 || dug && !hard);
+      if (hard) { const skid = Math.min(1, Math.max(0, (slide - 1.6) / 5)) * Math.min(1, w.load / 3500); u.set([o.x, o.y, w.x, w.y, .105, way ? skid : 0, 1, 0, 0, 0, 0, 0], k * 12); }
+      else {
+        // عمق الأثر من ثقل الكفر ورخاوة الرمل وتفحيطه؛ والزحف بالجنب يمسح عرض أكبر ويكوّم الرمل على جهة
+        const v = Math.hypot(s.vx, s.vy), side = v > 1.5 ? w.slipLat / Math.max(v, 3) : 0, lean = Math.min(1, Math.abs(side)), work = Math.min(1, slide / 8), deep = Math.min(.34, (.030 + .045 * loose) * Math.min(1.5, .5 + .5 * w.load / 4500) + .075 * work + Math.max(0, w.dig - .05) * 1.05) * w.soft;
+        u.set([o.x, o.y, w.x, w.y, VEHICLE.width * .46 + .05 * loose + .24 * lean, way ? deep : 0, 0, Math.sign(side) * Math.min(1, lean * 1.6), Math.max(0, 1 - loose * 1.5) * Math.max(0, 1 - work * 1.6), .45 + .55 * Math.max(loose, work), 0, 0], k * 12);
+      }
+      if (!way && o.on && w.contact && run < 6) continue; o.x = w.x; o.y = w.y; o.on = w.contact;
+    }
     this.write(u); const p = enc.beginRenderPass({ label: 'sand tracks', colorAttachments: [{ view: this.texture.createView(), loadOp: jump ? 'clear' : 'load', storeOp: 'store', clearValue: [0, 0, 0, 0] }] }); p.setBindGroup(0, this.group);
     // الشريط الجديد الذي يدخل المربع من الجهة المقابلة يُمسح
     if (!jump) { p.setPipeline(this.wipe); const px = TRACK_PX / TRACK_M, side = (a: number, b: number, col: boolean) => { const up = b > a, e = TRACK_M / 2; let r0 = Math.floor((up ? a + e : b - e) * px), r1 = Math.floor((up ? b + e : a - e) * px); r1 = Math.min(r1, r0 + TRACK_PX); for (let r = r0; r < r1;) { const m = ((r % TRACK_PX) + TRACK_PX) % TRACK_PX, n = Math.min(r1 - r, TRACK_PX - m); if (col) p.setScissorRect(m, 0, n, TRACK_PX); else p.setScissorRect(0, m, TRACK_PX, n); p.draw(3); r += n; } }; side(this.at![0], x, true); side(this.at![1], y, false); p.setScissorRect(0, 0, TRACK_PX, TRACK_PX); }

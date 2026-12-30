@@ -40,7 +40,7 @@ export class Throws {
     // level direction along the body: forwards, or towards the nose for a car that stands
     const level = Math.hypot(b.nx, b.ny), speed = Math.hypot(b.vx, b.vy), wall = level > .3; let x = wall ? -b.ny / level : speed > 1 ? b.vx / speed : 1, y = wall ? b.nx / level : speed > 1 ? b.vy / speed : 0; if ((speed > 1 ? x * b.vx + y * b.vy : -b.side) < 0) { x = -x; y = -y; } this.ax = x; this.ay = y;
     if (b.kind === 'touch') this.touch(b, state);
-    else if (b.kind === 'drag') this.some(KIND.spark, 3 + 75 * b.force * b.seed * b.seed, b, .12, 0, 0, .07);       // it jumps and scrapes by turns
+    else if (b.kind === 'drag') { if (T.surface(this.at.s, this.at.d, this.surface).soft < .5) this.some(KIND.spark, 3 + 75 * b.force * b.seed * b.seed, b, .12, 0, 0, .07); }       // it jumps and scrapes by turns
     else if (b.kind === 'glass') this.glass(b);
     else if (b.kind === 'lens') this.lamp(b);
     else this.part(b);

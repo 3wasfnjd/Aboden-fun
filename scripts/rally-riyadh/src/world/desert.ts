@@ -92,13 +92,15 @@ export class DesertTrack {
   runAt(_t: number, o: unknown = {}) { return o; } runTimeAt() { return 0; } runAtS(_s: number, o: unknown = {}) { return o; }
 
   /** لكل خلية: ميل الأرض في x و y، وكم يصلها من الشمس، وكم ترى من السماء. نصف دقة (float16) مع كل المستويات الأصغر. */
+  /** ظل الشمس على الطعوس: خط ارتفاع الظل يمشي بعكس الشمس وينزل بميلها. ١ = شمس */
+  shadow(el = MAP.sunElevation): Float32Array {
+    const t = this.tile, out = new Float32Array(N * N), sx = Math.sin(MAP.sunAzimuth), sy = Math.cos(MAP.sunAzimuth), tan = Math.tan(el), alongX = Math.abs(sx) >= Math.abs(sy), main = alongX ? sx : sy, side = (alongX ? sy : sx) / Math.abs(main), drop = tan * CELL / Math.abs(main), way = main > 0 ? -1 : 1, at = (k: number, q: number) => alongX ? (q & M) * N + (k & M) : (k & M) * N + (q & M); let last = new Float32Array(N).fill(-1e3), now = new Float32Array(N);
+    for (let k = 0; k < N * 2; k++) { const c = way > 0 ? k : -k; for (let q = 0; q < N; q++) { const p = q + side, i = Math.floor(p), u = p - i, sh = last[i & M] * (1 - u) + last[(i + 1) & M] * u - drop, o = at(c, q), h = t[o]; if (k >= N) out[o] = 1 - sst(-.05, .55, sh - h); now[q] = Math.max(h, sh); } [last, now] = [now, last]; } return out;
+  }
   field(): Uint16Array[] {
-    const t = this.tile, F = new Float32Array(N * N * 4), sx = Math.sin(MAP.sunAzimuth), sy = Math.cos(MAP.sunAzimuth), tan = Math.tan(MAP.sunElevation);
-    // ظل الشمس: خط ارتفاع الظل يمشي بعكس الشمس وينزل بميلها
-    const alongX = Math.abs(sx) >= Math.abs(sy), main = alongX ? sx : sy, side = (alongX ? sy : sx) / Math.abs(main), drop = tan * CELL / Math.abs(main), way = main > 0 ? -1 : 1, at = (k: number, q: number) => alongX ? (q & M) * N + (k & M) : (k & M) * N + (q & M); let last = new Float32Array(N).fill(-1e3), now = new Float32Array(N);
-    for (let k = 0; k < N * 2; k++) { const c = way > 0 ? k : -k; for (let q = 0; q < N; q++) { const p = q + side, i = Math.floor(p), u = p - i, sh = last[i & M] * (1 - u) + last[(i + 1) & M] * u - drop, o = at(c, q), h = t[o]; if (k >= N) F[o * 4 + 2] = 1 - sst(-.05, .55, sh - h); now[q] = Math.max(h, sh); } [last, now] = [now, last]; }
+    const t = this.tile, F = new Float32Array(N * N * 4), sun = this.shadow(); for (let o = 0; o < N * N; o++) F[o * 4 + 2] = sun[o];
     // السماء المكشوفة: مقارنة بمتوسط ما حولها
-    const wide = blur(t, 14); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i; F[o * 4] = (t[j * N + ((i + 1) & M)] - t[j * N + ((i - 1) & M)]) / (2 * CELL); F[o * 4 + 1] = (t[((j + 1) & M) * N + i] - t[((j - 1) & M) * N + i]) / (2 * CELL); F[o * 4 + 3] = clamp(.94 + (t[o] - wide[o]) * .07, .55, 1); }
+    const wide = blur(t, 14); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i; F[o * 4] = (t[j * N + ((i + 1) & M)] - t[j * N + ((i - 1) & M)]) / (2 * CELL); F[o * 4 + 1] = (t[((j + 1) & M) * N + i] - t[((j - 1) & M) * N + i]) / (2 * CELL); F[o * 4 + 3] = clamp(.90 + (t[o] - wide[o]) * .085, .42, 1.12); }
     const out: Uint16Array[] = []; let a = F, n = N; for (;;) { out.push(half(a)); if (n === 1) break; const m = n >> 1, b = new Float32Array(m * m * 4); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) for (let c = 0; c < 4; c++) b[(j * m + i) * 4 + c] = (a[((2 * j) * n + 2 * i) * 4 + c] + a[((2 * j) * n + 2 * i + 1) * 4 + c] + a[((2 * j + 1) * n + 2 * i) * 4 + c] + a[((2 * j + 1) * n + 2 * i + 1) * 4 + c]) / 4; a = b; n = m; } return out;
   }
 }

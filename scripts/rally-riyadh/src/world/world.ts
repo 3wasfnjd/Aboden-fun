@@ -6,6 +6,7 @@ import { DesertTrack } from './desert.ts';
 import { BOWL, City, CITY, CROSS, END, eastRoad, PLAZA, RAMPS, RAMP_W, RING, sands, source, taas, deckAt, depth, HALF, LOOP, MID, OLAYA, OLAYA_W, QUIET, rim, SERVICE, SERVICE_W, SPLIT, STATION, WEST, WIDE } from './city.ts';
 
 export { RING, STATION, TAAS } from './city.ts';
+/** بقع الرمل الرخو */ const patch = (x: number, y: number) => { const q = Math.PI * 2 / LOOP; return sst(.46, .72, Math.sin(x * .031 + 2.2 * Math.sin(y * q * 44)) * Math.sin(y * q * 70 + 2 * Math.sin(x * .013))); };
 export const PERIOD = LOOP, LINE_DY = 4, LINE_N = PERIOD / LINE_DY; const TAU = Math.PI * 2;
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mod = (y: number) => y - Math.floor(y / PERIOD) * PERIOD, hyp = Math.hypot;
 /** ساحة التفحيط: أرض فاضية بين طريق الملك فهد والعليا، شمال المملكة */
@@ -88,6 +89,8 @@ export class World extends DesertTrack {
   override toWorld(s: number, d: number, o: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 { o.x = d; o.y = s; o.z = this.ground(d, s); return o; }
   /** على أسفلت أو رصيف؟ برا المدينة رمل */ firm(x: number, y: number): number { if (Math.abs(x - MID) < HALF) return 5; const y0 = mod(y); if (source(x, y, this.src) || (x < WEST + 2 * WIDE && x > WEST - WIDE && (y0 > LOOP - 20 || (y0 > SPLIT && y0 < RING)))) return 5; return eastRoad(x, y); } private readonly src = { x: 0, y: 0 };
   override surface(s: number, d: number, o: SurfacePoint = surfacePoint()): SurfacePoint { o.water = o.patch = 0; const e = this.firm(d, s); o.soft = e > 0 ? 0 : sst(0, 3.5, -e) * (d > 2300 ? 1 : .5); o.dirt = e > 0 ? .05 : 1; return o; }
+  /** رخاوة الرمل ٠ … ١: وجه الطعس الواقف وبقع رخوة، والباقي متماسك. نفس loose في desert.wgsl */
+  loose(x: number, y: number): number { const k = sst(.12, .5, sands(x, y)), h = taas(x, y); if (k <= 0 && h < .5) return 0; const e = 1.2, s = Math.hypot(this.land(x + e, y) - this.land(x - e, y), this.land(x, y + e) - this.land(x, y - e)) / (2 * e); return Math.min(1, .16 + (.10 + .65 * sst(.26, .52, s)) + .62 * k * patch(x, y)) * Math.max(k, sst(.5, 3, h)); }
   /** قوة الطعوس */ amp(x: number, y: number) { return sands(x, y); } kind(_x: number, _y: number) { return 0; } mood(_x: number, _y: number) { return 0; }
   /** مساحة فاضية: لا شارع ولا مبنى ولا ساحة */
 /** أسفل السقف فوق المكان: كوبري أو مظلة المحطة. كبير إذا السماء مفتوحة */
