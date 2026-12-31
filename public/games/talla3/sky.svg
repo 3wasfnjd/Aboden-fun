@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 630" width="630" height="630" stroke="#cbbcff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<defs>
+ <g id="star"><path d="M1-35Q6-35 13-13L33-8Q38-6 32-1L17 12L20 31Q19 37 12 33L-2 24L-22 32Q-29 34-25 24L-21 9L-35-11Q-38-16-29-16L-10-16L-2-33Q-1-36 1-35Z"/></g>
+ <g id="key"><circle r="23"/><circle cx="-4" cy="-3" r="8"/><path d="M22-7L86-7L86 13H75V5H65V15H54V6H22"/></g>
+ <g id="lock"><rect x="-22" y="-7" width="44" height="35" rx="9"/><path d="M-13-8V-18A13 13 0 0 1 13-18V-8M0 8V15"/></g>
+ <g id="bulb"><path d="M-10 20C-9 1-23 7-23-14A23 23 0 0 1 23-14C23 7 9 1 10 20ZM-7 30H7M-3 38H3M-12-14Q-11-23-4-24"/></g>
+ <g id="question"><path d="M-19-15C-18-48 30-37 18-11C12 1-1-4-1 12" stroke-width="11"/><circle r="4" cy="31" stroke-width="5"/></g>
+ <g id="aster"><path d="M0-9V9M-9 0H9"/></g>
+</defs>
+<use href="#key" transform="translate(72 143)rotate(-32)scale(.91)"/>
+<use href="#star" transform="translate(252 287)rotate(17)scale(.6)"/>
+<use href="#star" transform="translate(446 94)rotate(12)scale(1.02)"/>
+<use href="#star" transform="translate(356 554)rotate(-16)scale(.7)"/>
+<use href="#bulb" transform="translate(129 433)rotate(-24)scale(.92)"/>
+<use href="#lock" transform="translate(478 375)rotate(21)scale(1.18)"/>
+<use href="#question" transform="translate(560 199)rotate(30)scale(.84)"/>
+<use href="#question" transform="translate(277 65)rotate(-20)scale(.54)"/>
+<use href="#aster" transform="translate(185 198)rotate(21)"/><use href="#aster" transform="translate(390 230)rotate(12)scale(.87)"/><use href="#aster" transform="translate(547 515)rotate(-11)"/><use href="#aster" transform="translate(257 474)rotate(21)"/>
+<circle cx="562" cy="58" r="9"/><circle cx="60" cy="304" r="6"/><circle cx="131" cy="559" r="8"/><circle cx="397" cy="401" r="6"/>
+</svg>

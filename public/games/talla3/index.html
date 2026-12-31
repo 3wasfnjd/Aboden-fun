@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#271758">
+  <meta name="robots" content="noindex">
+  <script src="../shared/nogesture.js?v=1"></script>
+  <meta name="description" content="ساعد فلفل يطلع من الغرفة! تسعة ألغاز خفيفة باللمس والسحب من عبودين قيمز.">
+  <title>لو سمحت اطلع! | عبودين قيمز</title>
+  <link rel="icon" href="art/face0.webp">
+  <link rel="preload" as="image" href="art/room.webp">
+  <link rel="preload" as="font" type="font/woff2" href="fonts/title.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="fonts/cairo.woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="intro" style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#1b0f40;transition:opacity .8s"><img src="assets/aboden-games-white.svg" alt="عبودين قيمز" style="width:min(62vw,380px)"></div>
+<script>setTimeout(function(){var i=document.getElementById('intro');i.style.opacity=0;i.style.pointerEvents='none';setTimeout(function(){i.remove()},900)},2200)</script>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="grid" viewBox="0 0 40 40" fill="currentColor"><rect x="3" y="3" width="15" height="15" rx="4.6"/><rect x="22" y="3" width="15" height="15" rx="4.6"/><rect x="3" y="22" width="15" height="15" rx="4.6"/><rect x="22" y="22" width="15" height="15" rx="4.6"/></symbol>
+    <symbol id="speaker" viewBox="0 0 40 40">
+      <path d="M3 16Q3 13 6 13H10L17 6Q21 3 21 8V32Q21 37 17 34L10 27H6Q3 27 3 24Z" fill="currentColor"/>
+      <path d="M26 14Q31 20 26 26M32 9Q41 20 32 31" stroke="currentColor" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="silence" viewBox="0 0 40 40">
+      <path d="M3 16Q3 13 6 13H10L17 6Q21 3 21 8V32Q21 37 17 34L10 27H6Q3 27 3 24Z" fill="currentColor"/>
+      <path d="M27 15L36 25M36 15L27 25" stroke="#e64854" stroke-width="4" stroke-linecap="round" />
+    </symbol>
+    <symbol id="refresh" viewBox="0 0 40 40">
+      <path d="M7 16A14 14 0 1 1 9 29" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M1 6Q1 4 3 6L15 16Q17 18 14 18L3.6 20Q1 20 1 18Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="close" viewBox="0 0 40 40"><path d="M9 9L31 31M31 9L9 31" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="lock" viewBox="0 0 40 40"><path d="M11 20V13A9 9 0 0 1 29 13V20" stroke="currentColor" fill="none" stroke-width="5"/><rect x="5" y="16" width="30" height="21" rx="6" fill="currentColor"/><path d="M20 24L20 29" stroke="#6961ad" stroke-width="5" stroke-linecap="round"/></symbol>
+    <symbol id="check" viewBox="0 0 40 40"><path d="M7 20L16 29 33 10" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  </defs>
+</svg>
+<div class="sky" aria-hidden="true"><div id="dust"></div></div>
+<main id="game">
+  <div class="hud">
+    <button id="levels" class="control icon" aria-label="المراحل" title="المراحل"><svg><use href="#grid"/></svg></button>
+    <header>
+      <h1 aria-label="لو سمحت اطلع!"><span>لو سمحت </span><strong>اطلع!</strong></h1>
+      <div class="ribbon">
+        <button id="hudkey" aria-label="مفتاح المرحلة" tabindex="0"><img src="art/key.webp" draggable="false" alt=""></button>
+        <span id="levelNum">المرحلة ١</span><i></i><span id="name">المفتاح الضايع</span>
+      </div>
+    </header>
+    <button id="sound" class="control icon" aria-label="كتم الصوت" title="الصوت"><svg><use href="#speaker"/></svg></button>
+  </div>
+  <section id="stage" aria-label="غرفة فلفل">
+    <div class="island">
+      <img class="room" id="room" src="art/room.webp" alt="" draggable="false">
+      <canvas id="board" width="1260" height="1110" role="application" aria-label="حرّك أغراض الغرفة بالمؤشر أو اللمس. استخدم مفتاح الجدولة للتنقل بين الأغراض ثم اضغط إدخال للتفاعل."></canvas>
+      <div id="chat" aria-live="polite" hidden></div>
+      <div id="targets" class="sr"></div>
+    </div>
+  </section>
+  <div class="console">
+    <button id="hint" class="control wide hint" aria-label="تلميح"><img src="art/bulb.webp" draggable="false" alt=""><span>تلميح</span></button>
+    <p id="task" aria-live="polite">حرّك الأغراض وساعد فلفل يطلع!</p>
+    <button id="restart" aria-label="إعادة المرحلة" class="control wide"><svg><use href="#refresh"/></svg><span>إعادة</span></button>
+  </div>
+  <div id="loading"><img alt="" src="art/face2.webp"><span>لحظة… وين الباب؟</span></div>
+</main>
+<div id="layer" hidden>
+  <section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <button class="control icon" id="closeDialog" aria-label="إغلاق"><svg><use href="#close"/></svg></button>
+    <div id="dialog"></div>
+  </section>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
