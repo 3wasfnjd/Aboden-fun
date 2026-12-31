@@ -4,7 +4,15 @@ const el=id=>document.getElementById(id);
 const $layer=el('layer'),$dialog=el('dialog'),$close=el('closeDialog'),$hudKey=el('hudkey');
 const get=(k,d)=>{try{return localStorage.getItem('aboden.filfil.'+k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem('aboden.filfil.'+k,String(v))}catch{}};
-let count=Math.min(Math.max(0,Number(get('done',0))||0),levels.length), sfx=get('sound',1)!=='0';
+const saved=get('solved',null),legacy=Math.min(9,Number(get('done',0))||0);
+const solved=new Set((saved===null?Array.from({length:legacy},(_,i)=>i+1):saved.split(',').map(Number)).filter(i=>Number.isInteger(i)&&i>=1&&i<=levels.length));
+function mergeProgress(){
+  for(const value of get('solved','').split(',')){
+    const i=Number(value);if(Number.isInteger(i)&&i>=1&&i<=levels.length)solved.add(i)
+  }
+}
+const nextMissing=()=>levels.findIndex((_,i)=>!solved.has(i+1))+1||1;
+let sfx=get('sound',1)!=='0';
 let game,drag,hover,keyboardTarget,sprite,mode='',lastTask='',oldLabels='',returnFocus,lastTime=0,ac;
 function wake(){
   if(!sfx)return;
@@ -61,7 +69,7 @@ function stars(){
 }
 function setGame(index){
   release();close();
-  game=new Game(index);lastTask='';oldLabels='';hover='';keyboardTarget='';
+  game=new Game(index);game.muted=!sfx;lastTask='';oldLabels='';hover='';keyboardTarget='';
   put('current',index);
   el('name').textContent=game.meta[0];el('levelNum').textContent='المرحلة '+ar(index);
   $hudKey.classList.remove('chosen');$hudKey.style.visibility='';
@@ -78,7 +86,7 @@ function sync(){
     const box=el('targets');box.replaceChildren();
     for(const o of [...list,{id:'door'},{id:'hero'},{id:'clock'},{id:'window'}]){
       let btn=document.createElement('button');
-      let txt=label[o.id]||label[o.asset]||o.id;
+      let txt=o.label||label[o.id]||label[o.asset]||o.id;
       if(o.tint!=null)txt+=' '+colorNames[o.tint];
       else if(o.index!=null)txt+=' '+ar(o.index+1);
       btn.textContent=txt;
@@ -99,7 +107,7 @@ function loop(ms){
     game.events.length=0;
     sync();draw(game,drag,keyboardTarget||hover,dt);
     if(game.finished){
-      count=Math.max(count,game.n);put('done',count);put('current',Math.min(levels.length,game.n+1));
+      mergeProgress();solved.add(game.n);put('solved',[...solved].join(','));put('current',game.n===levels.length?nextMissing():game.n+1);
       victory();
     }
   }
@@ -114,7 +122,7 @@ function press(e){
   e.preventDefault();wake();if(game.locked)return;
   const [x,y]=xy(e),id=e.currentTarget===$hudKey?'hudkey':hit(game,x,y);
   if(!id&&!game.selected)return;
-  const canMove=(id==='hudkey'?game.n===9:game.items[id]?.drag);
+  const canMove=(id==='hudkey'?(game.n===9||game.n===30):game.items[id]?.drag);
   drag={id,sx:e.clientX,sy:e.clientY,x,y,pointer:e.pointerId,moveable:!!canMove,moved:false};
   hover='';keyboardTarget='';
   try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
@@ -186,18 +194,29 @@ function close(){
   if(returnFocus?.isConnected&&returnFocus!==document.body)returnFocus.focus({preventScroll:true});
   returnFocus=null
 }
+const worlds=[['الغرفة',1,9],['الحديقة',10,16],['الحلويات',17,23],['الفضاء',24,30]];
 function openMap(){
-  panel('map');
-  $dialog.innerHTML='<h2 id="dialogTitle">المراحل</h2><div class="map"></div>';
-  const grid=$dialog.querySelector('.map');
-  levels.forEach(([title,_,art],i)=>{
-    const locked=i>count,done=i<count;
-    let btn=button('','control'+(game.n===i+1?' yellow':''),()=>setGame(i+1));
-    btn.disabled=locked;
-    btn.setAttribute('aria-label','المرحلة '+ar(i+1)+' '+title+(locked?' مقفلة':done?' مكتملة':''));
-    btn.title=title;btn.innerHTML=(locked?'<svg><use href="#lock"/></svg>':'<img alt="" src="art/'+art+'.webp">')+'<span>'+ar(i+1)+'</span>'+(done?'<svg class="stamp"><use href="#check"/></svg>':'');
-    grid.append(btn)
+  mergeProgress();panel('map');
+  $dialog.innerHTML='<h2 id="dialogTitle">المراحل</h2><div class="worlds" role="group" aria-label="العوالم"></div><div class="map"></div><div class="progress"></div>';
+  const tabs=$dialog.querySelector('.worlds'),grid=$dialog.querySelector('.map');
+  worlds.forEach(([name,first,last],j)=>{
+    const tab=button('','world',()=>show(j));
+    tab.innerHTML=name+'<b>'+ar(first)+'&lrm; – &lrm;'+ar(last)+'</b>';tabs.append(tab);
   });
+  function show(j){
+    [...tabs.children].forEach((tab,k)=>tab.setAttribute('aria-pressed',String(k===j)));
+    grid.replaceChildren();
+    const [,first,last]=worlds[j];
+    for(let m=first;m<=last;m++){
+      const [title,_,art]=levels[m-1],done=solved.has(m);
+      let btn=button('','control'+(game.n===m?' yellow':''),()=>setGame(m));
+      btn.setAttribute('aria-label','المرحلة '+ar(m)+' '+title+(done?' مكتملة':''));
+      btn.title=title;btn.innerHTML='<img alt="" src="art/'+art+'.webp"><span>'+ar(m)+'</span>'+(done?'<svg class="stamp"><use href="#check"/></svg>':'');
+      grid.append(btn)
+    }
+  }
+  show(worlds.findIndex(([,a,b])=>game.n>=a&&game.n<=b));
+  $dialog.querySelector('.progress').textContent='أنجزت '+ar(solved.size)+' من '+ar(levels.length)+' مرحلة';
   focusFirst()
 }
 function hint(second=false){
@@ -210,10 +229,11 @@ function hint(second=false){
 }
 function victory(){
   panel('win');
-  const last=game.n===levels.length;
-  const heading=last?'خلّصت كل المراحل!':'طلع فلفل!';
+  const last=game.n===levels.length,all=solved.size===levels.length;
+  const heading=all?'خلّصت الـ٣٠ مرحلة!':last?'أقلع الصاروخ!':'طلع فلفل!';
   $dialog.innerHTML='<img class="hero" src="art/face3.webp" alt=""><h2 id="dialogTitle">'+heading+'</h2><p>'+game.meta[4]+'</p>';
-  $dialog.append(button(last?'العب من البداية':'المرحلة التالية','control big yellow',()=>setGame(last?1:game.n+1)));
+  if(last||all)$dialog.querySelector('img').src='art/cup.webp';
+  $dialog.append(button(last?(all?'العب من البداية':'كمّل المراحل الباقية'):'المرحلة التالية','control big yellow',()=>setGame(last?nextMissing():game.n+1)));
   const group=document.createElement('div');group.className='finishActions';
   group.append(button('إعادة المرحلة','sub',()=>setGame(game.n)),button('المراحل','sub',openMap));
   $dialog.append(group);focusFirst()
@@ -225,7 +245,7 @@ function action(id,fn){
   })
 }
 action('levels',openMap);action('hint',()=>hint());action('restart',()=>setGame(game.n));
-el('sound').onclick=()=>{sfx=!sfx;put('sound',+sfx);paintSound();if(sfx){wake();fx('pop')}else if(ac?.state==='running')ac.suspend().catch(()=>{})};
+el('sound').onclick=()=>{sfx=!sfx;game.muted=!sfx;put('sound',+sfx);paintSound();if(sfx){wake();fx('pop')}else if(ac?.state==='running')ac.suspend().catch(()=>{})};
 function dismiss(){if(mode==='win')return;if(game.finished)victory();else close()}
 $close.onclick=dismiss;$layer.addEventListener('click',e=>{if(e.target===$layer)dismiss()});
 document.addEventListener('keydown',e=>{
@@ -245,7 +265,8 @@ async function start(){
   stars();fit();paintSound();
   try{
     await loadArt();
-    const index=Math.max(1,Math.min(count+1,levels.length,Number(get('current',1))||1));
+    const requested=Number(get('current',1));
+    const index=Number.isInteger(requested)&&levels[requested-1]?requested:1;
     setGame(index);el('loading').hidden=true;requestAnimationFrame(loop)
   }catch(err){
     const loading=el('loading');loading.querySelector('span').textContent='ما اكتمل تحميل الغرفة.';

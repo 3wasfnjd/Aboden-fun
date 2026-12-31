@@ -1,3 +1,4 @@
+import {more,setup,act,hints} from './chapters.js';
 // Room coordinates refer to the 1260 x 1110 orthographic camera.
 export const W=1260,H=1110;
 export const ar=n=>String(n).replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x]);
@@ -14,8 +15,9 @@ export const levels=[
  ['اعكسها','احفظ الومضات وكرّرها بالعكس.','pad','peach','للحين فلفل يحسبك تعزف له!'],
  ['ناقصنا واحد','خلّ الزرّين مضغوطين مع بعض.','donut','blue','من زين حظّنا إن فلفل يحب الدونات.'],
  ['طابور البط','خلّ كل البطّات تطالع جهة الباب.','duck','peach','طلعوا بالترتيب… إلا فلفل، تأخّر.'],
- ['برّا الغرفة','المفتاح الأخير قدّام عينك.','key','room','طلع فلفل أخيرًا! الحين يبي يعرف كيف يرجع.']
+ ['برّا الغرفة','المفتاح قدّام عينك.','key','room','طلع فلفل من الغرفة… وين باب الحديقة؟']
 ];
+levels.push(...more);
 export const bubbles=['أنا الضيف هنا!','وش سويت أنا؟','ترا أدغدغ!','الباب من وين؟','ممكن تساعدني؟','أنا ما أعرف أفتح!'];
 export const label={pillow:'المخدّة',key:'المفتاح',duck:'البطّة',box:'الصندوق',pad:'الزرّ',alarm:'المنبّه',fan:'المروحة',cactus:'الصبّار',bubble:'الفقّاعة',switch:'مفتاح النور',donut:'الدونات',star:'النجمة',fake:'المفتاح الفضي',door:'الباب',hero:'فلفل',clock:'ساعة الحائط',window:'الشبّاك',chest:'الأدراج',picture:'صورة الدب',plant:'النبتة',shelf:'الرف',floor:'السجادة',hudkey:'المفتاح الذهبي'};
 export const plates=[[394,735],[839,744]];
@@ -38,6 +40,7 @@ export class Game {
       const o={id,x,y,w,h,drag,asset,...extra};this.items[id]=o;return o;
     };
     const set=(x,y,size=1)=>{Object.assign(this.hero,{x,y});this.heroScale=size};
+    if(level>=10)setup(this,add,set);
     switch(level){
       case 1:
         set(461,766,1.04);
@@ -173,6 +176,7 @@ export class Game {
     if(this.won||this.locked)return;
     let obj=this.items[id],I=this.items,n=this.n;
     this.touched=true;
+    if(n>=10)return act(this,id);
     if(this.selected && (id==='door'||id==='hero'||id==='floor'||obj?.asset==='pad'||id==='cactus'||id==='bubble')){
       let what=this.selected;this.selected='';
       const [x,y]=obj?[obj.x,obj.y]:id==='door'?door:id==='hero'?[this.hero.x,this.hero.y-80]:[602,848];
@@ -283,6 +287,7 @@ export class Game {
     if(this.won||this.locked)return;
     this.settle();this.touched=true;
     const obj=this.items[id],I=this.items,n=this.n;
+    if(n>=10)return act(this,id,target,x,y);
     if(id==='hudkey'&&n===9){
       if(atDoor(x,y)||target==='door'){
         this.stolen=true;this.emit('twist',...door,10);this.flyKey={x,y,start:this.t};this.locked=true;
@@ -365,6 +370,7 @@ export class Game {
     }
   }
   hintsFor(){
+    if(this.n>=10)return hints(this);
     const n=this.n;
     if((n===1||n===4)&&!this.items.key.hide)return ['فلفل يحسب المفتاح جوّال. خله بعيد عنه.','اسحب المفتاح الذهبي على قفل الباب، أو اضغط المفتاح ثم الباب.'];
     switch(n){

@@ -121,3 +121,11 @@ small{font:800 12px/1.1 Arial;letter-spacing:2.5px;color:#e5dbff;margin:12px 0 0
 @media(max-width:376px){h1{font-size:9.2vw}header{top:4px}.hud .icon{--hh:42px}.control.wide{min-width:0}}
 @media (min-height:760px) and (max-width:465px){.ribbon{font-size:16px}#task{font-size:20px}.console{margin-bottom:2.1vh}}
 @keyframes panelFade{from{opacity:.31}to{opacity:1}}
+.worlds{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:2px;background:#38147988;border-radius:19px;box-shadow:inset 0 2px 4px #24094d66}
+.world{padding:6px 0 4px;line-height:1.5;font-size:clamp(12px,3.45vw,16px);font-weight:900;color:#fff;border-radius:15px}
+.world b{display:block;font-size:.87em;direction:ltr;font-weight:800;opacity:.86}
+.world[aria-pressed="true"]{color:#623213;background:linear-gradient(#fff16a,#ffb42b);box-shadow:inset 0 -3px 0 #ea861b}
+.progress{color:#f2e9ff;font-weight:800;font-size:16px;margin:4px 0 -10px}
+#dialog .map button:last-child:nth-child(3n+1){grid-column:2}
+@media(max-width:360px){.panel{padding-inline:13px}.world{font-size:12px}}
+@media(max-height:520px) and (orientation:landscape){.world b{display:inline;padding-right:.4em}#dialog .map{grid-template-columns:repeat(5,1fr)}#dialog .map button:last-child:nth-child(3n+1){grid-column:auto}#dialog .map button{min-width:0;height:44px;font-size:1.3rem}.progress{margin:0}}
