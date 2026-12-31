@@ -25,7 +25,7 @@ import { burning } from '../damage/parts';
 import { VEHICLE } from '../vehicle';
 const GLOWS = 420, WARM = [1, .90, .70], RED = [1, .035, .012], AMBER = [1, .30, .015], STREET = [1, .72, .40], FIRE = [1, .62, .22];
 const picture = async (src: string) => { const i = new Image(); i.src = src; await i.decode().catch(() => null); return i; };
-const PATCHES = 420, THINGS = 1100, TRACK_PX = 2048, TRACK_M = 102.4, NEAR = 8, LEVELS = 9, PLANES_AT = 92;
+const PATCHES = 420, THINGS = 1100, TRACK_PX = 3072, TRACK_M = 81.92, NEAR = 8, LEVELS = 9, PLANES_AT = 92;
 /** خريطة الأرض (ميل، شمس، سماء) تُصنع مرة وتُستعمل في كل البرامج: group 0، binding 9 */
 let field: GPUTexture | null = null;
 export function fieldTexture(d: GPUDevice): GPUTexture {
@@ -207,10 +207,10 @@ ${cityCode}`, 'desert'), layout = d.createPipelineLayout({ bindGroupLayouts: [R.
 
 /** آثار الكفرات في الرمل: مربع حول السيارة يلتف على نفسه، والأثر يبقى */
 class Tracks {
-  readonly texture: GPUTexture; private data = new Float32Array(4 * 12); private buf: GPUBuffer; private group: GPUBindGroup; private add: GPURenderPipeline; private wipe: GPURenderPipeline; private old = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, on: false })); private at: [number, number] | null = null;
+  readonly texture: GPUTexture; private data = new Float32Array(4 * 12); private buf: GPUBuffer; private group: GPUBindGroup; private add: GPURenderPipeline; private wipe: GPURenderPipeline; private old = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, on: false, run: 0 })); private at: [number, number] | null = null;
   constructor(R: Renderer) {
     const d = R.gpu.device; this.queue = R.gpu.queue; const format: GPUTextureFormat = 'rg8unorm', m = shader(d, trackCode, 'sand tracks'); this.texture = d.createTexture({ label: 'sand tracks', size: [TRACK_PX, TRACK_PX], format, usage: 16 | 4 }); this.buf = d.createBuffer({ size: this.data.byteLength, usage: 72 }); const l = d.createBindGroupLayout({ entries: [{ binding: 0, visibility: 3, buffer: {} }] }), layout = d.createPipelineLayout({ bindGroupLayouts: [l] }); this.group = d.createBindGroup({ layout: l, entries: [{ binding: 0, resource: { buffer: this.buf } }] });
-    const pipe = (vs: string, fs: string, blend?: GPUBlendState) => d.createRenderPipeline({ label: fs, layout, vertex: { module: m, entryPoint: vs }, fragment: { module: m, entryPoint: fs, targets: [{ format, ...(blend ? { blend } : {}) }] }, primitive: { topology: 'triangle-strip' } }), max: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one', operation: 'max' }; this.add = pipe('piece', 'press', { color: max, alpha: max }); this.wipe = pipe('whole', 'nothing'); void VIEW_BYTES;
+    const pipe = (vs: string, fs: string, blend?: GPUBlendState) => d.createRenderPipeline({ label: fs, layout, vertex: { module: m, entryPoint: vs }, fragment: { module: m, entryPoint: fs, targets: [{ format, ...(blend ? { blend } : {}) }] }, primitive: { topology: 'triangle-strip' } }), max: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one', operation: 'max' }; void max; const over: GPUBlendComponent = { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' }; this.add = pipe('piece', 'press', { color: over, alpha: over }); this.wipe = pipe('whole', 'nothing'); void VIEW_BYTES;
   }
   encode(enc: GPUCommandEncoder, i: FrameInput) {
     const s = i.state; if (!s || i.dt <= 0) return; const x = s.x, y = s.y, jump = !this.at || Math.hypot(x - this.at[0], y - this.at[1]) > 30, u = this.data; if (jump) for (const o of this.old) o.on = false;
@@ -220,8 +220,8 @@ class Tracks {
       if (hard) { const skid = Math.min(1, Math.max(0, (slide - 1.6) / 5)) * Math.min(1, w.load / 3500); u.set([o.x, o.y, w.x, w.y, .105, way ? skid : 0, 1, 0, 0, 0, 0, 0], k * 12); }
       else {
         // عمق الأثر من ثقل الكفر ورخاوة الرمل وتفحيطه؛ والزحف بالجنب يمسح عرض أكبر ويكوّم الرمل على جهة
-        const v = Math.hypot(s.vx, s.vy), side = v > 1.5 ? w.slipLat / Math.max(v, 3) : 0, lean = Math.min(1, Math.abs(side)), work = Math.min(1, slide / 8), deep = Math.min(.34, (.030 + .045 * loose) * Math.min(1.5, .5 + .5 * w.load / 4500) + .075 * work + Math.max(0, w.dig - .05) * 1.05) * w.soft;
-        u.set([o.x, o.y, w.x, w.y, VEHICLE.width * .46 + .05 * loose + .24 * lean, way ? deep : 0, 0, Math.sign(side) * Math.min(1, lean * 1.6), Math.max(0, 1 - loose * 1.5) * Math.max(0, 1 - work * 1.6), .45 + .55 * Math.max(loose, work), 0, 0], k * 12);
+        const v = Math.hypot(s.vx, s.vy), side = v > 1.5 ? w.slipLat / Math.max(v, 3) : 0, lean = Math.min(1, Math.abs(side)), work = Math.min(1, slide / 8), deep = Math.min(.34, (.042 + .036 * loose) * Math.min(1.5, .5 + .5 * w.load / 4500) + .035 * work + Math.max(0, w.dig - .05) * 1.05) * w.soft;
+        u.set([o.x, o.y, w.x, w.y, VEHICLE.width * .40 + .010 * loose + .15 * lean, way ? deep : 0, 0, Math.sign(side) * Math.min(1, lean * 1.6), .95 * (1 - .12 * loose) * Math.max(0, 1 - lean * 1.8) * (1 - .6 * Math.max(0, work - .6) / .4), .2 + .4 * Math.max(loose, work - .4), o.run, 0], k * 12); if (way) o.run = (o.run + run) % 9.12;
       }
       if (!way && o.on && w.contact && run < 6) continue; o.x = w.x; o.y = w.y; o.on = w.contact;
     }

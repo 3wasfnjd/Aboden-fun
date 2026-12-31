@@ -4,7 +4,7 @@ struct Desert { tracks: vec4f, eye: vec4f }
 @group(1) @binding(0) var classTex: texture_2d<f32>;                       // خانة ٢ م: بُعدنا داخل الشارع، الحديقة، المبنى، المواقف (±٨ م)
 @group(1) @binding(1) var ripple: texture_2d<f32>;
 @group(1) @binding(2) var heights: texture_2d<f32>;                        // طعوس الثمامة، تتكرر كل ١٠٢٤ م
-@group(1) @binding(3) var trackTex: texture_2d<f32>;                       // آثار الكفرات: ١٠٢٫٤ × ١٠٢٫٤ م حول السيارة، تلتف
+@group(1) @binding(3) var trackTex: texture_2d<f32>;                       // آثار الكفرات: ٨٢ × ٨٢ م حول السيارة، تلتف
 @group(1) @binding(4) var<uniform> D: Desert;
 @group(1) @binding(5) var shopTex: texture_2d<f32>;                        // لوحات المحلات
 @group(1) @binding(7) var shadeTex: texture_2d<f32>;                       // ظل المباني والأشجار، ١ م
@@ -92,7 +92,7 @@ fn road_bump(rel: vec3f, far: f32) -> vec2f { let a = ripples(near_uv(rel.xy, .6
 struct Paint { base: vec3f, n: vec3f, rough: f32, spec: f32, tar: f32, sand: f32 }
 fn rg(p: vec2f, dx: vec2f, dy: vec2f, size: f32) -> vec4f { return textureSampleGrad(ripple, linearRepeat, p / size, dx / size, dy / size); }
 /** ارتفاع الرمل من آثار الكفرات، م: الحفرة تمسح ما قبلها، والرمل المدفوع يرتفع حولها */
-fn track_at(p: vec2f) -> vec2f { return textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).rg; }
+fn track_at(p: vec2f) -> vec2f { return textureSampleLevel(trackTex, linearRepeat, p / 81.92, 0).rg; }
 fn track_height(c: vec2f) -> f32 { return c.g * .14 * (1 - smoothstep(.02, .16, c.r)) - c.r * .36; }
 /** بقع الرمل الرخو، نفس patch في world.ts */
 fn loose_patch(p: vec2f) -> f32 { let q = 6.2831853 / PERIOD; return smoothstep(.46, .72, sin(p.x * .031 + 2.2 * sin(p.y * q * 44)) * sin(p.y * q * 70 + 2 * sin(p.x * .013))); }
@@ -102,7 +102,7 @@ fn wind(rel: vec2f, long_: f32, bend: f32, high: f32, foot: f32) -> vec2f {
 }
 /** رمل النفود: لون يتدرج مع الطعس، تموج الريح، وجه الانهيال، وآثار الكفرات محفورة */
 fn sand_paint(p0: vec2f, rel0: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f, tall: f32, k: f32) -> Paint {
-  var p = p0; var rel = rel0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(95, 60, far); let near = seen > 0 && far < 26; let toEye = normalize(-rel);
+  var p = p0; var rel = rel0; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(40, 35, away) * smoothstep(95, 60, far); let near = seen > 0 && far < 26; let toEye = normalize(-rel);
   // عمق حقيقي للحفرة: النظر ينزل لين يلقى الرمل
   var c = vec2f(0); if (seen > 0) { c = track_at(p); if (near && toEye.z > .12 && c.r + c.g > .01) { let go = -toEye.xy / toEye.z; var q = p; for (var k = 0; k < 2; k++) { let h = track_height(c); q = p0 + go * clamp(-h, -.14, .36) * smoothstep(.12, .55, toEye.z); c = track_at(q); } p = q; rel = vec3f(rel0.xy + p - p0, rel0.z); } }
   let foot = max(length(dx), length(dy)); let c1 = V.cam.xy; let a = textureSampleGrad(ripple, linearRepeat, turned(rel.xy, .5) / 5.3 + fract(turned(c1, .5) / 5.3), turned(dx, .5) / 5.3, turned(dy, .5) / 5.3); let b = rg(turned(p, .3), turned(dx, .3), turned(dy, .3), 23); let r3 = textureSampleGrad(ripple, linearRepeat, near_uv(rel.xy, .43), dx / .43, dy / .43).xyz * 2 - 1; let patch_ = rg(p, dx, dy, 71).b; let big = rg(turned(p, 1.1), turned(dx, 1.1), turned(dy, 1.1), 233).b;
@@ -111,8 +111,8 @@ fn sand_paint(p0: vec2f, rel0: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f,
   let calm = (1 - steep) * (1 - .75 * soft); let w1 = wind(rel.xy, .19, (a.b - .5) * 1.7 + (b.b - .5) * 5, .0095, foot) * smoothstep(.30, .55, patch_ + .10); let w2 = wind(rel.xy, 1.7, (b.b - .5) * 2.6 + (patch_ - .5) * 5, .030, foot); let w3 = wind(rel.xy, 9.5, (patch_ - .5) * 1.1 + (big - .5) * 5, .11, foot) * k;
   var pressed = 0.0; var bank = 0.0; var hide = 0.0; var bump = vec2f(0);
   if (seen > 0) {
-    let e = max(.045, foot * .5); let xp = track_at(p + vec2f(e, 0)); let xm = track_at(p - vec2f(e, 0)); let yp = track_at(p + vec2f(0, e)); let ym = track_at(p - vec2f(0, e)); let any_ = max(max(c.r + c.g, xp.r + xp.g + xm.r + xm.g), yp.r + yp.g + ym.r + ym.g);
-    if (any_ > .004) { let g = vec2f(track_height(xp) - track_height(xm), track_height(yp) - track_height(ym)) / (2 * e); bump -= g * seen * .95; pressed = smoothstep(.0, .16, c.r) * seen; bank = c.g * seen;
+    let e = max(.027, foot * .5); let xp = track_at(p + vec2f(e, 0)); let xm = track_at(p - vec2f(e, 0)); let yp = track_at(p + vec2f(0, e)); let ym = track_at(p - vec2f(0, e)); let any_ = max(max(c.r + c.g, xp.r + xp.g + xm.r + xm.g), yp.r + yp.g + ym.r + ym.g);
+    if (any_ > .004) { let g = vec2f(track_height(xp) - track_height(xm), track_height(yp) - track_height(ym)) / (2 * e); bump -= g * seen * .95; pressed = smoothstep(.03, .15, c.r) * seen; bank = c.g * seen;
       // جدار الحفرة يظلل قاعها
       if (far < 30 && F.sunDir.z > .05) { let h0 = track_height(c); let s = F.sunDir.xy / F.sunDir.z; for (var m = 1; m < 4; m++) { let up = f32(m) * .055; hide = max(hide, smoothstep(.0, .035, track_height(track_at(p + s * up)) - h0 - up)); } hide *= seen; } }
   }
@@ -122,7 +122,7 @@ fn sand_paint(p0: vec2f, rel0: vec3f, far: f32, n0: vec3f, dx: vec2f, dy: vec2f,
   var o: Paint; o.n = normalize(mix(normalize(n0 + vec3f(bump, 0)), n0, smoothstep(300, 1200, far) * .5));
   // الظهر فاتح مغسول بالريح، والقاع أغمق بحبيبات ثقيلة، والبقعة الرخوة ناعمة وأفتح
   var base = sand_at(p.x) * (1 + (big - .5) * .26 + (patch_ - .5) * .15) * mix(vec3f(1), vec3f(1.16, 1.20, 1.22), sat(crest) * .8) * mix(vec3f(1), vec3f(.80, .72, .66), sat(-crest) * .75); base *= mix(vec3f(1), vec3f(1.07, 1.10, 1.13), soft); base *= 1 + (w1.y * .055 + w2.y * .050) * calm * kept + w3.y * .025 * (1 - steep); base = mix(base, base * vec3f(1.05, .98, .92), steep);
-  base *= mix(vec3f(1), vec3f(.70, .635, .60), pressed); base *= mix(vec3f(1), vec3f(.93, .89, .86), sat(bank * 1.3)); base *= 1 + (r3.x + r3.y) * (.05 + .05 * pressed) * smoothstep(30, 8, far); base *= 1 - .62 * hide * smoothstep(.0, .3, F.sun); base *= 1 - .34 * sat(c.r * 1.8) * seen;
+  base *= mix(vec3f(1), vec3f(.66, .59, .55), pressed); base *= mix(vec3f(1), vec3f(.93, .89, .86), sat(bank * 1.3)); base *= 1 + (r3.x + r3.y) * (.05 + .05 * pressed) * smoothstep(30, 8, far); base *= 1 - .62 * hide * smoothstep(.0, .3, F.sun); base *= 1 - .34 * sat(c.r * 1.8) * seen;
   o.base = base; o.rough = .85; o.spec = .30; o.tar = 0; o.sand = 1; return o;
 }
 /** اللون والملمس لنقطة على أرض المدينة */
@@ -168,7 +168,7 @@ fn high_paint(p: vec2f, rel: vec3f, far: f32, n0: vec3f) -> Paint {
 }
 /** إضاءة الأرض: شمس وظل مبانٍ وأنوار الشوارع، والبلل يلمع */
 fn ground_lit(i: SandOut, pix: vec2f, q: Paint, sun0: f32, ao: f32, lamp: vec3f) -> vec4f {
-  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let w = i.rel + V.cam; var base = q.base; var n = q.n; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(50, 44, away) * smoothstep(90, 60, far) * step(abs(w.z - F.carPos.z), 3.0); let pressed = textureSampleLevel(trackTex, linearRepeat, p / 102.4, 0).r * seen; base = mix(base, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - q.sand));
+  let v = normalize(-i.rel); let far = length(i.rel); let p = i.p; let w = i.rel + V.cam; var base = q.base; var n = q.n; let away = max(abs(p.x - F.carPos.x), abs(p.y - F.carPos.y)); let seen = smoothstep(40, 35, away) * smoothstep(90, 60, far) * step(abs(w.z - F.carPos.z), 3.0); let pressed = textureSampleLevel(trackTex, linearRepeat, p / 81.92, 0).r * seen; base = mix(base, vec3f(.011), sat(pressed * 1.15) * .86 * (1 - q.sand));
   let damp = damp_at(0); let pool = smoothstep(.56, .70, ripples(p / 23.0).b * .65 + ripples(p / 6.1).b * .35) * damp * q.tar; base *= 1 - .42 * damp; n = normalize(mix(n, i.n, pool * .9)); let rough = mix(q.rough, .10, max(damp * .55, pool)); let uc = under_car(w);
   let sun = sun0 * sun_car(w + i.n * .01, pix) * mix(1.0, uc, .6); let nl = max(dot(n, F.sunDir), 0); let E = F.sunColor * F.sun * sun; let h = normalize(F.sunDir + v); let glint = ggx(sat(dot(n, h)), max(dot(n, F.sunDir), .02), max(dot(n, v), .05), rough) * fresnel1(.04, sat(dot(v, h)));
   var c = base * (ambient_eval(ambient_fetch(vec2f(0), .2), n) * ao * beside_sky(i.rel) * uc + E * nl * .31831) + E * nl * glint * q.spec; let g = sat(1 - dot(v, n)); var f = q.tar * mix(.02 + .20 * pow(g, 7.0), .05 + .95 * pow(g, 5.0), max(damp * .7, pool)); let r = reflect(-v, n); let low = asin(clamp(dot(v, i.n), 0, 1)); f = max(f, q.tar * .6 * F.air.x * (1 - F.airTop.w) * smoothstep(.016, .006, low) * smoothstep(140, 320, far));
