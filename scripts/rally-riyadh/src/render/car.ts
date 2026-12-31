@@ -42,7 +42,7 @@ export class Car {
   readonly prev = new Map<number, Mat4>(); /** folder of the sets inside the assets */ folder = 'car';
   constructor(private gpu: Gpu, private frameLayout: GPUBindGroupLayout, private shared: string) {
     const { sto, tex, uni } = entry; const d = gpu.device;
-    this.layout = layoutOf(gpu, 'car', [sto(0), sto(1), tex(2, 'float', 'cube'), tex(3), tex(4, 'depth'), uni(5), tex(6), tex(7), tex(8), tex(9, 'float', '3d')]);
+    this.layout = layoutOf(gpu, 'car', [sto(0), sto(1), tex(2, 'float', 'cube'), tex(3), tex(4, 'depth'), uni(5), tex(6), tex(9, 'float', '3d')]);
     this.setLayout = layoutOf(gpu, 'car set', [tex(0), tex(1), tex(2), tex(3, 'float', '2d-array'), tex(4, 'float', '2d-array'), tex(5), tex(6), uni(7), sto(8), sto(9)]);
     for (let b = 0; b < BONES; b++) for (let k = 0; k < 3; k++) this.bones[b * 12 + k * 5] = 1; this.nodeBuf = d.createBuffer({ size: NODE_FLOATS * ALL_NODES * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'car nodes' }); this.code = `${shared}\n${commonCode}\n${CLOTH}\nconst GRID_LO = vec3f(${LO.join(', ')}); const GRID_SIZE = vec3f(${SIZE.join(', ')});\n${carCode}`; this.module = shader(d, this.code, 'car');
   }

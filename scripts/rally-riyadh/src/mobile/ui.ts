@@ -103,7 +103,7 @@ export class UI {
   ready() { this.isReady = true; clearInterval(this.hype); started(); this.loadEl.classList.add('gone'); setTimeout(() => this.loadEl.remove(), 700); }
 
   // ------------------------------------------------------------------ أعطال
-  unsupported(why = '') { this.stop('متصفحك لا يدعم هذه الرسوم', 'تحتاج آيفون بنظام iOS 26 أو أحدث على سفاري، أو أندرويد حديث على كروم.', why); }
+  unsupported(why = '') { this.stop('متصفحك لا يدعم هذه الرسوم', /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? 'كروم يقفل هذه الرسوم على بعض كروت الشاشة في لينكس. فعّل Unsafe WebGPU Support و Vulkan من chrome://flags ثم أعد تشغيله.' : 'تحتاج آيفون بنظام iOS 26 أو أحدث على سفاري، أو أندرويد حديث أو كمبيوتر على كروم.', why); }
   deviceLost(why = '') { if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); this.stop('توقف معالج الرسوم', 'اضغط الزر وترجع اللعبة.', why); }
   fatal(title: string, why: string) { void title; this.stop('ما قدرت اللعبة تشتغل', 'تأكد من الاتصال وأعد فتح الصفحة.', why); }
   private stop(title: string, text: string, why: string) { this.dead = this.isReady = true; boot(null); this.free(); this.loadEl.remove(); this.open('fatal', h('div', 'panel', h('h2', '', title), h('p', '', text), why ? h('p', 'why', why.slice(0, 260)) : null, big('إعادة المحاولة', () => location.reload(), 'go'))); }

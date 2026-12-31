@@ -112,8 +112,8 @@ export class CarLayer {
     mat4.copy(this.prevCar, i.car); this.prevCam = [...eye]; if (this.stale) this.bind();
   }
   private bind() {
-    const d = this.R.gpu.device, g = (label: string, shadow: GPUTexture, behind: GPUTexture) => d.createBindGroup({ label, layout: this.car.layout, entries: [{ binding: 0, resource: { buffer: this.car.nodeBuf } }, { binding: 1, resource: { buffer: this.lobes } }, { binding: 2, resource: this.cubeView }, { binding: 3, resource: this.pano.createView() }, { binding: 4, resource: shadow.createView() }, { binding: 5, resource: { buffer: this.uniform } }, { binding: 6, resource: this.screen.createView() }, { binding: 7, resource: behind.createView() }, { binding: 8, resource: this.spare.createView() }, { binding: 9, resource: this.crumple.texture.createView({ dimension: '3d' }) }] });
-    this.group = g('car', this.shadow, this.behind); this.groupBack = g('car, world behind', this.shadow, this.spare); this.groupShadow = g('car shadow', this.noShadow, this.spare); this.stale = false;
+    const d = this.R.gpu.device, g = (label: string, shadow: GPUTexture) => d.createBindGroup({ label, layout: this.car.layout, entries: [{ binding: 0, resource: { buffer: this.car.nodeBuf } }, { binding: 1, resource: { buffer: this.lobes } }, { binding: 2, resource: this.cubeView }, { binding: 3, resource: this.pano.createView() }, { binding: 4, resource: shadow.createView() }, { binding: 5, resource: { buffer: this.uniform } }, { binding: 6, resource: this.screen.createView() }, { binding: 9, resource: this.crumple.texture.createView({ dimension: '3d' }) }] });
+    this.group = g('car', this.shadow); this.groupBack = g('car, world behind', this.shadow); this.groupShadow = g('car shadow', this.noShadow); this.stale = false;
   }
 
   /** Shadow of the car on itself, before anything uses it. */

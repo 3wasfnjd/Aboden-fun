@@ -17,7 +17,7 @@ export async function initGpu(onLost: (reason: string) => void): Promise<Gpu> {
     maxSampledTexturesPerShaderStage: up(l.maxSampledTexturesPerShaderStage, 48), maxColorAttachmentBytesPerSample: up(l.maxColorAttachmentBytesPerSample, 64), maxBindingsPerBindGroup: up(l.maxBindingsPerBindGroup, 1000),
     maxComputeWorkgroupStorageSize: up(l.maxComputeWorkgroupStorageSize, 32768), maxComputeInvocationsPerWorkgroup: up(l.maxComputeInvocationsPerWorkgroup, 512), maxInterStageShaderVariables: up(l.maxInterStageShaderVariables, 28),
   };
-  if (l.maxSampledTexturesPerShaderStage < 24) throw new Unsupported('The graphics driver allows too few textures per shader.');
+  if (l.maxSampledTexturesPerShaderStage < 16) throw new Unsupported('The graphics driver allows too few textures per shader.');
   const features = [...need, ...want.filter(f => adapter.features.has(f))];
   const device = await adapter.requestDevice({ requiredFeatures: features, requiredLimits });
   device.lost.then(i => { if (i.reason !== 'destroyed') onLost(i.message); });

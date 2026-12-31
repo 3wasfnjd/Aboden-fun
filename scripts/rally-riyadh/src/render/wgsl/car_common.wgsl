@@ -9,8 +9,6 @@ struct Node { lo: vec4f, size: vec4f, m0: vec4f, m1: vec4f, m2: vec4f, p0: vec4f
 struct CarU { cam: vec3f, fill: f32, sunDir: vec3f, sun: f32, sunColor: vec3f, steer: f32, shadow: mat4x4f, leds: u32, screenGain: f32, wetGlass: f32, brake: f32, panoPos: vec3f, ground: f32, camPrev: vec3f, dashLight: f32, prevClip: mat4x4f, steerPrev: f32, arm: f32, armPrev: f32, spare: f32, grip: vec4f, gripPrev: vec4f }   // prevClip: car space of the last frame -> its picture; arm: steering shape that the right sleeve shows; grip: shares of the right glove open, on the gear lever, on the handbrake (the rest: on the rim)
 @group(1) @binding(5) var<uniform> C: CarU;
 @group(1) @binding(6) var screenTex: texture_2d<f32>;
-@group(1) @binding(7) var behind: texture_2d<f32>;                         // the finished world behind the glass
-@group(1) @binding(8) var spare: texture_2d<f32>;
 @group(1) @binding(9) var crumple: texture_3d<f32>;                        // xyz = how far the metal has been pushed in, w = paint that is gone; see crumple.ts
 
 /** الكاميرا مكان راس السائق؟ */ fn seated() -> bool { return C.ground > .5; }
