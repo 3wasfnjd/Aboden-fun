@@ -272,7 +272,11 @@ function poly(k,...a){g.fillStyle=k;g.beginPath();for(let i=0;i<a.length;i+=2)g.
 function line(k,r,...a){g.strokeStyle=k;g.lineWidth=r;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()}
 function at(x,y,s=1){g.save();g.translate(x,y);g.scale(s,s)}
 const pop=()=>g.restore()
-function glow(x,y,r,col){let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,col);a.addColorStop(1,col.slice(0,7)+'00');oval(a,x,y,r)}
+const glowCache=new Map()
+function glowSprite(col){let c=glowCache.get(col);if(c)return c
+c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),a=x.createRadialGradient(32,32,0,32,32,32)
+a.addColorStop(0,col);a.addColorStop(1,col.slice(0,7)+'00');x.fillStyle=a;x.fillRect(0,0,64,64);glowCache.set(col,c);return c}
+function glow(x,y,r,col){if(r<=0)return;g.drawImage(glowSprite(col),x-r,y-r,r*2,r*2)}
 function pine(x,y,s,z){
 at(x,y,s)
 let q=themes[z]
@@ -403,9 +407,9 @@ g.translate(L*2,-25+M*2+Math.abs(b));oval('#edac7c',L*2,3+M*2,6.4,6)
 oval('#282029',0,-1,7.7,7.5);oval('#443037',-2,-4,4,2.5,-.45);oval('#24232b',-5*L,-7-M*3,4.3)
 pop()}
 
-let snow=[],grain,tex
+let snow=[],grain,tex,qual=1,ema=1/60,qualAt=0
 function resize(){
-d=Math.min(devicePixelRatio,2,Math.sqrt(3400000/(innerWidth*innerHeight)))
+d=Math.min(devicePixelRatio,2,Math.sqrt(3400000/(innerWidth*innerHeight)))*qual
 u=innerHeight/770;w=innerWidth/u;h=770
 cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d)
 let r=rng(945)
@@ -477,7 +481,7 @@ g.setTransform(u*d,0,0,u*d,cv.width/2,cv.height/2);g.lineCap=g.lineJoin='round'
 let home=mode==='home'||mode==='menu'&&view==='home',blend=clamp((age-transition)/2.4)
 if(blend<1)lake(themes[oldRegion],1)
 lake(theme,blend)
-g.save();if(shake)g.translate((rand()-.5)*16*shake,(rand()-.5)*16*shake);g.scale(zoom,zoom)
+g.save();g.scale(zoom,zoom)
 at(-cam.x,-cam.y)
 const W2=w/2/zoom,H2=h/2/zoom
 g.fillStyle=tex;g.fillRect(cam.x-W2-1,cam.y-H2-1,W2*2+2,H2*2+2)
@@ -517,16 +521,19 @@ oval(region===2?'#fffacd':'#ffffffc7',X,Y,r)}
 starPointer()
 drawFireworks()
 g.fillStyle=grain;g.fillRect(-w/2,-h/2,w,h)
-if(flash){g.fillStyle='rgba(255,244,214,'+(flash*.85)+')';g.fillRect(-w/2,-h/2,w,h)}
+if(flash){g.fillStyle='rgba(255,244,214,'+(flash*flash*.35)+')';g.fillRect(-w/2,-h/2,w,h)}
 if(press&&wish!=null){oval('#184f4738',press.x,press.y,29);oval('#144d47ad',press.x+22*C(wish),press.y+22*S(wish),11)}
 if(age<invincible-2.45){g.fillStyle='#fe59453b';g.fillRect(-w/2,-h/2,w,h)}
 }
 let last=0
 function frame(now){
 let dt=clamp((now-last)/1000,0,.09);last=now
+// جودة تتكيّف: إذا ثقل الجوال نخفّف دقة الرسم شوي عشان تبقى الحركة ناعمة
+ema=mix(ema,dt,.05)
+if(now-qualAt>1500){if(ema>.021&&qual>.6){qual=Math.max(.6,qual-.15);qualAt=now;resize()}else if(ema<.0135&&qual<1){qual=Math.min(1,qual+.1);qualAt=now;resize()}}
 if(mode==='home'){
 if(!trail.length)for(let i=-516;i<0;i++){t=i/40;orbit()}
-t+=dt;orbit();if(HOME_NIGHT&&Math.random()<dt*.45)firework(true);draw()
+t+=dt;orbit();draw()
 }else if(mode==='run'){
 while(dt>0&&mode==='run'){let q=Math.min(dt,.014);tick(q);dt-=q}draw()
 }
