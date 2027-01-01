@@ -21,7 +21,8 @@ export class Duel {
   /** أقرب خصم بالمتر، وكم منهم حولي */ close = 1e9; level = 0; rival: Rival | null = null; private ax = 0; private ay = 0; private still = 0; private power: [number, number] | null = null;
   /** فتح قائمة الاستراحة: اللعبة ما توقف */ menu = false;
   constructor(readonly me: () => Player | undefined, readonly now: () => number, public t0: number) {}
-  get team(): Team { return this.me()?.team ?? 'drift'; }
+  private mate: Team = 'drift'; get team(): Team { return this.mate = this.me()?.team ?? this.mate; }
+  /** غرفة جديدة: اللي كانوا معنا يجون من جديد */ empty() { this.cars.length = 0; this.T.clear(); this.hold = 0; this.back(5); }
   /** قبل البداية: الكل واقف، والشرطة تنطلق بعد المهجول */ head = 0;
   get wait() { return Math.max(0, this.t0 + (this.team === 'cop' ? this.head : 0) - this.now()) / 1000; }
   /** الشرطة عنده: ما يصلح ولا يرجع للطريق */ get cornered() { return this.team === 'drift' && this.close < 30; }
@@ -62,6 +63,7 @@ export class Duel {
   }
   /** سيارة الشرطة أسرع بشوي، مثل الدوريات الحالية */
   tune(B: Car) { const cop = this.team === 'cop'; if (cop && !this.power) { this.power = [B.top, B.kick]; B.top *= 1.05; B.kick *= 1.10; } else if (!cop) this.untune(B); }
+  /** السيارة أو الوزنية تبدلت: أرقامها صارت جديدة */ retune(B: Car) { this.power = null; this.tune(B); }
   untune(B: Car) { if (this.power) [B.top, B.kick] = this.power; this.power = null; }
   back(sec = 8) { this.shield = sec; this.hold = 0; this.still = 0; this.ax = this.ay = 1e9; }
 

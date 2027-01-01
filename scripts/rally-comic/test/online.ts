@@ -8,7 +8,7 @@ import type { Guest, Host, Msg } from '../src/online/net.ts';
 
 const look: Look = { car: 'shas', color: 'red', sticker: 'none', digits: '511', letters: 'ادب', tint: 0, look: 'navy' }, copy = (m: Msg) => JSON.parse(JSON.stringify(m)) as Msg;
 const log = () => { const L: string[] = [], e: Events = { state() {}, go: () => L.push('go'), end: () => L.push('end'), note: t => L.push(t), move: n => L.push('m' + n), dents: n => L.push('d' + n), lost: b => L.push('lost' + b), closed: w => L.push('closed ' + w) }; return { L, e }; };
-const nope = () => {}, guests = new Map<string, Guest>(), host: Host = { code: 'ABCD', onJoin: nope, onMsg: nope, onLeave: nope, send: (id, m) => guests.get(id)?.onMsg(copy(m)), slow: () => false, close: nope };
+const nope = () => {}, guests = new Map<string, Guest>(), host: Host = { code: 'ABCD', count: () => 1, onJoin: nope, onMsg: nope, onLeave: nope, send: (id, m) => guests.get(id)?.onMsg(copy(m)), slow: () => false, close: nope };
 const A = log(), a = new Room({ host }, 'a', { name: 'فهد<b>', look }, A.e); const add = (id: string, name: string) => { const g: Guest = { onMsg: nope, onLost: nope, onBack: nope, slow: false, close: nope, send: m => { const q = copy(m); if (q.t === 'hello') host.onJoin(id, q); else host.onMsg(id, q); } }; guests.set(id, g); const X = log(); return { ...X, r: new Room({ guest: g }, id, { name, look: { ...look, car: 'lexus' } }, X.e) }; };
 assert.equal(a.self!.name, 'فهدb'); assert.equal(a.block, 'ننتظر لاعب ثاني'); a.start(); assert.equal(a.s.phase, 'lobby');
 const b = add('b', 'سعود'); assert.equal(b.r.s.code, 'ABCD'); assert.equal(b.r.self!.team, 'cop'); assert.equal(a.self!.team, 'drift'); assert.equal(a.block, '');
@@ -26,3 +26,18 @@ run(1); assert(worst < .5, `drawn ${worst.toFixed(2)} m away`); assert.equal(D.c
 D.caught = 0; D.hold = 0; let x = 0; run(4, () => { x += 1 / 120; B.vel[0] = 14; B.pos[0] = 130 + 14 * (x % 3); }); assert.equal(D.caught, 0);
 { const P = D.pack(c, .5, true, false); assert.equal(P.length, 16); assert(P.every(Number.isFinite)); } { const q = { top: 60, kick: 1 } as any; cop.tune(q); assert(q.top > 60); cop.untune(q); assert.equal(q.top, 60); }
 for (const d of [D, cop]) for (let i = 0; i < 7; i++) { const p = d.place(W, i, 7); assert([p.x, p.y, p.h].every(Number.isFinite)); assert(!W.city.at(p.x, p.y), 'start inside a house'); }
+
+// الغرفة العامة: بدون جولات، الكل يدخل ويطلع ويبدل فريقه واللعب شغال
+{
+  const mates = new Map<string, Guest>(), H: Host = { code: 'LIVE1A', count: () => 0, onJoin: nope, onMsg: nope, onLeave: nope, send: (id, m) => mates.get(id)?.onMsg(copy(m)), slow: () => false, close: nope };
+  const P = log(), p = new Room({ host: H }, 'p', { name: 'أول', look, team: 'cop' }, P.e, undefined, 1000, true);
+  const come = (id: string, team: 'cop' | 'drift') => { const g: Guest = { onMsg: nope, onLost: nope, onBack: nope, slow: false, close: nope, send: m => { const q = copy(m); if (q.t === 'hello') H.onJoin(id, q); else H.onMsg(id, q); } }; mates.set(id, g); const X = log(); return { ...X, r: new Room({ guest: g }, id, { name: id, look, team }, X.e) }; };
+  assert.equal(p.s.phase, 'play'); assert.equal(p.self!.team, 'cop'); assert.equal(H.count(), 1);
+  const q = come('q', 'cop'); assert(q.r.s.open); assert.equal(q.r.self!.team, 'cop', 'الفريق اللي اختاره'); assert.equal(H.count(), 2); assert(q.L.includes('go'));
+  q.r.team('drift'); assert.equal(p.player(1)!.team, 'drift'); q.r.bank(99999); assert.equal(p.s.phase, 'play', 'ما فيه فوز ينهي اللعب'); assert.equal(q.r.self!.points, 99999);
+  p.team('drift'); assert.equal(p.s.phase, 'play'); q.r.caught(0); assert.equal(q.r.self!.points, 0);
+  const many = Array.from({ length: 7 }, (_, i) => come('m' + i, 'drift')); assert.equal(H.count(), 8); assert(many[6].L.some(x => x.includes('مليانة')));
+  H.onLeave('m0'); assert.equal(H.count(), 7); const back = come('z', 'cop'); assert.equal(H.count(), 8); assert.equal(back.r.self!.team, 'cop');
+  H.onLeave('q'); assert.equal(H.count(), 7); p.close(); assert(back.L.some(x => x.includes('قفلها'))); for (const x of [q, back, ...many]) x.r.close();
+}
+console.log('كله تمام'); (globalThis as any).process.exit(0);

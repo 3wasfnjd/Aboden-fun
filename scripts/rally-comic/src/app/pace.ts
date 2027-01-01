@@ -22,9 +22,12 @@ export interface Preset {
   /** > 1: plants change to coarser shapes earlier */
   lod: number;
   /** picture in the wet road: size / size of the world picture, plants in it like `lod`; steps through the beams of the sun; shape of the car that throws its shadow, 0 = the finest */
+  /** للجوالات القديمة */ old?: boolean;
   mirror: number; mirrorLod: number; beams: number; shadowLod: number;
 }
 export const PRESETS: Record<Quality, Preset> = {
+  /** للجوالات القديمة: صورة أصغر ومدى أقرب وتفاصيل أقل. ما ينختار لجوال يقدر على اللي فوقه */
+  old: { scale: [.65, 1], size: .7, lod: 2.2, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1, old: true },
   low: { scale: [.7, .9], size: .7, lod: 1.6, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1 },
   medium: { scale: [.75, 1], size: .75, lod: 1.3, mirror: .42, mirrorLod: 1.8, beams: 9, shadowLod: 1 },
   high: { scale: [.8, 1], size: .85, lod: 1, mirror: .5, mirrorLod: 1.5, beams: 12, shadowLod: 0 },
@@ -88,6 +91,8 @@ export class Pace {
   fits(p: Preset, size: number, spare = 1, grow = 1): boolean {
     const r = this.range, l = this.least, c = this.cost; if (!c) return true; this.range = p.scale; this.least = Math.max(p.size, size); this.cost = { fixed: c.fixed, output: c.output * grow * grow, world: c.world * grow * grow }; const T = this.live ? Math.max(this.period, Math.floor(goal.ms / this.period) * this.period) : 1000 / 60, ok = this.best(T * (1 - SPARE) * .94, spare); this.range = r; this.least = l; this.cost = c; return ok;
   }
+  /** The side of the picture has changed by k: the costs per pixel follow. */
+  grow(k: number) { const c = this.cost; if (c) this.cost = { fixed: c.fixed, output: c.output * k * k, world: c.world * k * k }; }
   /** After a pause, a change of the window, a jump: forget what was measured. */
   fresh() { this.since = 0; this.calm = 0; this.late = 0; this.over = this.under = this.roomy = this.light = 0; this.last = 0; this.debt = 0; this.expect = 0; }
 

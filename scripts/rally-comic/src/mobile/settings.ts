@@ -7,7 +7,8 @@ export type Pick = 'auto' | Quality;
 let pick: Pick = 'auto', fluid = false, arrows = false, hide = true;
 /** أزرار القيادة تختفي والسيارة تمشي */ export const hides = () => hide; export function setHides(v: boolean, s: Settings) { hide = v; saveSettings(s); }
 /** الدركسون: سحب (الأصل) أو سهمين */ export const useArrows = () => arrows; export function setArrows(v: boolean, s: Settings) { arrows = v; saveSettings(s); }
-const PIXELS: Record<string, number> = { auto: 1920, low: 1440, medium: 1920, high: 2400 };
+/** أطول ضلع للصورة في الجوالات القديمة */ export const OLD = 1100;
+const PIXELS: Record<string, number> = { auto: 1920, old: OLD, low: 1440, medium: 1920, high: 2400 };
 /** السلاسة أهم من الوضوح؟ */
 export const smooth = () => fluid;
 export function setSmooth(v: boolean, s: Settings) { fluid = v; saveSettings(s); }
@@ -34,12 +35,12 @@ export function loadSettings(): Settings {
   const s: Settings = { ...DEFAULT_SETTINGS, grain: .3 };
   try {
     const o = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    if (['auto', 'low', 'medium', 'high'].includes(o.pick)) pick = o.pick; fluid = !!o.fluid; arrows = !!o.arrows; hide = o.hide !== false;
+    if (['auto', 'old', 'low', 'medium', 'high'].includes(o.pick)) pick = o.pick; fluid = !!o.fluid; arrows = !!o.arrows; hide = o.hide !== false;
     if (typeof o.volume === 'number') s.volume = Math.min(1, Math.max(0, o.volume));
     if (typeof o.help === 'number') s.steeringHelp = Math.min(1, Math.max(0, o.help));
     if (typeof o.ghost === 'boolean') s.ghost = o.ghost;
   } catch { /* قيم تالفة: نرجع للأصل */ }
-  s.maxPixels = PIXELS[pick]; if (pick !== 'auto') s.quality = pick; if (lite) { s.quality = 'low'; s.maxPixels = 1280; } return s;
+  s.maxPixels = PIXELS[pick]; if (pick !== 'auto') s.quality = pick; if (lite) { s.quality = 'old'; s.maxPixels = OLD; } return s;
 }
 export function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify({ pick, fluid, arrows, hide, volume: s.volume, help: s.steeringHelp, ghost: s.ghost })); } catch { /* نافذة خاصة */ } }
 export function choose(p: Pick, s: Settings): Settings { pick = p; try { localStorage.removeItem(FAILS); } catch { /* نافذة خاصة */ } const o = { ...s, quality: p === 'auto' ? s.quality : p, maxPixels: PIXELS[p] }; saveSettings(o); return o; }

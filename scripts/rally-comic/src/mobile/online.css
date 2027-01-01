@@ -104,3 +104,12 @@
 .ui.versus .tools .tool:nth-child(3),.ui.police .drift-now {display:none!important}
 .ui .pause .pairs .item:last-child:nth-child(odd) {grid-column:1/-1}
 .ui.versus .lines {margin-top:calc(var(--u)*11.5)}
+
+.ui.versus .tools .freeze {display:none!important}
+.online .live {display:grid; gap:calc(var(--u)*2)}
+.online .live .row {display:flex; align-items:center; justify-content:space-between; gap:1em}
+.online .live .opts {display:flex}
+@media (max-height:350px) {.online .body .col {gap:calc(var(--u)*1.3)} .online .field input {min-height:36px; height:36px}}
+.online .or {margin:0; opacity:.75; font-size:calc(var(--u)*4.2)}
+.duel.open .track,.duel.open .jail {display:none}
+.duel.open .left {font-size:calc(var(--u)*6.4)}

@@ -115,3 +115,4 @@ Changes: textures replaced by flat colours cut along their outlines, lettering a
 Generated 3D model (Tripo) supplied as gmc_pickup_3d_model.glb. Changes: front wheels straightened, colours cut into flat parts, simple cabin added.
 
 PeerJS 1.5.5 - MIT License - https://github.com/peers/peerjs
+fflate (MIT License), Copyright (c) 2023 Arjun Barrett, https://github.com/101arrowz/fflate

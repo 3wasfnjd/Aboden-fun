@@ -42,14 +42,14 @@ float wild(vec2 p) { if (p.x < 2300.) return 0.; float a = sands(p), h = taas(p)
 `;
 export const GROUND_VS = ROADS + DUNE + `
 #ifdef PATCH
-layout(location = 0) in vec2 g; layout(location = 1) in vec4 at;
+layout(location = 0) in vec2 g; layout(location = 1) in vec4 at; uniform float cells; /* كم خانة في ضلع القطعة */
 #else
 layout(location = 0) in vec4 at; uniform float turn;
 #endif
 out vec3 rel; out vec2 P; out vec3 N;
 void main() {
 #ifdef PATCH
-  float cell = at.z / 16.; vec2 p = at.xy + g * cell; float far = distance(p, F.cam.xy), m = smoothstep(.66, .96, far / at.w); p -= fract(g * .5) * 2. * cell * m; float z = wild(p); N = vec3(0, 0, 1); if (p.x > 2290.) { float e = max(.6, cell * .5); N = normalize(vec3(z - wild(p + vec2(e, 0)), z - wild(p + vec2(0, e)), e)); }
+  float cell = at.z / cells; vec2 p = at.xy + g * cell; float far = distance(p, F.cam.xy), m = smoothstep(.66, .96, far / at.w); p -= fract(g * .5) * 2. * cell * m; float z = wild(p); N = vec3(0, 0, 1); if (p.x > 2290.) { float e = max(.6, cell * .5); N = normalize(vec3(z - wild(p + vec2(e, 0)), z - wild(p + vec2(0, e)), e)); }
 #else
   vec2 p = vec2(at.x, at.y + turn); float z = at.z;
 #ifdef BOWLS
@@ -103,7 +103,13 @@ void main() {
   tar = mix(tar, WHITE, sat(white)); tar = mix(tar, GOLDEN, sat(gold));
   float e = max(-road, isle); vec3 land = mix(WALK, PLOT, smoothstep(3.6 - px, 3.6 + px, -road)); vec2 tl = floor(P / 1.6); land *= 1. - .05 * mod(tl.x + tl.y, 2.) * step(-road, 3.6) * smoothstep(1., .3, px); float line = max(.10, px * .9); land = mix(land, KERB * mix(1., .55, step(.5, fract((P.x + P.y) / 2.4)) * smoothstep(1.2, .5, px)), smoothstep(.40 + px, .40 - px, e)); float green = smoothstep(-px * .5, px * .5, max(c.y, gore > -.5 ? -1. : isle - .45) + (noise(P * .9) - .5) * .8); land = mix(land, GRASS * (1. - .10 * step(.58, noise(P * .35))), green * step(.42, e));
   float ink = stripe(e - .42, line, px) * smoothstep(120., 30., far) * (1. - on);
-  if (s0.z < .5) { vec3 sd3 = sandAt(P.x); float rip = noise(P * vec2(.10, .32) + noise(P * .05) * 5.), wind = sin((P.x * .42 + P.y * .9 + noise(P * .16) * 5.) * 5.2); land = sd3 * (1. - .035 * smoothstep(.55, .68, rip)) * (1. - .05 * smoothstep(.45, .95, wind) * smoothstep(.16, .05, px)); ink = 0.; float creep = noise(P * .4) * 2.4; road = road - creep * step(road, 3.); on = smoothstep(-px, px, road); tar = mix(tar, sd3 * .92, smoothstep(2.2, .2, road) * .0); }
+  if (s0.z < .5) { vec3 sd3 = sandAt(P.x); land = sd3; ink = 0.;
+#ifdef LITE
+    float creep = 1.2;
+#else
+    float rip = noise(P * vec2(.10, .32) + noise(P * .05) * 5.), wind = sin((P.x * .42 + P.y * .9 + noise(P * .16) * 5.) * 5.2); land = sd3 * (1. - .035 * smoothstep(.55, .68, rip)) * (1. - .05 * smoothstep(.45, .95, wind) * smoothstep(.16, .05, px)); float creep = noise(P * .4) * 2.4;
+#endif
+    road = road - creep * step(road, 3.); on = smoothstep(-px, px, road); tar = mix(tar, sd3 * .92, smoothstep(2.2, .2, road) * .0); }
   vec3 b = mix(land, tar, on); b = mix(b, b * .30, ink * .8); float sh = shadeAt(P); vec3 nn = N; vec3 t;
 #ifdef PATCH
   if (s0.z < .5 && P.x > 2290.) { nn = sandN(P, px); t = mix(dunes(b, nn, sh, rel), toon(b, vec3(0, 0, 1), sh, rel), on); } else
@@ -270,7 +276,13 @@ export const FINAL_FS = `in vec2 uv; out vec4 o; uniform sampler2D colorTex, nor
 /** تلوين دافي: خضار زيتوني، ظل مزرق مخضر، وشمس ذهبية */
 vec3 grade(vec3 c) { float g = max(c.g - max(c.r, c.b), 0.); c += vec3(.62, -.16, -.10) * g; float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, .90); c += mix(vec3(-.030, .012, .026), vec3(.040, .012, -.050), smoothstep(.12, .80, l)); return sat(mix(c, c * c * (3. - 2. * c), .32)); }
 vec3 heaven(vec3 d) { float h = max(d.z, 0.), b = floor(pow(h, .55) * 9. + noise(vec2(atan(d.x, d.y) * 6., 1.)) * .5) / 9.; float bb = sat(b * 1.25); vec3 c = bb < .45 ? mix(sky1.rgb, mid, bb / .45) : mix(mid, sky0.rgb, (bb - .45) / .55); float s = dot(d, F.sun.xyz);
-  if (sky0.w > .01 && h > .0) { vec2 q = d.xy / (h + .16); q += F.cam.xy * .00004 + TIME * .0012; float n = noise(q * 1.5) * .6 + noise(q * 3.6 + 7.) * .28 + noise(q * 8.) * .12, th = mix(.62, .40, sky0.w), n2 = noise((q + F.sun.xy * .16) * 1.5) * .6 + noise((q + F.sun.xy * .16) * 3.6 + 7.) * .28 + noise((q + F.sun.xy * .16) * 8.) * .12; float cl = smoothstep(th, th + .012, n) * smoothstep(.02, .10, h); c = mix(c, mix(sky2.rgb, sky2.rgb * F.dim.rgb * 1.35, step(th + .06, n2)), cl); }
+  if (sky0.w > .01 && h > .0) { vec2 q = d.xy / (h + .16); q += F.cam.xy * .00004 + TIME * .0012; float n = noise(q * 1.5) * .6 + noise(q * 3.6 + 7.) * .28 + noise(q * 8.) * .12, th = mix(.62, .40, sky0.w), n2;
+#ifdef LITE
+    n2 = noise((q + F.sun.xy * .16) * 1.5) * .6 + .20;
+#else
+    n2 = noise((q + F.sun.xy * .16) * 1.5) * .6 + noise((q + F.sun.xy * .16) * 3.6 + 7.) * .28 + noise((q + F.sun.xy * .16) * 8.) * .12;
+#endif
+    float cl = smoothstep(th, th + .012, n) * smoothstep(.02, .10, h); c = mix(c, mix(sky2.rgb, sky2.rgb * F.dim.rgb * 1.35, step(th + .06, n2)), cl); }
   if (sky1.w > .3) { vec2 q = vec2(atan(d.x, d.y) * 60., d.z * 90.); c += step(.985, hash(floor(q))) * step(length(fract(q) - .5), .22) * sky1.w * step(.05, h); }
   float r = sky2.w; c = mix(c, look.rgb, smoothstep(r + .0006, r, 1. - s)); c = mix(c, look.rgb, .22 * step(1. - s, r * 2.6) + .10 * step(1. - s, r * 5.)); return c; }
 void main() {

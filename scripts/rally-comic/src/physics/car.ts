@@ -12,6 +12,7 @@ import { Collider } from './collide.ts';
 import { handbrake, law, type Pace } from './law.ts';
 import { DESERT, WORLD } from '../map.ts';
 import { VEHICLE } from '../vehicle.ts';
+import { NORMAL, setup, type Tune } from './setup.ts';
 import { asin, atan2, cos, exp, pow, sin } from './num.ts';
 
 /** What reaches the car after the driving help. */
@@ -70,13 +71,14 @@ export class Car {
   // ---- work space
   private grip = new Grip(); private sd: StagePoint = { s: 0, d: 0 }; private f2 = new Float64Array(2); private sf = surfacePoint(); private rest = F4(); private free = F4(); private roadT = F4(); private brakeT = F4(); private wet = F4(); private bang = F4(); private scrapeT = 0; private lifted = false; private fz = F4(); private fs = F4(); private fall = 0;
 
+  /** الوزنية */ tune: Tune = NORMAL; private light = 0;
   constructor(track: Track, p: CarParams = CAR) {
     this.track = track; this.p = p; this.drive = new Powertrain(p); this.body = new Collider(this);
     this.refit();
   }
   /** مقاسات السيارة تغيرت: نحسب ما يعتمد عليها */
   refit() {
-    const p = this.p; this.drive.refit(); [this.top, this.kick] = PACE[VEHICLE.id] ?? [60, 1]; const a = p.yFront - p.cgY, b = p.cgY - p.yRear, W = p.bodyMass * G; for (let i = 0; i < 4; i++) { this.wx[i] = i & 1 ? p.trackHalf : -p.trackHalf; this.wy[i] = i < 2 ? p.yFront : p.yRear; this.rest[i] = W * (i < 2 ? b : a) / (a + b) / 2; this.free[i] = p.tyreR + (this.rest[i] + p.cornerMass * G) / p.tyreRate; }
+    const p = this.p; this.drive.refit(); [this.top, this.kick] = PACE[VEHICLE.id] ?? [60, 1]; this.tune = setup().tune; this.top *= this.tune.top; this.kick *= this.tune.kick; const a = p.yFront - p.cgY, b = p.cgY - p.yRear, W = p.bodyMass * G; for (let i = 0; i < 4; i++) { this.wx[i] = i & 1 ? p.trackHalf : -p.trackHalf; this.wy[i] = i < 2 ? p.yFront : p.yRear; this.rest[i] = W * (i < 2 ? b : a) / (a + b) / 2; this.free[i] = p.tyreR + (this.rest[i] + p.cornerMass * G) / p.tyreRate; }
   }
 
   /** Put the car on the road, standing (or rolling with speed v). */
@@ -159,7 +161,7 @@ export class Car {
     // ---- air
     { const k = p.drag * speed, X = -k * 1.6 * (vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0), Y = -k * vfwd, Z = -k * 2 * (vel[0] * ux + vel[1] * uy + vel[2] * uz), q = vfwd * vfwd; Fx += X; Fy += Y; Fz += Z - (p.liftFront + p.liftRear) * q; Mx += (p.airY - p.cgY) * Z - (p.airZ - p.cgZ) * Y - p.liftFront * q * (p.yFront - p.cgY) - p.liftRear * q * (p.yRear - p.cgY); My += (p.airZ - p.cgZ) * X; Mz -= 180 * rot[2] * Math.min(1, speed / 20);
     }
-    if (sumLoad > 2000) { const m = p.bodyMass + 4 * p.cornerMass, A = this.ride(vfwd, vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, Fx / m + gx, Fy / m + gy), h = p.cgZ * m; Fx += A.x * m; Fy += A.y * m; Mz += p.Iyaw * A.w; My -= clamp(A.x, -9, 9) * h * .42; Mx += clamp(A.y, -9, 9) * h * .5; }
+    if (sumLoad > 2000) { const m = p.bodyMass + 4 * p.cornerMass, A = this.ride(vfwd, vel[0] * rx0 + vel[1] * ry0 + vel[2] * rz0, Fx / m + gx, Fy / m + gy), h = p.cgZ * m; Fx += A.x * m; Fy += A.y * m; Mz += p.Iyaw * A.w; const q = this.tune, m9 = q.ski ? 14 : 9; My -= clamp(A.x, -m9, m9) * h * q.roll; Mx += clamp(A.y, -9, 9) * h * q.dive; }
     // ---- far over to one side: the car falls back on its wheels, unless it is already on its roof
     if (uz < .82 && uz > -.35) { const k = sst(.82, .62, uz) * sst(-.35, -.10, uz); My -= k * ((rz0 < 0 ? 1 : -1) * RIGHT * p.bodyMass * G + 700 * rot[1]); }
 
@@ -191,6 +193,8 @@ export class Car {
     g.project(pos[0], pos[1], this.s, this.sd); this.s = this.sd.s; this.d = this.sd.d;
     { const k = 1 - exp(-DT * 2 * Math.PI * 14), A = this.acc; A[0] += (clamp(aX, -60, 60) - A[0]) * k; A[1] += (clamp(aY, -60, 60) - A[1]) * k; A[2] += (clamp(aZ, -60, 60) - A[2]) * k; }
 
+    // وزنية الكفرين: الجنب الداخلي ما عاد عليه وزن والسيارة مالت. من هنا توازنها two.ts
+    if (this.tune.ski) { const e = this.roll > 0 ? 1 : -1, L = this.load, a = e > 0 ? 0 : 1, up = L[a] + L[a + 2] <= 0 && L[1 - a] + L[3 - a] > 0; this.light = up && e * this.roll > .13 && e * rot[1] > -.1 && vfwd > 6 && uz > .8 ? this.light + DT : 0; if (this.light > .02) { this.light = 0; this.two.take(this, e); return; } }
     // ---- in the air?
     if (sumLoad < 400) { this.air += DT; if (this.air > .06 && !this.lifted) { this.lifted = true; this.emit('liftOff', speed / 30); } this.fall = Math.min(this.fall, vel[2]); } else { if (this.lifted) this.emit('land', -this.fall / 3.5); this.air = 0; this.lifted = false; this.fall = vel[2]; }
   }
@@ -204,7 +208,7 @@ export class Car {
   private axles = { a: 1, b: 1, k2: 1 }; private A = { x: 0, y: 0, w: 0 }; private pace: Pace = { top: 60, kick: 1, fit: 1, pull: 0, soft: 0 };
   /** قانون الحركة: vF للأمام، vS لليمين، nx/ny = ما تعطيه الأرض من ميلانها. يرجع التسارع الأفقي وتسارع اللف */
   private ride(vF: number, vS: number, nx: number, ny: number) {
-    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.wet = this.slick; P.soft = (this.soft[2] + this.soft[3]) * .5; if (this.wheel.lock) { const X = this.axles, q = this.p; X.a = q.yFront - q.cgY; X.b = q.cgY - q.yRear; X.k2 = q.Iyaw / (q.bodyMass + 4 * q.cornerMass); const B = handbrake(this.wheel, P, X, vF, vS, -this.rot[2], this.A); B.w = -B.w; return B; } const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
+    const P = this.pace; P.top = this.top; P.kick = this.kick; P.fit = this.fit; P.pull = this.pull; P.wet = this.slick; P.tune = this.tune; P.soft = (this.soft[2] + this.soft[3]) * .5; if (this.wheel.lock) { const X = this.axles, q = this.p; X.a = q.yFront - q.cgY; X.b = q.cgY - q.yRear; X.k2 = q.Iyaw / (q.bodyMass + 4 * q.cornerMass); const B = handbrake(this.wheel, P, X, vF, vS, -this.rot[2], this.A); B.w = -B.w; return B; } const A = law(this.wheel, P, vF, vS, nx, ny, this.A);
     A.y += this.p.drag * Math.hypot(vF, vS) * vF / (this.p.bodyMass + 4 * this.p.cornerMass); A.w = -(A.w + this.rot[2]) * 8; return A;
   }
 

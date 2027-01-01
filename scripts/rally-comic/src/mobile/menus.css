@@ -78,3 +78,4 @@
 .ui .reel .big:not(.on) {clip-path:none; background:var(--ink)!important; border:var(--frame)!important; transform:skewX(-6deg)}
 .ui .result .final {color:var(--aqua)}
 .ui .result h1 {color:var(--sun)}
+.ui .reel .big.keep:not(.on) {background:var(--sun)!important; color:var(--ink)!important}

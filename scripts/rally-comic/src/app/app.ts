@@ -19,9 +19,10 @@ import { driver, setDriver, windows } from '../driver_look';
 import { patrols } from '../game/police';
 import { setPaint } from '../paint';
 import { useVehicle, VEHICLE, VEHICLES } from '../vehicle';
+import { setSetup, setup } from '../physics/setup';
 import { Online } from '../online/index';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
-import { boot, lite, setSimple, smooth } from '../mobile/settings';
+import { boot, lite, OLD, setSimple, smooth } from '../mobile/settings';
 import { Recorder } from '../mobile/recorder';
 import { ShotFX } from '../mobile/shotfx';
 import { Track } from '../world/track';
@@ -51,7 +52,7 @@ export class App {
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none';
     if (p.ui) this.ui = new UI(document.body, this.settings, { online: this.online, start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), pause: () => this.game?.pause(), key: a => this.game?.input.press(a), dress: id => this.dress(id), show: (a, near = false) => { windows.down = near && a !== null; if (a === null) this.room = null; else if (this.room) { this.room.want = a; this.room.near = near; } else this.room = { a, want: a, idle: 0, near, n: near ? 1 : 0 }; }, turn: by => { if (this.room) { this.room.want += by; this.room.idle = -4; } },
-      reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0 }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), style: id => { const was = reel.style; setStyle(id); if (was !== reel.style && (was.fast !== reel.style.fast || was.slow !== reel.style.slow)) this.game?.recut(); this.settle = SETTLE; }, tall: on => { setTall(on); this.shape(); }, best: on => { reel.best = on; this.game?.recut(); }, record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
+      reel: () => { const g = this.game!, f = g.film, r = g.reel; return { t: r.t, end: r.end, hold: f.hold, ready: g.canReplay, recording: this.tape.on ? Math.max(this.tape.seconds, .01) : 0, frozen: g.frozen, tour: !!g.roam?.tour }; }, film: o => { if (this.game) Object.assign(this.game.film, o); }, seek: t => this.game?.seek(t), freeze: on => { if (on) this.game?.freeze(); else this.game?.thaw(); }, tour: on => this.game?.tour(on), look: (x, y) => { if (this.game?.frozen) this.game.roam?.look(x, y); }, glide: (x, y) => { if (this.game?.frozen) this.game.roam?.glide(x, y); }, setup: id => this.fit(id), style: id => { const was = reel.style; setStyle(id); if (was !== reel.style && (was.fast !== reel.style.fast || was.slow !== reel.style.slow)) this.game?.recut(); this.settle = SETTLE; }, tall: on => { setTall(on); this.shape(); }, best: on => { reel.best = on; this.game?.recut(); }, record: () => this.tape.start(this.canvas, this.sound.out), stopRecord: () => this.tape.stop(),
       place: p => { const g = this.game!; g.resume(); if (g.phase !== 'drive') g.start(); g.quests?.stop(); g.spawn(p); }, spot: () => { const g = this.game!, q = g.quests?.target; return { x: g.car.x, y: g.car.y, yaw: Math.atan2(-g.view.matrix[8], -g.view.matrix[9]), car: g.car.yaw, goal: q ? { x: q.x, y: q.y } : null, cops: this.online.duel ? this.online.dots : [...g.police?.cars.filter(c => c.on && c.wear < 1) ?? [], ...patrols ? g.traffic?.cars.filter(c => c.cop === 1).map(c => ({ x: c.x, y: c.y, siren: false })) ?? [] : []] }; }, world: () => this.track as unknown as World, vehicle: (id, tell) => this.change(id, tell), quest: (c, here) => { const g = this.game!; if (c && here) g.take(c); else if (c) this.go(() => g.challenge(c)); else g.quests?.stop(); }, done: () => this.game?.quests?.done ?? new Set() });
   }
 
@@ -117,12 +118,14 @@ export class App {
   /** As long as nobody has chosen the graphics: the finest preset that reaches 60 pictures a second with something to spare, all pixels of a large display when that costs little. */
   private choose() {
     if (!this.free) return; const P = this.pace, S = this.scene, side = Math.max(S.canvas.clientWidth, S.canvas.clientHeight) * devicePixelRatio, full = 2400, grow = Math.max(1, Math.min(side, full) / Math.min(side, 1920)), s = this.settings;
-    if (P.fits(PRESETS.ultra, .9, 1.6, grow)) { s.quality = 'ultra'; s.maxPixels = full; } else s.quality = P.fits(PRESETS.high, .8) ? 'high' : P.fits(PRESETS.medium, .7) ? 'medium' : 'low'; this.ui?.setSettings(s);
+    if (P.fits(PRESETS.ultra, .9, 1.6, grow)) { s.quality = 'ultra'; s.maxPixels = full; } else s.quality = P.fits(PRESETS.high, .8) ? 'high' : P.fits(PRESETS.medium, .7) ? 'medium' : 'low'; if (s.quality === 'low' && !P.fits(PRESETS.low, .7)) this.older(); else this.ui?.setSettings(s);
   }
+  /** الجوال ما يلحق حتى على الخفيف: نسخة الجوالات القديمة */
+  private older() { const s = this.settings, c = this.scene.canvas, side = Math.max(c.clientWidth, c.clientHeight) * devicePixelRatio; this.pace.grow(Math.min(1, OLD / Math.min(side, s.maxPixels))); s.quality = 'old'; s.maxPixels = OLD; this.ui?.setSettings(s); }
   private get free() { return !(this.p.test || this.p.quality || this.pace.fixed !== null || chosen()); }
   /** During a drive: the machine was busy when it was measured and can do more now. Only ever a finer preset. */
   private finer() {
-    const P = this.pace, all = ['low', 'medium', 'high', 'ultra'] as const, fits = [() => true, () => P.fits(PRESETS.medium, .7), () => P.fits(PRESETS.high, .8), () => P.fits(PRESETS.ultra, .9, 1.6)], now = all.indexOf(this.settings.quality); if (!this.free) return;
+    const P = this.pace, all = ['low', 'medium', 'high', 'ultra'] as const, fits = [() => true, () => P.fits(PRESETS.medium, .7), () => P.fits(PRESETS.high, .8), () => P.fits(PRESETS.ultra, .9, 1.6)], now = all.indexOf(this.settings.quality as 'low'); if (now < 0 || !this.free) return;
     for (let k = 3; k > now; k--) if (fits[k]()) { this.settings.quality = all[k]; this.ui?.setSettings(this.settings); this.preset(true); return; }
   }
 
@@ -149,7 +152,7 @@ export class App {
 
   private drawGame(now: number) {
     const G = this.game!, S = this.scene, p = this.p, t0 = performance.now(), real = this.last ? now - this.last : 1000 / 60; this.last = now; const dt = p.step ? 1 / p.step : Math.min(this.pace.smooth(real), 100) / 1000; this.since += dt; this.robot?.update(this.since);
-    G.input.enabled = !this.ui?.modal; const hudKey = G.input.actions; G.update(dt); this.online.frame(); if (hudKey.has('hud')) this.toggleHud(); const h: HudState = G.hud; if (h.phase !== this.phase) this.enter(h.phase); this.ui?.update(h); if (p.audio) this.sound.update(G, h, dt, G.flow === 0, S.wiperPhase); if (this.ui && G.police) { this.fx ??= new ShotFX(this.ui.el, this.canvas); if (h.phase === 'drive' && !this.ui.modal) this.fx.prepare(); this.fx.update(G.damage.t, h.phase === 'drive' && !this.ui.modal, G.view.matrix, G.police.shots.fires, G.police.cars); } this.mouse(dt);
+    G.input.enabled = !this.ui?.modal; const hudKey = G.input.actions; G.update(dt); this.online.frame(); if (hudKey.has('hud')) this.toggleHud(); const h: HudState = G.hud; if (h.phase !== this.phase) this.enter(h.phase); this.ui?.update(h); if (p.audio) this.sound.update(G, h, dt, G.flow === 0, S.wiperPhase, this.tape.on || !!h.frozen); if (this.ui && G.police) { this.fx ??= new ShotFX(this.ui.el, this.canvas); if (h.phase === 'drive' && !this.ui.modal) this.fx.prepare(); this.fx.update(G.damage.t, h.phase === 'drive' && !this.ui.modal, G.view.matrix, G.police.shots.fires, G.police.cars); } this.mouse(dt);
     const sized = S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, now); if (sized) this.settle = SETTLE;
     // in the pause the picture stays as it is; it is drawn again only when something has changed
     const paused = h.phase === 'pause'; if (this.skyAt !== changed.n) { this.skyAt = changed.n; this.settle = Math.max(this.settle, 14); } if (paused && this.settle <= 0) { this.lastDraw = 0; if (p.stats) this.stats.show(now); return; } if (paused) this.settle--; const step = paused ? 0 : dt * G.flow; this.time += step; S.frame.flow = G.flow;
@@ -192,6 +195,8 @@ export class App {
   private shape() {
     const on = reel.live && reel.tall, s = this.canvas.style, H = innerHeight, w = Math.round(Math.min(innerWidth, H * 9 / 16)); s.left = on ? `${Math.round((innerWidth - w) / 2)}px` : '0'; s.right = on ? 'auto' : '0'; s.width = on ? `${w}px` : '100%'; this.scene.boost = on ? Math.sqrt(innerWidth / w) : 1; this.settle = SETTLE; document.documentElement.classList.toggle('tall', on);
   }
+  /** وزنية ثانية: نفس السيارة بأرقام جديدة، وهي مكانها */
+  private fit(id: string) { if (id === setup().id) return; setSetup(id); useVehicle(VEHICLE.id); this.game?.refit(); if (this.game) this.scene.restart(this.game); this.settle = SETTLE; }
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
   private skyAt = 0;
   private enter(ph: Phase) { const old = this.phase; this.phase = ph; if ((ph === 'replay') !== reel.live) { reel.live = ph === 'replay'; aim(reel.live ? false : smooth()); this.shape(); } if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
@@ -205,7 +210,7 @@ export class App {
   private keepAwake() { const want = !document.hidden && (this.phase === 'drive' || this.phase === 'countdown' || this.phase === 'replay' || !!this.online.room); if (want && !this.wake) navigator.wakeLock?.request('screen').then(w => { this.wake = w; w.addEventListener('release', () => { this.wake = null; }); }).catch(() => {}); else if (!want && this.wake) { this.wake.release().catch(() => {}); this.wake = null; } }
 
   /** Six seconds of slow pictures with the coarsest picture: perhaps the wrong graphics card is at work. Told once. */
-  private slow(ms: number) { const P = this.pace; if (this.told || !P.live) return; this.slowFor = P.struggling ? this.slowFor + ms : Math.max(0, this.slowFor - ms); if (this.slowFor < 6000) return; this.told = true;  }
+  private slow(ms: number) { const P = this.pace; if (this.told || !P.live) return; this.slowFor = P.struggling ? this.slowFor + ms : Math.max(0, this.slowFor - ms); if (this.slowFor < 6000) return; this.told = true; if (this.free && this.settings.quality !== 'old') { this.older(); this.preset(); this.settle = SETTLE; } }
   private told = false; private slowFor = 0;
 
   /** For tests and tools. */

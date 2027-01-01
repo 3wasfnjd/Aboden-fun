@@ -1,5 +1,6 @@
 import { onVehicle, VEHICLE } from '../vehicle.ts';
 import { DESERT } from '../map.ts';
+import { setup } from './setup.ts';
 /** Numbers of the car "VARG R4". Mass, springs, dampers, bars, tyre and gear speeds come from the simulation of the film (drive.py, hardpoints.py); what the film did not need (tyre curves, engine, differentials) is chosen to fit them. */
 
 export const G = 9.81;
@@ -94,10 +95,10 @@ export const CAR = {
 const PLAIN = JSON.stringify(CAR);
 onVehicle(() => {
   Object.assign(CAR, JSON.parse(PLAIN));
-  const c = CAR as any, V = VEHICLE, D = V.drive, k = D.heavy, r = V.tyre / CAR.tyreR, all = (names: string[], f: number) => { for (const n of names) c[n] = Array.isArray(c[n]) ? c[n].map((x: number) => x * f) : c[n] * f; };
-  all(['bodyMass', 'cornerMass', 'damperBump', 'damperRebound', 'bar', 'bumpRate', 'bumpDamp', 'droopRate', 'tyreRate', 'tyreDamp', 'rimRate', 'loadMax', 'loadRef', 'brush'], k); all(['spring'], k * .92 / D.soft); all(['torque', 'frictionA', 'frictionB', 'clutchTorque', 'engineInertia'], D.power * .86); all(['brakeFront', 'brakeRear', 'handbrakeRear'], k * r * .95 * D.brake); all(['wheelInertia'], k * r * r);
+  const c = CAR as any, V = VEHICLE, D = V.drive, T = setup().tune, k = D.heavy * T.heavy, r = V.tyre / CAR.tyreR, all = (names: string[], f: number) => { for (const n of names) c[n] = Array.isArray(c[n]) ? c[n].map((x: number) => x * f) : c[n] * f; };
+  all(['bodyMass', 'cornerMass', 'damperBump', 'damperRebound', 'bar', 'bumpRate', 'bumpDamp', 'droopRate', 'tyreRate', 'tyreDamp', 'rimRate', 'loadMax', 'loadRef', 'brush'], k); all(['spring'], k * .92 / (D.soft * T.soft)); all(['bar'], T.bar); all(['torque', 'frictionA', 'frictionB', 'clutchTorque', 'engineInertia'], D.power * .86); all(['brakeFront', 'brakeRear', 'handbrakeRear'], k * r * .95 * D.brake); all(['wheelInertia'], k * r * r);
   for (const d of [CAR.centre, CAR.front, CAR.rear]) { d.preload *= k * r; d.viscous *= k * r * r; }
-  const long = (V.nose - V.tail) / 4.92; Object.assign(CAR, { Ipitch: 2320 * k * long * long, Iroll: 620 * k, Iyaw: 2520 * k * long * long, cgY: V.closed || V.id === 'shas' ? .08 : .04, cgZ: D.cg, wheelbase: V.axle * 2, trackHalf: V.half, yFront: V.axle, yRear: -V.axle, tyreR: V.tyre, tyreW: V.width, drag: D.drag, top: D.top, halfW: V.side, nose: V.nose, tail: V.tail });
+  const long = (V.nose - V.tail) / 4.92; Object.assign(CAR, { Ipitch: 2320 * k * long * long, Iroll: 620 * k, Iyaw: 2520 * k * long * long, cgY: V.closed || V.id === 'shas' ? .08 : .04, cgZ: T.stable ? V.half / T.stable : D.cg * T.cg, wheelbase: V.axle * 2, trackHalf: V.half, yFront: V.axle, yRear: -V.axle, tyreR: V.tyre, tyreW: V.width, drag: D.drag, top: D.top, halfW: V.side, nose: V.nose, tail: V.tail });
   // رمل: كفرات منسّمة، دفع رباعي وعزم للطلعات
   if (DESERT) { c.brush = 16; c.soft = { mu: .68, peakX: .34, peakY: .36, shape: 1.08, roll: .050 }; c.dirt = { mu: .78, peakX: .20, peakY: .26, shape: 1.15, roll: .025 }; c.frontShare = .42; }
 });

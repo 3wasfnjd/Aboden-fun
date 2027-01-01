@@ -6,7 +6,7 @@ type Dtype = 'u8' | 'i8' | 'u16' | 'i16' | 'u32' | 'i32' | 'f32' | 'f16';
 export interface Entry { dtype: Dtype; shape: number[]; offset: number; bytes: number; rawBytes: number; codec: 'raw' | 'gz' | 'mvgz' | 'migz'; count?: number; stride?: number }
 const CTOR: Record<Dtype, any> = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, i32: Int32Array, f32: Float32Array, f16: Uint16Array };
 
-async function gunzip(b: Uint8Array): Promise<Uint8Array> { return new Uint8Array(await new Response(new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+async function gunzip(b: Uint8Array): Promise<Uint8Array> { if (typeof DecompressionStream === 'undefined') return (await import('fflate')).gunzipSync(b); /* آيفون قبل 16.4 */ return new Uint8Array(await new Response(new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 
 export class Pack<M = any> {
   readonly url: string; readonly meta: M; readonly entries: Record<string, Entry>; private data: Uint8Array; private base: number;

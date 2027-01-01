@@ -1,4 +1,5 @@
 /** The audio thread: holds the synthesiser, gets one message per picture, delivers 128 samples at a time. */
+import '../core/old.ts';
 import type { Clips } from './clips.ts';
 import { Synth } from './synth.ts';
 import type { SoundData } from './kit.ts';

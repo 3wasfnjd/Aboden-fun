@@ -6,6 +6,7 @@ import { Gun, type Hit } from '../audio/gun';
 import { Squeal } from '../audio/squeal';
 import { Blow, type Soon } from '../audio/blow';
 import { Ambience } from '../audio/ambience';
+import { Halt } from '../audio/halt';
 import { Wind } from '../audio/wind';
 import type { Loader } from '../core/loader';
 import type { Moment } from './frame';
@@ -22,7 +23,7 @@ const BEHIND: Partial<Record<Phase, number>> = { menu: .4, finish: .6 };
 const CALM = { engine: .42, effects: .55 };
 
 export class Sound {
-  private siren = new Siren(); private wind = new Wind(); private gun = new Gun(); private squeal = new Squeal(); private blow = new Blow(); private heard = 0; private audio: GameAudio | null = null; private started = false; private ears = new Ears(); private stopped = false; private hidden = false; private count = 0; private splits = 0; private phase: Phase | '' = ''; private volumes = [.8, 1, 1];
+  private halt = new Halt(); private ice = false; private awake = false; private siren = new Siren(); private wind = new Wind(); private gun = new Gun(); private squeal = new Squeal(); private blow = new Blow(); private heard = 0; private audio: GameAudio | null = null; private started = false; private ears = new Ears(); private stopped = false; private hidden = false; private count = 0; private splits = 0; private phase: Phase | '' = ''; private volumes = [.8, 1, 1];
 
   private ambience?: Ambience;
   private sendCrashes?: (bytes: Promise<Uint8Array>) => void;
@@ -49,7 +50,7 @@ export class Sound {
     loader.bytes('audio/guns.pack').then(bytes => this.gun.give(bytes))
       .catch(e => console.warn('guns:', String(e)));
   }
-  /** للتسجيل */ get out(): { context: AudioContext | null; nodes: AudioNode[] } { const o = this.audio?.out; return o?.context && o.node ? { context: o.context, nodes: [o.node, ...(this.ambience ? [this.ambience.out] : []), this.siren.ready(o.context), this.wind.ready(o.context), this.gun.ready(o.context), this.squeal.ready(o.context), this.blow.ready(o.context)] } : { context: null, nodes: [] }; }
+  /** للتسجيل */ get out(): { context: AudioContext | null; nodes: AudioNode[] } { const o = this.audio?.out; return o?.context && o.node ? { context: o.context, nodes: [o.node, ...(this.ambience ? [this.ambience.out] : []), this.siren.ready(o.context), this.wind.ready(o.context), this.gun.ready(o.context), this.squeal.ready(o.context), this.halt.ready(o.context), this.blow.ready(o.context)] } : { context: null, nodes: [] }; }
   /** Browsers allow sound only after a key or a click. */
   unlock() {
     if (!this.audio || this.hidden) return;
@@ -73,8 +74,8 @@ export class Sound {
   hide(hidden: boolean) { this.hidden = hidden; this.audio?.setPaused(this.stopped || hidden); if (hidden) { this.ambience?.hush(); this.siren.hush(); this.gun.hush(); this.squeal.hush(); this.blow.hush(); } }
 
   /** Once per picture, after the game. held = the replay stands still. */
-  update(g: Heard, hud: HudState, dt: number, held: boolean, wiperPhase?: number) {
-    const A = this.audio, old = this.phase, ph = hud.phase; if (!A) return; if (ph !== old) { this.phase = ph; this.volume(); if (ph === 'replay' || old === 'replay') { this.siren.cut(); this.gun.hush(); this.squeal.hush(); this.blow.hush(); } } const stop = ph === 'pause' || held; if (stop !== this.stopped) { this.stopped = stop; A.setPaused(stop || this.hidden); } this.wind.update(A.out.context as AudioContext | null, stop || this.hidden || ph === 'menu' ? 0 : g.weather.air?.dust ?? 0, this.volumes[0] * this.volumes[2]); if (stop || this.hidden) { this.ambience?.hush(); this.siren.hush(); this.gun.hush(); this.squeal.hush(); this.blow.hush(); return; }
+  update(g: Heard, hud: HudState, dt: number, held: boolean, wiperPhase?: number, /** ساكت لكن ساعته تمشي: وقت التسجيل لازم الصوت يبقى مع الصورة */ awake = false) {
+    const A = this.audio, old = this.phase, ph = hud.phase; if (!A) return; if (ph !== old) { this.phase = ph; this.volume(); if (ph === 'replay' || old === 'replay') { this.siren.cut(); this.gun.hush(); this.squeal.hush(); this.blow.hush(); } } const stop = ph === 'pause' || held; if (stop !== this.stopped || (stop && awake !== this.awake)) { this.stopped = stop; A.setPaused(stop || this.hidden, awake && !this.hidden); } this.awake = awake; if (!!hud.frozen !== this.ice) { this.ice = !!hud.frozen; this.halt.play(A.out.context as AudioContext | null, this.ice, this.volumes[0] * this.volumes[2]); } this.wind.update(A.out.context as AudioContext | null, stop || this.hidden || ph === 'menu' ? 0 : g.weather.air?.dust ?? 0, this.volumes[0] * this.volumes[2]); if (stop || this.hidden) { this.ambience?.hush(); this.siren.hush(); this.gun.hush(); this.squeal.hush(); this.blow.hush(); return; }
     const v = g.view, mode = v.mode === 'trackside' && v.shot === 'cabin' ? 'cockpit' : v.mode;
     const out = A.out;
     if (out.context && out.node && out.context.state === 'running' && ph !== 'menu') {

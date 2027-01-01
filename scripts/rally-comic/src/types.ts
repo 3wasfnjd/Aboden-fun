@@ -96,7 +96,7 @@ export interface Weather {
 
 export type CameraMode = 'cockpit' | 'bonnet' | 'chase' | 'trackside' | 'free' | /** طيارة التصوير وقت اللعب؛ باقي اللعبة تشوفها كاميرا خارجية عادية */ 'cinema';
 export type Phase = 'loading' | 'menu' | 'countdown' | 'drive' | 'pause' | 'finish' | 'replay';
-export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type Quality = 'old' | 'low' | 'medium' | 'high' | 'ultra';
 
 export interface Settings {
   quality: Quality;
@@ -129,6 +129,7 @@ export interface RunResult { time: number; splits: number[]; penalties: number; 
 
 /** What the interface shows; passed every frame. */
 export interface HudState {
+  /** الزمن واقف والكاميرا تتجول */ frozen?: boolean;
   /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
   /** الكاميرا السينمائية شغالة */ cinema?: boolean;
   /** نقاط التفحيط */ drift?: { points: number; mult: number; last: number; shown: number; best: number; record: boolean };

@@ -44,7 +44,7 @@ export class Driver {
     if (m.analogPedals) { this.gas = gas; this.pedal = brake; } else { this.gas = toward(this.gas, gas, DT / (gas > this.gas ? H.gas : H.gasOff)); this.pedal = toward(this.pedal, brake, DT / (brake > this.pedal ? H.brake : H.brakeOff)); }
     o.throttle = this.gas; o.brake = this.pedal; o.rear = 1; o.handbrake = 0; W.turn = k; W.gas = this.gas; W.stop = this.pedal; W.hand = hand ? 1 : 0; W.back = this.reverse; W.lock = false;
     // زر واحد لمهمتين: والسيارة تمشي هاند بريك (الكفرات الخلفية تمسك والمؤخرة تفلت)، وإذا وقفت يرجع لورى
-    if (inp.lift) { inp.lift = false; c.two.help = .4 + .2 * m.help; c.two.ask(c, k); }
+    c.two.aid = m.help; if (inp.lift) { inp.lift = false; c.two.help = .4 + .2 * m.help; c.two.ask(c, k); }
     if (inp.brake > .5 && !this.reverse && !hand && all > 1.2) { W.lock = true; W.hand = 1; this.still = 0; o.handbrake = 1; }
 
     // ---- clutch: held before the start, let in quickly at the start
