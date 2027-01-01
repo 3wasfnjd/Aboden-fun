@@ -1,0 +1,80 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#0b1430"><meta name="robots" content="noindex"><script src="../shared/nogesture.js?v=1"></script><meta name="apple-mobile-web-app-capable" content="yes"><title>مَدار • 2026 ← 2027 | عبودين قيمز</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f9ebdd;color:#173f3d;font:bold 16px Arial,sans-serif;overflow:hidden;touch-action:none;--cream:#fff8e8;--ink:#123f40;--gold:#ffd65d;--red:#fb6040;--top:max(env(safe-area-inset-top),16px);--bot:max(env(safe-area-inset-bottom),20px)}
+#ice,.screen,#overlay{position:fixed;inset:0;width:100%;height:100%}
+.screen{pointer-events:none;text-align:center}
+.hidden,[hidden]{display:none!important}
+button,.pill{background:var(--cream);color:var(--ink);border:0;border-radius:40px;box-shadow:0 3px 0 #143f4135,0 7px 17px #163b4030;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;height:46px;white-space:nowrap}
+button{cursor:pointer;pointer-events:auto;transition:transform .14s}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(3px) scale(.98)}
+.round{width:46px;padding:0}.ink{background:var(--ink);color:var(--cream)}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;align-items:center;gap:8px;position:absolute;left:4%;right:4%;top:var(--top);direction:ltr}
+.spacer{flex:1}
+.trophy{color:#ffbd25}
+#brand{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);font-size:min(21vw,14vh);color:#123f40;white-space:nowrap;line-height:1.22;text-shadow:0 .045em #fff5dd,0 .08em #15414225}
+#brand strong{display:block;font-weight:1000;transform:rotate(-6deg);-webkit-text-stroke:.027em}
+#brand svg{position:absolute;left:-21%;width:142%;height:105%;top:7%;stroke:none;overflow:visible}
+#brand small{display:block;font-size:.195em;margin-top:.51em;color:#ab402a;text-shadow:none;transform:rotate(-5deg)}
+#menu{position:absolute;bottom:calc(var(--bot) + 2.6vh);left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:13px}
+.main{background:#ff673f;color:white;font-size:22px;box-shadow:inset 0 2px #ffbe88,0 5px #b93c28,0 12px 26px #79272650;height:57px;min-width:225px;text-shadow:0 1px 2px #96311680}
+.main svg{fill:currentColor;stroke:none}
+.row{display:flex;gap:8px;align-items:center;justify-content:center}
+#studio{font:900 10px Arial;letter-spacing:3px;color:#113f40;background:#fff5e8d6;border-radius:16px;padding:5px 11px;direction:ltr}
+#overlay{background:#123f405e;backdrop-filter:blur(5px);display:grid;place-items:center;z-index:5}
+#panel{width:min(92vw,390px);max-height:91dvh;overflow:auto;touch-action:pan-y;border:2px solid #fffefa;background:var(--cream);border-radius:32px;text-align:center;padding:24px;box-shadow:0 12px 50px #081f2466}
+#panel h2{font-size:26px;margin:0 0 12px}#panel p{margin:8px 0;line-height:1.65;font-size:15px}
+#panel button{width:100%;margin-top:10px;box-shadow:none;background:#e5ebde}#panel .ink{background:var(--ink)}
+#panel .main{background:var(--red);font-size:18px;height:49px}
+#panel #points{font-size:37px;color:#ed5736}
+#panel .row{gap:8px}
+#panel .row button{padding:0 8px;font-size:15px}
+#panel .pick{display:flex;flex-direction:column;height:74px;gap:4px;width:30%;font-size:13px;padding:0}
+.pick i{border-radius:50%;display:block;width:28px;height:28px;border:3px solid #fff}
+#panel .picked{outline:3px solid #fc6949;background:white}
+#panel button:disabled{opacity:.55;cursor:default}
+#hud .pill{font-size:18px;padding:0 14px;gap:6px}
+#hearts{color:#ff907a;letter-spacing:2px;font-size:18px}
+#progress{position:absolute;top:calc(var(--top) + 57px);left:50%;transform:translateX(-50%);color:var(--ink);background:#fff8e8eb;padding:7px 13px;border-radius:16px;min-width:152px;box-shadow:0 2px #153d4022;font-size:14px}
+#progress div{background:#123f4020;height:4px;border-radius:4px;margin-top:5px}#bar{display:block;height:100%;border-radius:4px;background:#ff7044}
+#jump{position:absolute;bottom:var(--bot);right:5%;width:68px;height:68px;display:flex;flex-direction:column;font-size:13px;gap:0;background:#124545ec;color:#fff9ef;box-shadow:0 4px #082e31;border:2px solid #ffffedaa}
+#jump svg{height:28px;width:28px}#jump:disabled{opacity:.54}
+#note{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 80px);background:#113e3deb;color:var(--cream);border-radius:22px;padding:10px 17px;white-space:nowrap;transition:opacity .25s;line-height:1.5;font-size:15px}
+#chain{position:absolute;left:5%;bottom:calc(var(--bot) + 8px);font-size:17px;direction:ltr}
+@media(max-width:420px){.row button{padding:0 12px;font-size:14px}#hud .pill{padding:0 10px;font-size:16px}#hearts{letter-spacing:0}#note{font-size:14px}.top{gap:5px}}
+@media(max-height:570px){#menu{gap:9px;bottom:10px}#menu .main{height:42px;min-width:180px;font-size:18px}#menu .row button{height:36px}#studio{display:none}#brand{top:20%;font-size:15vh}#progress{top:var(--top)}#note{bottom:18px}#jump{width:56px;height:56px}}
+#brand{color:#fff3d6;text-shadow:0 .045em #0a1430,0 0 .35em #ffd36b55}
+#brand small{color:#ffd36b}
+.nyb{background:linear-gradient(180deg,#ffcf4a,#ff8a2a);color:#3a1d00;text-shadow:none;box-shadow:inset 0 2px #fff2b0,0 5px #b25a12,0 12px 30px #ffb34a66;font-size:24px}
+.nyb bdi{font-weight:1000;letter-spacing:1px}
+#replayBtn{background:#1c2d58;color:#ffe9a8;box-shadow:0 3px 0 #0a1430}
+#nyText{position:fixed;inset:0;display:grid;place-content:start center;padding-top:17vh;text-align:center;pointer-events:none;z-index:4;opacity:0;transition:opacity 1.2s}
+#nyText.show{opacity:1}
+#nyText p{margin:0 auto;max-width:86vw;font-size:min(7vw,34px);line-height:1.7;color:#fff8e6;text-shadow:0 2px 14px #000a,0 0 30px #ffcf4a88}
+#nyText h2{margin:.35em 0 0;font-size:min(16vw,84px);color:#ffe07a;font-weight:1000;text-shadow:0 4px 0 #a8560f,0 0 40px #ffcf4a,0 0 90px #ff8a2a99;animation:nyPop 1.4s 1.2s both}
+@keyframes nyPop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.08);opacity:1}to{transform:scale(1)}}
+#splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#0b1430;transition:opacity .9s}
+#splash img{width:min(60vw,360px)}
+#splash.out{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#nyText h2{animation:none}}
+</style></head><body>
+<canvas id=ice></canvas>
+<div class=screen id=home>
+<div class=top><button class="round ink" data-act=settings aria-label="الإعدادات" data-icon=gear></button><div class=spacer></div><div class="pill ink"><span data-icon=cup class=trophy></span><span id=best>0</span></div></div>
+<div id=brand><strong>مَــدَار</strong>
+<svg viewBox="0 0 360 150"><path fill="#ff633d" d="M83 58C-46 145 108 158 272 78Q365 33 317 21C390 25 297 100 142 133C-3 163 -22 121 83 58"/><path d="M297 0Q299 28 325 29Q299 33 297 59Q293 32 269 29Q294 27 297 0" fill="#ffaf19" stroke="#fff6dc" stroke-width="3"/></svg>
+<small>آخر شرارة من <bdi>2026</bdi></small></div>
+<div id=menu><button class="main nyb" data-act=ny><span data-icon=play></span><bdi dir=ltr>2026 → 2027</bdi></button><button id=replayBtn data-act=replay hidden>🎆 أعد الاحتفال</button><button data-act=go class=ink>رحلة الألوان</button>
+<div class=row><button data-act=free class=ink>تزلّج حر</button><button data-act=style>مظهري</button><button data-act=map>العوالم</button></div></div></div>
+<div class=screen id=hud hidden>
+<div class=top><button data-act=pause class="round ink" data-icon=pause aria-label="توقف مؤقت"></button><div class="pill ink"><span style="color:#ffd765">★</span><span id=score>0</span></div><div class=spacer></div><div class="pill ink" id=hearts></div></div>
+<div id=progress><span id=zone></span><div><i id=bar></i></div></div>
+<button id=jump class=round data-act=jump><span data-icon=jump></span>قفز</button><div id=chain class="pill ink" hidden></div><div id=note></div>
+</div>
+<div id=overlay hidden><section id=panel></section></div>
+<div id=nyText hidden><p>كل نهاية تترك أثرًا،<br>وكل بداية تنتظر خطوتك</p><h2>أهلًا <bdi>2027</bdi></h2></div>
+<div id=splash><img src="assets/aboden-games-white.svg" alt="عبودين قيمز"></div>
+<script src="tunes.js"></script>
+<script src="game.js?v=1"></script>
+<script src="ny.js?v=1"></script>
+<script>setTimeout(function(){var s=document.getElementById("splash");s.classList.add("out");setTimeout(function(){s.remove()},900)},2200)</script></body></html>
