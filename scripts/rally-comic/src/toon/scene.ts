@@ -21,6 +21,8 @@ import type { Loading } from '../app/loading';
 import type { Preset } from '../app/pace';
 import { array, canvasTexture, Programs, texture, type GL, type Program } from './gl';
 import { CAR_FS, CAR_VS, FINAL_FS, FLAT_FS, FULL_VS, GROUND_FS, GROUND_VS, HEAD, HOUSE_FS, HOUSE_VS, MARK_FS, MARK_VS, PUFF_FS, PUFF_VS, THING_FS, THING_VS } from './glsl';
+import { SPARE_CAR, SPARE_FINAL, SPARE_GROUND, SPARE_HOUSE, SPARE_THING } from './spare';
+import { weak } from '../mobile/settings';
 import { band, bowl, CityView } from './city';
 import { FORMAT, Hero } from './car';
 import { Marks, Puffs } from './puffs';
@@ -76,7 +78,7 @@ export class Scene {
   }
   /** سيارات اللاعبين الثانين */ guests!: Guests; private whole = new Set<number>(); private get duel() { return (Track.last as unknown as { online?: Duel | null }).online ?? null; }
   async load(loader: Loader, loading: Loading) {
-    this.guests = new Guests(this.g, () => loader as Files); const g = this.g, T = this.track as unknown as World, S = new Programs(g, HEAD), D = '#define '; this.P = { ground: S.make('ground', GROUND_VS, GROUND_FS, D + 'PATCH'), road: S.make('road', GROUND_VS, GROUND_FS, D + 'HIGHWAY'), bowl: S.make('bowl', GROUND_VS, GROUND_FS, D + 'BOWLS'), house: S.make('house', HOUSE_VS, HOUSE_FS), thing: S.make('thing', THING_VS, THING_FS), flat: S.make('flat', THING_VS, FLAT_FS, D + 'FLAT'), car: S.make('car', CAR_VS, CAR_FS), glass: S.make('glass', CAR_VS, CAR_FS, D + 'GLASS'), carFlat: S.make('carFlat', CAR_VS, FLAT_FS, D + 'FLAT'), man: S.make('man', CAR_VS, CAR_FS, D + 'MAN'), manFlat: S.make('manFlat', CAR_VS, FLAT_FS, `${D}FLAT\n${D}MAN`), mark: S.make('mark', MARK_VS, MARK_FS), puff: S.make('puff', PUFF_VS, PUFF_FS), glow: S.make('glow', PUFF_VS, PUFF_FS, D + 'GLOW'), final: S.make('final', FULL_VS, FINAL_FS) };
+    this.guests = new Guests(this.g, () => loader as Files); const g = this.g, T = this.track as unknown as World, S = new Programs(g, HEAD), D = '#define '; this.P = { ground: S.make('ground', GROUND_VS, GROUND_FS, D + 'PATCH', SPARE_GROUND), road: S.make('road', GROUND_VS, GROUND_FS, D + 'HIGHWAY', SPARE_GROUND), bowl: S.make('bowl', GROUND_VS, GROUND_FS, D + 'BOWLS', SPARE_GROUND), house: S.make('house', HOUSE_VS, HOUSE_FS, '', SPARE_HOUSE), thing: S.make('thing', THING_VS, THING_FS, '', SPARE_THING), flat: S.make('flat', THING_VS, FLAT_FS, D + 'FLAT'), car: S.make('car', CAR_VS, CAR_FS, '', SPARE_CAR), glass: S.make('glass', CAR_VS, CAR_FS, D + 'GLASS', SPARE_CAR), carFlat: S.make('carFlat', CAR_VS, FLAT_FS, D + 'FLAT'), man: S.make('man', CAR_VS, CAR_FS, D + 'MAN', SPARE_CAR), manFlat: S.make('manFlat', CAR_VS, FLAT_FS, `${D}FLAT\n${D}MAN`), mark: S.make('mark', MARK_VS, MARK_FS), puff: S.make('puff', PUFF_VS, PUFF_FS), glow: S.make('glow', PUFF_VS, PUFF_FS, D + 'GLOW'), final: S.make('final', FULL_VS, FINAL_FS, '', SPARE_FINAL) };
     this.hero = new Hero(g); this.puffs = new Puffs(g); this.marks = new Marks(g); this.ubo = g.createBuffer()!; g.bindBuffer(g.UNIFORM_BUFFER, this.ubo); g.bufferData(g.UNIFORM_BUFFER, this.F.byteLength, g.DYNAMIC_DRAW); g.bindBufferBase(g.UNIFORM_BUFFER, 0, this.ubo);
     const roof = this.loadRoof();
     await loading.run('Land', 3, async () => {
@@ -111,7 +113,7 @@ export class Scene {
   quality(q: Preset) {
     this.lod = q.lod; if (this.old === !!q.old) return; this.old = !!q.old;
     // نفس البرامج بدون التفاصيل اللي ما تنشاف في صورة صغيرة. تُبنى أول مرة فقط
-    if (this.old && !this.light) { const S = new Programs(this.g, HEAD), D = '#define LITE\n'; this.light = { ground: S.make('ground', GROUND_VS, GROUND_FS, D + '#define PATCH'), final: S.make('final', FULL_VS, FINAL_FS, D) }; S.finish('Frame', UNIT); }
+    if (this.old && !this.light) { const S = new Programs(this.g, HEAD), D = '#define LITE\n'; this.light = { ground: S.make('ground', GROUND_VS, GROUND_FS, D + '#define PATCH', SPARE_GROUND), final: S.make('final', FULL_VS, FINAL_FS, D, SPARE_FINAL) }; S.finish('Frame', UNIT); }
     this.full ??= { ground: this.P.ground, final: this.P.final }; Object.assign(this.P, this.old ? this.light : this.full);
   }
   /** الجوالات القديمة */ private old = false; private light: Pick<Scene['P'], 'ground' | 'final'> | null = null; private full: Pick<Scene['P'], 'ground' | 'final'> | null = null; private plain!: WebGLVertexArrayObject; private half!: WebGLVertexArrayObject; private rough = new Float32Array(PATCHES * 4); private roughN = 0;

@@ -25,6 +25,12 @@ let failed = ''; try { failed = localStorage.getItem(BOOT) ?? ''; } catch { /* �
 export const crashed = failed;
 let times = 0; try { times = Number(localStorage.getItem(FAILS)) || 0; if (failed) localStorage.setItem(FAILS, String(++times)); } catch { /* نافذة خاصة */ }
 export const lite = failed !== '' && times > 1 || /[?&]lite=1/.test(location.search);
+const AGAIN = 'aboden.rally.again', nav = (typeof navigator === 'undefined' ? {} : navigator) as Navigator & { deviceMemory?: number };
+let shaky = 0; try { shaky = Number(sessionStorage.getItem(AGAIN)) || 0; } catch { /* نافذة خاصة */ }
+/** جهاز ضعيف: نبدأ بالخفيف ونطلع إذا طلع يقدر، بدل ما نبدأ بالثقيل ويوقف */
+export const weak = lite || shaky > 0 || (nav.deviceMemory ?? 8) <= 3 || /Android/.test(nav.userAgent ?? '') && (nav.hardwareConcurrency || 8) <= 4 || typeof location !== 'undefined' && /[?&]weak=1/.test(location.search);
+/** كرت الرسم سحب الذاكرة وهو شغال: نفتحها من جديد بالخفيف، مرتين بالكثير */
+export function reopen(): boolean { if (shaky >= 2) return false; try { sessionStorage.setItem(AGAIN, String(shaky + 1)); if (sessionStorage.getItem(AGAIN) !== String(shaky + 1)) return false; } catch { return false; } boot(null); const go = () => location.reload(); if (document.hidden) document.addEventListener('visibilitychange', go, { once: true }); else setTimeout(go, 300); return true; }
 let step: string | null = null; const mark = (s: string | null) => { try { if (s === null) localStorage.removeItem(BOOT); else localStorage.setItem(BOOT, s); } catch { /* نافذة خاصة */ } };
 export function boot(s: string | null) { step = s; if (s === null || !document.hidden) mark(s); }
 /** اللعبة اشتغلت: ننسى التوقفات السابقة */
@@ -40,7 +46,7 @@ export function loadSettings(): Settings {
     if (typeof o.help === 'number') s.steeringHelp = Math.min(1, Math.max(0, o.help));
     if (typeof o.ghost === 'boolean') s.ghost = o.ghost;
   } catch { /* قيم تالفة: نرجع للأصل */ }
-  s.maxPixels = PIXELS[pick]; if (pick !== 'auto') s.quality = pick; if (lite) { s.quality = 'old'; s.maxPixels = OLD; } return s;
+  s.maxPixels = PIXELS[pick]; if (pick !== 'auto') s.quality = pick; if (lite || weak && pick === 'auto') { s.quality = 'old'; s.maxPixels = OLD; } return s;
 }
 export function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify({ pick, fluid, arrows, hide, volume: s.volume, help: s.steeringHelp, ghost: s.ghost })); } catch { /* نافذة خاصة */ } }
 export function choose(p: Pick, s: Settings): Settings { pick = p; try { localStorage.removeItem(FAILS); } catch { /* نافذة خاصة */ } const o = { ...s, quality: p === 'auto' ? s.quality : p, maxPixels: PIXELS[p] }; saveSettings(o); return o; }

@@ -27,7 +27,7 @@ export interface Preset {
 }
 export const PRESETS: Record<Quality, Preset> = {
   /** للجوالات القديمة: صورة أصغر ومدى أقرب وتفاصيل أقل. ما ينختار لجوال يقدر على اللي فوقه */
-  old: { scale: [.65, 1], size: .7, lod: 2.2, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1, old: true },
+  old: { scale: [.5, 1], size: .7, lod: 2.2, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1, old: true },
   low: { scale: [.7, .9], size: .7, lod: 1.6, mirror: .35, mirrorLod: 2.2, beams: 7, shadowLod: 1 },
   medium: { scale: [.75, 1], size: .75, lod: 1.3, mirror: .42, mirrorLod: 1.8, beams: 9, shadowLod: 1 },
   high: { scale: [.8, 1], size: .85, lod: 1, mirror: .5, mirrorLod: 1.5, beams: 12, shadowLod: 0 },

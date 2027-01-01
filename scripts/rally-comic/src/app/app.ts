@@ -22,7 +22,7 @@ import { useVehicle, VEHICLE, VEHICLES } from '../vehicle';
 import { setSetup, setup } from '../physics/setup';
 import { Online } from '../online/index';
 import { UI, chosen, loadSettings, saveSettings } from '../mobile/ui';
-import { boot, lite, OLD, setSimple, smooth } from '../mobile/settings';
+import { boot, lite, OLD, reopen, setSimple, smooth, weak } from '../mobile/settings';
 import { Recorder } from '../mobile/recorder';
 import { ShotFX } from '../mobile/shotfx';
 import { Track } from '../world/track';
@@ -72,7 +72,7 @@ export class App {
     console.error(e); window.__fail = e instanceof Unsupported ? e.message : e instanceof Error ? e.stack || e.message : String(e); this.stop();
     if (e instanceof Unsupported || (e instanceof Error && e.message === 'no WebGL2')) this.ui?.unsupported(e.message); else this.ui?.fatal('The game could not be started', /^Error: \d{3} /.test(String(e)) ? 'A part of the game did not arrive. Check the connection and load the page again.' : String(e instanceof Error ? e.message : e));
   }
-  private lost(reason: string) { if (this.dead) return; window.__fail = 'device lost: ' + reason; this.stop(); this.ui?.deviceLost(reason); }
+  private lost(reason: string) { if (this.dead) return; window.__fail = 'device lost: ' + reason; this.stop(); if (!this.p.test && reopen()) return; this.ui?.deviceLost(reason); }
   private stop() { this.dead = true; cancelAnimationFrame(this.raf); this.sound.hide(true); }
 
   private async load() {
@@ -118,6 +118,7 @@ export class App {
   /** As long as nobody has chosen the graphics: the finest preset that reaches 60 pictures a second with something to spare, all pixels of a large display when that costs little. */
   private choose() {
     if (!this.free) return; const P = this.pace, S = this.scene, side = Math.max(S.canvas.clientWidth, S.canvas.clientHeight) * devicePixelRatio, full = 2400, grow = Math.max(1, Math.min(side, full) / Math.min(side, 1920)), s = this.settings;
+    if (weak) { const up = Math.min(side, 1920) / Math.min(side, s.maxPixels); if (!P.fits(PRESETS.low, .7, 1.3, up)) return; P.grow(up); s.maxPixels = 1920; }
     if (P.fits(PRESETS.ultra, .9, 1.6, grow)) { s.quality = 'ultra'; s.maxPixels = full; } else s.quality = P.fits(PRESETS.high, .8) ? 'high' : P.fits(PRESETS.medium, .7) ? 'medium' : 'low'; if (s.quality === 'low' && !P.fits(PRESETS.low, .7)) this.older(); else this.ui?.setSettings(s);
   }
   /** الجوال ما يلحق حتى على الخفيف: نسخة الجوالات القديمة */

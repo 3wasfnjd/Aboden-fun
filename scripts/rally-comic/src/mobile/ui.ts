@@ -135,7 +135,7 @@ export class UI {
   // ------------------------------------------------------------------ أعطال
   unsupported(why = '') { this.stop('متصفحك لا يدعم هذه الرسوم', 'فعّل تسريع الرسوم أو افتح اللعبة بمتصفح يدعم WebGL 2.', why); }
   deviceLost(why = '') { if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); this.stop('توقف معالج الرسوم', 'اضغط الزر وترجع اللعبة.', why); }
-  fatal(title: string, why: string) { void title; this.stop('ما قدرت اللعبة تشتغل', 'تأكد من الاتصال وأعد فتح الصفحة.', why); }
+  fatal(title: string, why: string) { void title; this.stop('ما قدرت اللعبة تشتغل', /^A part/.test(why) ? 'تأكد من الاتصال وأعد فتح الصفحة.' : 'كرت الرسم في جهازك رفض جزء من اللعبة. صوّر لنا هذي الشاشة.', why); }
   private stop(title: string, text: string, why: string) { this.dead = this.isReady = true; boot(null); this.free(); this.loadEl.remove(); this.open('fatal', h('div', 'panel', h('h2', '', title), h('p', '', text), why ? h('p', 'why', why.slice(0, 260)) : null, big('إعادة المحاولة', () => location.reload(), 'go'))); }
 
   // ------------------------------------------------------------------ الصفحات

@@ -4,6 +4,7 @@ import { CELL_SHADE, CITY, CROSS, LOOP, source, MID, QUIET, OLAYA, SERVICE, SERV
 import type { World } from '../world/world';
 import { shops } from '../render/shops';
 import { canvasTexture, texture, type GL } from './gl';
+import { weak } from '../mobile/settings';
 
 export interface Tree { x: number; y: number; z: number; yaw: number; size: number; kind: number }
 export const TREE_NAMES = ['tree_palm', 'tree_athl', 'tree_sidr'];
@@ -31,6 +32,7 @@ export class Streets {
     const open = async (n: string) => createImageBitmap(new Blob([await loader.bytes(`city/ground.${n}`) as BlobPart], { type: `image/${n}` }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), img = await open('avif').catch(() => open('webp')) /* نفس الصورة للي ما يقرأ avif */, e = document.createElement('canvas'); e.width = TX; e.height = TY; const c = e.getContext('2d', { willReadFrequently: true })!; c.drawImage(img, 0, 0); img.close(); const C = new Uint8Array(c.getImageData(0, 0, TX, TY).data.buffer); this.parks(C);
     this.classTex = texture(g, { w: TX, h: TY, data: C, mips: true, clamp: true });
     this.shade = this.shadows(az, el); this.gold = this.shadows(az, 17 * Math.PI / 180); const both = new Uint8Array(this.shade.length * 2); for (let k = 0; k < this.shade.length; k++) { both[k * 2] = this.shade[k]; both[k * 2 + 1] = this.gold[k]; } this.shadeTex = texture(g, { w: WIDE / CELL_SHADE, h: CITY / CELL_SHADE, data: both, kind: 'rg8', clamp: true });
-    this.shopTex = canvasTexture(g, shops());
+    let board = shops(); if (weak) { /* ذاكرة قليلة: لوحات المحلات بربع الحجم */ const e = document.createElement('canvas'); e.width = board.width >> 1; e.height = board.height >> 1; e.getContext('2d')!.drawImage(board, 0, 0, e.width, e.height); board.width = board.height = 1; board = e; }
+    this.shopTex = canvasTexture(g, board);
   }
 }

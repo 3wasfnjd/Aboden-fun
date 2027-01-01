@@ -285,6 +285,7 @@ vec3 heaven(vec3 d) { float h = max(d.z, 0.), b = floor(pow(h, .55) * 9. + noise
     float cl = smoothstep(th, th + .012, n) * smoothstep(.02, .10, h); c = mix(c, mix(sky2.rgb, sky2.rgb * F.dim.rgb * 1.35, step(th + .06, n2)), cl); }
   if (sky1.w > .3) { vec2 q = vec2(atan(d.x, d.y) * 60., d.z * 90.); c += step(.985, hash(floor(q))) * step(length(fract(q) - .5), .22) * sky1.w * step(.05, h); }
   float r = sky2.w; c = mix(c, look.rgb, smoothstep(r + .0006, r, 1. - s)); c = mix(c, look.rgb, .22 * step(1. - s, r * 2.6) + .10 * step(1. - s, r * 5.)); return c; }
+// بدون مصفوفة جاهزة vec2[](…) داخل الدالة: تعريفات Mali القديمة ترفضها (S0032)
 void main() {
   vec2 px = 1. / size, p = uv; float d0 = texture(depthTex, p).r; vec4 c = texture(colorTex, p); vec3 ray = normalize(right * (p.x * 2. - 1.) * lens.x + upw * (p.y * 2. - 1.) * lens.y - back), col; float inv0 = 1. - d0, z = lens.z / max(inv0, 1e-7);
   bool air = d0 >= .9999999; bool roof = lens.w > .5 && air;
@@ -295,7 +296,7 @@ void main() {
     // Multiply the illustrated floor by the actual projected vehicle shadow.
     col = art * mix(vec3(.21, .15, .39), vec3(1), smoothstep(.72, .98, c.r));
   } else col = air ? heaven(ray) : c.rgb;
-  float w = max(fx.x * mix(.85, 1.7, smoothstep(40., 4., z)) * pen.x, 1.); vec2 e = px * w; vec2 A[4] = vec2[](vec2(e.x, 0), vec2(-e.x, 0), vec2(0, e.y), vec2(0, -e.y)); float d[4]; vec4 m[4]; float ink = air ? 0. : c.a, zmin = z; for (int i = 0; i < 4; i++) { d[i] = texture(depthTex, p + A[i]).r; m[i] = texture(normTex, p + A[i]); zmin = min(zmin, lens.z / max(1. - d[i], 1e-7)); ink = max(ink, d[i] >= .9999999 ? 0. : texture(colorTex, p + A[i]).a); }
+  float w = max(fx.x * mix(.85, 1.7, smoothstep(40., 4., z)) * pen.x, 1.); vec2 e = px * w; float d[4]; vec4 m[4]; float ink = air ? 0. : c.a, zmin = z; for (int i = 0; i < 4; i++) { vec2 a = (i < 2 ? vec2(e.x, 0.) : vec2(0., e.y)) * (i == 0 || i == 2 ? 1. : -1.); d[i] = texture(depthTex, p + a).r; m[i] = texture(normTex, p + a); zmin = min(zmin, lens.z / max(1. - d[i], 1e-7)); ink = max(ink, d[i] >= .9999999 ? 0. : texture(colorTex, p + a).a); }
   float mx = max(inv0, max(max(1. - d[0], 1. - d[1]), max(1. - d[2], 1. - d[3]))), lap = max(abs(d[0] + d[1] - 2. * d0), abs(d[2] + d[3] - 2. * d0)) / max(mx, 1e-7); vec4 n0 = texture(normTex, p); float smoke = (abs(n0.a - .8) < .02 ? 1. : 0.); float edge = smoothstep(.05, .13, lap), dn = max(dot(abs(m[0].rgb - m[1].rgb), vec3(1)), dot(abs(m[2].rgb - m[3].rgb), vec3(1))), di = max(abs(m[0].a - m[1].a), abs(m[2].a - m[3].a)); float same = smoke * step(di, .02); edge *= 1. - same; float hero = step(.44, n0.a) * step(n0.a, .60); edge = max(edge, smoothstep(.34 + .42 * hero, .72 + .62 * hero, dn) * (1. - same) * smoothstep(130., 40., zmin) * .85 * pen.z); edge = max(edge, smoothstep(.02, .045, di) * step(.09, min(m[0].a, m[1].a) + (air ? 1. : 0.) + 1.));
   float k = pen.y * edge * ink * mix(.30, 1., smoothstep(520., 60., zmin)); col = mix(col, look.w > .5 ? vec3(0) : vec3(.07, .05, .13), sat(k));
   if (!roof) col = mix(col, grade(col), warm);
