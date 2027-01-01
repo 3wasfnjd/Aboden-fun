@@ -130,6 +130,7 @@ export interface RunResult { time: number; splits: number[]; penalties: number; 
 
 /** What the interface shows; passed every frame. */
 export interface HudState {
+  /** الزمن واقف والكاميرا تتجول */ frozen?: boolean;
   /** النفود: العلم التالي، بعده وزاويته من اتجاه النظر (راديان، + يمين) */
   /** الكاميرا السينمائية شغالة */ cinema?: boolean;
   /** نقاط التفحيط */ drift?: { points: number; mult: number; last: number; shown: number; best: number; record: boolean };

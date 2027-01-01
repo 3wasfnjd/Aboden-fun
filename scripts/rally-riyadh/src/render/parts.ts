@@ -8,7 +8,7 @@ import type { DamageNow } from '../damage/types';
 
 /** Everything a frame depends on. */
 export interface FrameInput {
-  time: number; dt: number;
+  time: number; dt: number; /** والزمن واقف: ساعة الفيلم (الحبيبات والتعريض) تكمل لحالها */ film?: { time: number; dt: number } | null;
   /** camera to world (column-major, looks along -Z), and tangent of half the opening of the lens */
   camera: ArrayLike<number>; tanX: number; tanY: number; near?: number;
   /** 0 = closed clouds .. 1 = the sun of the film; unit vector to the sun; its irradiance at normal incidence; brightness of the sky, fog and rain (1 = film) */

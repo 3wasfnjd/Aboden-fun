@@ -67,8 +67,8 @@ export class GameAudio {
   /** 0 … 1 each. master .8 = loudness of the film; 0 = silent. */
   setVolumes(master: number, engine: number, effects: number) { this.controls.volumes = [master, engine, effects]; }
   /** Fades out in 30 ms and lets the audio thread sleep. */
-  setPaused(paused: boolean) {
-    this.paused = paused; clearTimeout(this.sleep); this.send({ pause: paused || this.held }); const c = this.context; if (!c || !this.wanted) return; if (paused) this.sleep = setTimeout(() => { if (this.paused) c.suspend().catch(() => {}); }, 250) as unknown as number; else c.resume().catch(() => {});
+  setPaused(paused: boolean, awake = false) {
+    this.paused = paused; clearTimeout(this.sleep); this.send({ pause: paused || this.held }); const c = this.context; if (!c || !this.wanted) return; if (paused && !awake) this.sleep = setTimeout(() => { if (this.paused) c.suspend().catch(() => {}); }, 250) as unknown as number; else c.resume().catch(() => {});
   }
   /** Signals of the time keeper. */
   beep(kind: BeepKind) { if (this.wanted) this.send({ beep: BEEPS[kind] }); }
