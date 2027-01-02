@@ -50,11 +50,11 @@ fn was(v: CarIn, N: Node, p: vec3f) -> vec3f {
   var a = p; if (morphs(v) && (C.steerPrev != C.steer || C.armPrev != C.arm || any(C.gripPrev != C.grip))) { a = posed(v, N, C.steerPrev, C.armPrev, C.gripPrev); }
   let b = bone(v); if (b.x == 0) { return back(N, apply(N, a)) + U.shift.xyz; } let i = u32(b.x); return mix(back(nodes[i], a), back(nodes[i + 1u], a), b.y) + U.shift.xyz;
 }
-fn bends(N: Node) -> bool { return C.spare > .5 && U.paint.w > .5 && N.lo.w < .5; }
+fn bends(N: Node) -> bool { return C.spare > .5 && U.paint.w > .3 && N.lo.w < .5; }
 fn dent(p: vec3f) -> vec4f { return textureSampleLevel(crumple, linearClamp, (p - GRID_LO) / GRID_SIZE, 0); }
 @vertex fn car_vertex(v: CarIn) -> CarOut {
   let N = nodes[v.id & 255u]; let l = local(v, N); var o: CarOut; o.p = placed(v, N, l.p); o.normal = turned(v, N, l.n); o.tangent = vec4f(turned(v, N, oct_decode(v.tan.xy)), sign(v.tan.z)); o.uv = v.uv; o.id = v.id; var push = vec3f(0);
-  if (bends(N)) { let q = o.p; let d = dent(q); o.hurt = vec2f(length(d.xyz), d.w); if (o.hurt.x > .002) { let e = .11; let dx = (dent(q + vec3f(e, 0, 0)).xyz - d.xyz) / e; let dy = (dent(q + vec3f(0, e, 0)).xyz - d.xyz) / e; let dz = (dent(q + vec3f(0, 0, e)).xyz - d.xyz) / e; let n = o.normal; o.normal = normalize(n - vec3f(dot(dx, n), dot(dy, n), dot(dz, n)) * .8); push = d.xyz; o.p += push; } }
+  if (bends(N)) { let q = o.p; let d = dent(q); o.hurt = vec2f(length(d.xyz), d.w);  if (o.hurt.x > .002) { let e = .11; let dx = (dent(q + vec3f(e, 0, 0)).xyz - d.xyz) / e; let dy = (dent(q + vec3f(0, e, 0)).xyz - d.xyz) / e; let dz = (dent(q + vec3f(0, 0, e)).xyz - d.xyz) / e; let n = o.normal; o.normal = normalize(n - vec3f(dot(dx, n), dot(dy, n), dot(dz, n)) * .8); push = d.xyz; o.p += push; } if (U.paint.w < .5) { o.hurt *= .12; } }
   o.rel = to_world(o.p - C.cam); if (V.kind == 1) { o.rel = to_world(o.p) + (F.carPos - V.cam); } o.pos = V.viewProj * vec4f(o.rel, 1);
   o.was = was(v, N, l.p) + push; return o;
 }

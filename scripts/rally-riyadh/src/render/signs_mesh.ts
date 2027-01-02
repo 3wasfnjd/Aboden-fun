@@ -1,4 +1,5 @@
 /** لوحات وأعمدة تُبنى بالكود بنفس صيغة things.pack: 20 بايت للنقطة. uv فوق ٢ = من صورة اللوحات (1024×2048). */
+import { TPLATE } from './tplates';
 import { half } from '../world/desert';
 import { lightbar } from './lightbar';
 /** مكان لوحة السيارة رقم k على صورة اللوحات، ٨٤ × ٤٠ */ export const plateAt = (k: number): [number, number] => [1366 + (k & 1) * 86, 1850 + (k >> 1) * 48];
@@ -36,7 +37,7 @@ item('beacon', () => { const K: [number, number, number] = [.012, .012, .014], B
   // السرية: سفتي مغناطيسي على السقف ولمبتان في الشبك، تبان وقت المطاردة فقط
   item('covert', () => { const K = [.012, .012, .014]; box(-.40, -.35, 1.90, .30, .20, .035, K); box(-.475, -.35, 1.935, .13, .17, .10, [1, .012, .008]); box(-.325, -.35, 1.935, .13, .17, .10, [.01, .06, 1]); for (const x of [-.24, .24]) box(x, 2.48, .80, .20, .04, .07, x < 0 ? [1, .012, .008] : [.01, .06, 1]); });
   // لوحات سيارات الخط والدوريات: لوحة سعودية من صورة اللوحات (desert_signs.ts)
-  { const u = (x: number, y: number) => [2 + x / 1024, 2 + y / 1024]; for (const [n, f, fz, b, bz] of [[0, 2.505, .60, -2.505, .60], [1, 2.61, .70, -2.60, .92], [2, 2.65, .66, -2.675, .56], [3, 2.62, .78, -2.60, .74]]) for (const k of [0, 1]) item('tplate' + n + (k ? 'b' : ''), () => { const [x0, y0] = plateAt(n * 2 + k), T = [u(x0, y0 + 40), u(x0 + 84, y0 + 40), u(x0 + 84, y0), u(x0, y0)]; for (const [y, z, s] of [[f, fz, 1], [b, bz, -1]]) { box(0, y, z - .084, .36, .012, .168, [.05, .05, .055]); const e = y + s * .010, a = -.17 * -s, lo = z - .078, hi = z + .078; quad([a, e, lo], [-a, e, lo], [-a, e, hi], [a, e, hi], [0, s, 0], [1, 1, 1], T); } }); }
+  { const u = (x: number, y: number) => [2 + x / 1024, 2 + y / 1024]; for (const [n, [f, fz, b, bz]] of TPLATE.entries()) for (const k of [0, 1]) for (const only of [0, 1, -1]) item('tplate' + n + (k ? 'b' : '') + (only > 0 ? '_f' : only < 0 ? '_r' : ''), () => { const [x0, y0] = plateAt(n * 2 + k), T = [u(x0, y0 + 40), u(x0 + 84, y0 + 40), u(x0 + 84, y0), u(x0, y0)]; for (const [y, z, s] of only ? [[0, 0, only]] : [[f, fz, 1], [b, bz, -1]]) { box(0, y, z - .084, .36, .012, .168, [.05, .05, .055]); const e = y + s * .010, a = -.17 * -s, lo = z - .078, hi = z + .078; quad([a, e, lo], [-a, e, lo], [-a, e, hi], [a, e, hi], [0, s, 0], [1, 1, 1], T); } }); }
   // ---- المحطة. y على طول الخط، و −x جهة الخط
   { const u = (x: number, y: number) => [2 + x / 1024, 2 + y / 1024], W3 = [1, 1, 1], WHITE = [.80, .80, .78], ORANGE = [.70, .10, .012], DARK = [.030, .033, .038], WALLC = [.62, .56, .47], GLASS = [.035, .05, .06], RED = [.55, .03, .03], CURB = [.55, .54, .50];
     // لوحة تواجه −x (من الخط) أو −y (للقادم) أو +y
