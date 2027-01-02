@@ -1,0 +1,67 @@
+name: MADAR Quest APK
+on:
+  push:
+    branches: ['madar-quest']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: madar-quest
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          cmdline-tools-version: 12266719
+          log-accepted-android-sdk-licenses: false
+      - name: Install pinned Android tools
+        run: sdkmanager 'platforms;android-36' 'platforms;android-34' 'build-tools;36.1.0' 'ndk;29.0.14206865'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: madar-development-signing-v1
+      - name: Create development signing key when absent
+        run: |
+          mkdir -p "$HOME/.android"
+          [ -f "$HOME/.android/debug.keystore" ] || keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=MADAR Development,O=ABODEN GAMES,C=SA'
+      - name: Install verified Godot and OpenXR Vendors
+        run: python3 tools/setup_ci.py
+      - name: Import resources
+        run: godot --headless --xr-mode off --path . --import || godot --headless --xr-mode off --path . --import
+      - name: Native Meta extension and scripts
+        run: |
+          godot --headless --xr-mode off --path . --script tests/test_meta_extension.gd
+          godot --headless --xr-mode off --path . --script tests/_parse.gd
+      - name: Rules - a bot finishes every world
+        run: godot --headless --xr-mode off --path . --script tests/test_sim.gd
+      - name: Whole game with simulated controllers
+        run: godot --headless --xr-mode off --fixed-fps 60 --disable-vsync --path . --script tests/test_app.gd -- --preview
+      - name: Render with the headset renderer (software Vulkan; not a Quest capture)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
+          mkdir -p /tmp/shots build/previews
+          timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --xr-mode off --audio-driver Dummy --rendering-method mobile --resolution 1100x800 --script tools/shot.gd -- night close stage0 stage4 stage6 fire endless1 2>&1 | tee build/render.log
+          cp /tmp/shots/*.png build/previews/
+          ! grep -qiE "shader.*(error|failed)|SCRIPT ERROR" build/render.log
+      - name: Export ARM64 APK
+        run: godot --headless --xr-mode off --path . --install-android-build-template --export-debug Quest build/MADAR-Quest-v0.1.0.apk
+      - name: Verify manifest, permissions, ABI, splash and certificate
+        run: python3 tools/verify_apk.py
+      - name: Publish as a GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=madar-quest-v0.1.0
+          NOTES="بناء آلي. تم البناء وفحص الحزمة ونجحت الاختبارات الآلية فقط؛ لم يُثبّت ولم يُجرّب على Quest. توقيع تطويري."
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "مدار — Quest v0.1.0" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber build/MADAR-Quest-v0.1.0.apk build/MADAR-Quest-v0.1.0.apk.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: madar-quest, path: build/, retention-days: 14}
