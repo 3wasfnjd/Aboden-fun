@@ -18,6 +18,7 @@ var board: Board
 var hud: Board
 var title: Node3D
 var greet: Label3D
+var guide: Board
 var ring: MeshInstance3D
 var hint: Label3D
 var beams: Array[MeshInstance3D] = []
@@ -66,7 +67,7 @@ func _ready() -> void:
 	view = View.new(); view.sim = sim; hill.add_child(view); view.boom.connect(func(p): sound.play("boom%d" % (randi() % 3), view.to_global(p), 1.0, randf_range(0.9, 1.15)); sound.play("rocket", view.to_global(p * Vector3(1, 0.2, 1)), -12.0))
 	sound = Sound.new(); add_child(sound)
 	board = Board.new(); add_child(board); hud = Board.new(); add_child(hud); hud.hud()
-	_build_title(); _build_pointers()
+	_build_pointers()
 	surfaces = Surfaces.new(); add_child(surfaces); surfaces.start(origin)
 	surfaces.anchored.connect(_on_anchor); surfaces.scanned.connect(_on_scanned)
 	sim.start_home()
@@ -85,7 +86,7 @@ func _ready() -> void:
 
 func _stop(msg: String) -> void:
 	failed = true; push_error(msg)
-	hill.visible = false; hint.text = msg; hint.visible = true; hint.position = Vector3(0, 1.4, -1.2)
+	hill.visible = false; hint.text = Lang.t(msg); hint.visible = true; hint.position = Vector3(0, 1.4, -1.2)
 
 func _on_session() -> void:
 	Engine.physics_ticks_per_second = 72
@@ -108,10 +109,11 @@ func _recentred() -> void:
 # --- building bits --------------------------------------------------------
 
 func _build_title() -> void:
-	title = Node3D.new(); add_child(title)
-	for p in [["آخر لفّة", 0.125, 0.0, "#fff4d6", "#c9793a"], ["مَدار", 0.062, 0.145, "#ffd983", "#a8602f"]]:
-		var m := MeshInstance3D.new(); m.mesh = Models.text(p[0], p[1], 0.02, p[3], p[4], 700, 0.0, 0.06); m.position.y = p[2]
-		var s := ShaderMaterial.new(); s.shader = load("res://shaders/mini.gdshader"); m.material_override = s; title.add_child(m)
+	if title: title.queue_free()
+	title = Node3D.new(); title.visible = false; add_child(title)
+	for p in [["آخر لفّة", 0.100, 0.0, "#8fd6fb", "#2f86c0", 1.0], ["مَدار", 0.050, 0.128, "#ffc94f", "#d9791c", 0.0]]:
+		var m := MeshInstance3D.new(); m.mesh = Models.text(Lang.t(p[0]), p[1], 0.022 if p[5] else 0.012, p[3], p[4], 800, 0.0, 0.08); m.position.y = p[2]
+		var s := ShaderMaterial.new(); s.shader = load("res://shaders/mini.gdshader"); s.set_shader_parameter("frost", p[5]); s.set_shader_parameter("tall", m.mesh.get_aabb().size.y); m.material_override = s; title.add_child(m)
 
 func _flat(col: Color, prio := 12) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = col; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.render_priority = prio; return m
@@ -119,13 +121,19 @@ func _flat(col: Color, prio := 12) -> StandardMaterial3D:
 func _build_pointers() -> void:
 	for i in 2:
 		var b := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.0006; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; c.rings = 1; b.mesh = c
-		b.material_override = _flat(Color(1.0, 0.88, 0.55, 0.75)); add_child(b); beams.append(b)
-		var d := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.0065; s.height = 0.013; s.radial_segments = 12; s.rings = 6; d.mesh = s; d.material_override = _flat(Color("#ffe6a6"), 14); add_child(d); dots.append(d)
+		b.material_override = _flat(Color(1.0, 1.0, 1.0, 0.8)); add_child(b); beams.append(b)
+		var d := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.0065; s.height = 0.013; s.radial_segments = 12; s.rings = 6; d.mesh = s; d.material_override = _flat(Color("#ff8a5c"), 16); add_child(d); dots.append(d)
 		var wand := MeshInstance3D.new(); var w := CapsuleMesh.new(); w.radius = 0.013; w.height = 0.10; wand.mesh = w; wand.rotation_degrees.x = -90; wand.position.z = 0.02
-		wand.material_override = _flat(Color("#21406e")); grips[i].add_child(wand)
+		wand.material_override = _flat(Color("#eaf4fc")); grips[i].add_child(wand)
 	ring = MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = 0.985; t.outer_radius = 1.015; t.rings = 72; t.ring_segments = 6; ring.mesh = t; ring.material_override = _flat(Color("#9fe7ff")); add_child(ring)
-	hint = Label3D.new(); hint.font = Models.font(); hint.font_size = 72; hint.pixel_size = 0.00042; hint.outline_size = 20; hint.outline_modulate = Color("#0a1c3d"); hint.modulate = Color("#fff4d6"); hint.line_spacing = 10; add_child(hint)
-	greet = hint.duplicate(); greet.pixel_size = 0.00072; greet.modulate = Color("#ffdf86"); greet.text = "أهلًا بالعام الجديد\nكل نهاية تترك أثرًا\nوكل بداية تنتظر خطوتك"; greet.visible = false; add_child(greet)
+	hint = Label3D.new(); hint.font = Models.font(800); hint.font_size = 72; hint.pixel_size = 0.00042; hint.outline_size = 22; hint.outline_modulate = Color("#17335f"); hint.modulate = Color("#ffffff"); hint.line_spacing = 14; hint.visible = false; add_child(hint)
+	greet = hint.duplicate(); greet.pixel_size = 0.00074; greet.modulate = Color("#ffe3a0"); add_child(greet)
+	guide = Board.new(); guide.visible = false; add_child(guide)
+	_relabel()
+
+func _relabel() -> void:
+	greet.text = "\n".join([Lang.t("أهلًا بالعام الجديد"), Lang.t("كل نهاية تترك أثرًا"), Lang.t("وكل بداية تنتظر خطوتك")])
+	_build_title()
 
 # --- placing the world -----------------------------------------------------
 
@@ -135,17 +143,16 @@ func enter_place(first: bool) -> void:
 
 func _place_tick(dt: float) -> void:
 	_wait += dt
-	if not ready_xr: hint.visible = false; ring.visible = false; return
+	if not ready_xr: guide.visible = false; ring.visible = false; return
 	if _wait > 0.4: surfaces.look()
 	spot = _aim_surface(_hand)
 	if spot.is_empty(): spot = _aim_surface(1 - _hand)
 	var f := -head.global_basis.z; f.y = 0; f = f.normalized() if f.length() > 0.01 else Vector3.FORWARD
-	hint.visible = true
-	hint.text = "ثبّت عالمك\nوجّه اليد على الطاولة أو الأرض واضغط الزناد\nأو ضع اليد فوق أي سطح واضغط A"
-	if surfaces.capturing: hint.text = "امسح غرفتك ثم ارجع للعبة"
-	elif surfaces.allowed and not surfaces.has_room and _wait > 4.0: hint.text += "\nلم أجد طاولات محفوظة • اضغط B لمسح الغرفة"
-	hint.global_position = hint.global_position.lerp(head.global_position + f * 1.25 + Vector3.UP * 0.02, minf(1.0, dt * 4.0) if _wait > 0.6 else 1.0)
-	_face(hint, head.global_position)
+	guide.visible = true
+	guide.guide("busy" if surfaces.capturing else ("scan" if surfaces.allowed and not surfaces.has_room and _wait > 4.0 else "point"))
+	var goal := head.global_position + f * 1.05 + Vector3.UP * 0.02
+	guide.global_position = guide.global_position.lerp(goal, minf(1.0, dt * 4.0)) if _wait > 0.3 else goal
+	_face(guide, head.global_position); guide.update(dt)
 	ring.visible = not spot.is_empty()
 	if ring.visible:
 		var s := _fit(spot)
@@ -174,7 +181,7 @@ func settle(p: Vector3, s: float, yaw := INF) -> void:
 	sound.play("place", p); _buzz(0, 0.5, 0.1); _buzz(1, 0.5, 0.1)
 	surfaces.pin(hill.global_transform)
 	var first := not placed
-	placed = true; hint.visible = false; ring.visible = false
+	placed = true; guide.visible = false; ring.visible = false
 	if first: view.grow = 0.0; view._fresh(); go_home()
 	elif at == At.PLACE: go_home()
 
@@ -185,7 +192,7 @@ func _on_anchor(n: Node3D) -> void:
 		size = SaveData.d.scale if SaveData.d.scale > 0.0 else size
 		hill.global_transform = n.global_transform; level_y = n.global_position.y
 		anchor_off = Transform3D.IDENTITY; hill.visible = true; placed = true
-		hint.visible = false; ring.visible = false; view.grow = 0.0; view._fresh(); go_home()
+		guide.visible = false; ring.visible = false; view.grow = 0.0; view._fresh(); go_home()
 	else: anchor_off = n.global_transform.affine_inverse() * hill.global_transform
 
 func _on_scanned(_n: int) -> void:
@@ -193,10 +200,10 @@ func _on_scanned(_n: int) -> void:
 
 # --- flow --------------------------------------------------------------------
 
-func _num(v) -> String: return Worlds.num(v)
+func _num(v) -> String: return Lang.num(v)
 
-func say(text: String, secs := 3.0) -> void:
-	toast = text; toast_end = clock + secs
+func say(text: String, secs := 3.0, with := []) -> void:
+	toast = Lang.f(text, with) if with.size() else Lang.t(text); toast_end = clock + secs
 
 func go_home() -> void:
 	at = At.HOME
@@ -205,10 +212,7 @@ func go_home() -> void:
 
 func _home_menu() -> void:
 	back_to = "home"
-	var rows := [[["adventure", "المغامرة", "gold"]], [["night", "ليلة ٢٠٢٧"], ["free", "تزلّج حر"]]]
-	rows.append([["show", "الاحتفال"], ["challenge", "تحدي ٢٠٢٧"]] if SaveData.d.lit else [["challenge", "تحدي ٢٠٢٧"]])
-	rows.append([["style", "مظهري"], ["settings", "الإعدادات"], ["help", "التحكم"]])
-	board.menu("", "", rows)
+	board.home(SaveData.d.lit, SaveData.d.best)
 
 func begin(what: Callable) -> void:
 	at = At.PLAY; board.clear(); hud.hud(); toast_end = 0.0; view.change(what)
@@ -219,8 +223,12 @@ func play_stage(i: int) -> void:
 func pause() -> void:
 	if at != At.PLAY: return
 	at = At.PAUSE; steering = -1; back_to = "pause"
-	var skip := [["skip", "ابدأ التحدي"]] if sim.mode in [Sim.Mode.COUNT, Sim.Mode.FIRE] else [["again", "من البداية"]]
-	board.menu("استراحة", "", [[["resume", "متابعة", "gold"]], skip + [["home", "الرئيسية"]], [["settings", "الإعدادات"], ["help", "التحكم"]]])
+	_pause_menu()
+
+func _pause_menu() -> void:
+	var skip := ["skip", "ابدأ التحدي", "play"] if sim.mode in [Sim.Mode.COUNT, Sim.Mode.FIRE] else ["again", "من البداية", "replay"]
+	var name_ := Worlds.theme(sim.region).name as String
+	board.dialog(Lang.t("استراحة"), Lang.t(name_), ["resume", "متابعة", "play"], [skip, ["home", "الرئيسية", "home"], ["settings", "الإعدادات", "settings"], ["help", "التحكم", "help"]])
 
 func act(id: String) -> void:
 	sound.click()
@@ -233,7 +241,7 @@ func act(id: String) -> void:
 		"night": begin(func(): sim.start_night(); say("اجمع ٢٦ نجمة لتضيء القرية", 5.0))
 		"challenge", "skip": begin(func(): sim.start_endless(); say("اجمع ٢٠٢٧ نقطة • احذر الشقوق", 5.0))
 		"show": begin(sim.start_fire)
-		"free": board.menu("اختر عالم التجوّل", "", [[["free_0", "بحيرة الورد"], ["free_1", "غابة السرو"]], [["free_2", "الفوانيس"], ["free_3", "نهر الفيروز"]], [["free_4", "وادي البلّور"], ["free_5", "جزر الغيم"]], [["free_6", "مدار النجوم"], ["home", "رجوع"]]])
+		"free": board.orbit(true)
 		"home": go_home()
 		"resume": at = At.PLAY; board.clear()
 		"again": _again()
@@ -241,13 +249,17 @@ func act(id: String) -> void:
 		"finale": begin(func(): sim.start_night(); sim.got = 26; sim.start_count())
 		"style": _style()
 		"settings": _settings()
-		"help": board.menu("التحكم", "العصا: توجيه المتزلج\nالزناد مع التأشير على الجليد: يتبع إشارتك\nA أو X: قفز\nالقبضة: احمل العالم وضعه على سطح آخر\nالقبضتان معًا: تكبير وتصغير وتدوير\nزر القائمة: استراحة", [[["back", "رجوع"]]], 0.225)
+		"help": board.controls()
+		"lang":
+			SaveData.d.lang = "en" if Lang.ar() else "ar"; SaveData.store(); _relabel()
+			if at == At.HOME and board.items[0].id == "adventure": _home_menu()
+			else: _settings()
 		"music", "sfx", "haptics": SaveData.d[id] = not SaveData.d[id]; SaveData.store(); _settings()
 		"move": board.clear(); enter_place(false)
 		"scan": board.clear(); enter_place(false); surfaces.scan()
 		"back":
 			if back_to == "home": _home_menu()
-			elif back_to == "pause": at = At.PLAY; pause()
+			elif back_to == "pause": _pause_menu()
 
 func _again() -> void:
 	match sim.kind:
@@ -256,39 +268,24 @@ func _again() -> void:
 		Sim.Mode.FREE: act("free_%d" % sim.region)
 		_: act("challenge")
 
-func _onoff(k: String, n: String) -> Array:
-	return [k, n + (": مفعّل" if SaveData.d[k] else ": مغلق"), "button" if SaveData.d[k] else "button"]
-
-func _settings() -> void:
-	board.menu("الإعدادات", "", [[_onoff("music", "الموسيقى")], [_onoff("sfx", "المؤثرات")], [_onoff("haptics", "الاهتزاز")], [["move", "غيّر المكان"], ["scan", "امسح الغرفة"]], [["back", "رجوع"]]])
-
-func _style() -> void:
-	var rows := []
-	for j in [0, 3]:
-		var row := []
-		for i in range(j, j + 3):
-			var s: Array = Worlds.SUITS[i]
-			var open: bool = SaveData.d.stars >= s[3]
-			row.append(["suit%d" % i, s[0] if open else "★ " + _num(s[3]), "off" if not open else ("gold" if SaveData.d.skin == i else "button")])
-		rows.append(row)
-	rows.append([["back", "تم"]])
-	board.menu("لون المتزلج والأثر", "جمعت " + _num(SaveData.d.stars) + " نجمة", rows, 0.045)
+func _settings() -> void: board.settings()
+func _style() -> void: board.look()
 
 func _result() -> void:
 	at = At.RESULT; steering = -1; back_to = "home"
+	var worlds := ["adventure", "العوالم", "world"]; var home := ["home", "الرئيسية", "home"]; var again := ["again", "أعدها", "replay"]
 	if sim.stage >= 0:
 		if sim.won:
-			var last := sim.region == 6
 			SaveData.d.medals[sim.region] = maxi(int(SaveData.d.medals[sim.region]), sim.medal)
 			SaveData.d.unlocked = maxi(SaveData.d.unlocked, mini(7, sim.region + 2)); SaveData.store()
-			var stars := "★".repeat(sim.medal) + "☆".repeat(3 - sim.medal)
-			board.menu("أضأت " + Worlds.LIST[sim.region].name + "!", stars + "   •   " + _num(int(sim.age)) + " ثانية", [[["finale", "أيقظ العام الجديد", "gold"]] if last else [["next", "العالم التالي", "gold"]], [["again", "أعدها"], ["adventure", "العوالم"], ["home", "الرئيسية"]]], 0.05)
+			var main := ["finale", "أيقظ العام الجديد", "party"] if sim.region == 6 else ["next", "العالم التالي", "play"]
+			board.dialog(Lang.f("أضأت %s", [Lang.t(Worlds.LIST[sim.region].name)]), Lang.f("%s ثانية", [int(sim.age)]), main, [again, worlds, home], sim.medal)
 		else:
-			board.menu("انتهى الوقت" if sim.hp > 0 else "انطفأت الشرارة", "وصلت إلى " + _num(sim.got) + " من " + _num(sim.need), [[["again", "حاول من جديد", "gold"]], [["adventure", "العوالم"], ["home", "الرئيسية"]]], 0.045)
+			board.dialog(Lang.t("انتهى الوقت" if sim.hp > 0 else "انطفأت الشرارة"), Lang.f("وصلت إلى %s من %s", [sim.got, sim.need]), ["again", "حاول من جديد", "replay"], [worlds, home])
 	else:
 		var record: bool = sim.score > SaveData.d.best
 		SaveData.d.best = maxi(SaveData.d.best, sim.score); SaveData.store()
-		board.menu("رقم قياسي!" if record else "انتهت الرحلة", _num(sim.score) + " نقطة   •   أفضل نتيجة " + _num(SaveData.d.best), [[["again", "مرة ثانية", "gold"]], [["home", "الرئيسية"]]], 0.045)
+		board.dialog(Lang.t("رقم قياسي" if record else "انتهت الرحلة"), Lang.f("%s نقطة", [sim.score]) + "  •  " + Lang.f("أفضل نتيجة %s", [SaveData.d.best]), ["again", "مرة ثانية", "replay"], [["style", "مظهري", "hat"], home])
 
 # --- things that happen on the ice ------------------------------------------
 
@@ -305,31 +302,31 @@ func _on_event(kind: String, p: Vector2, data: Variant) -> void:
 			if data.pts: view.label("+" + _num(data.pts), p)
 			if sim.mode != Sim.Mode.FREE: SaveData.d.stars += 1
 			_buzz_all(0.25, 0.04)
-		"ringed": view.meadow(data); view.close_trail()
-		"loop": sound.play("loop", g, -3.0, 1.0); _buzz_all(0.5, 0.12); if int(data) >= 2: say("حلقة ×٣   •   " + _num(data) + " ★", 1.8)
+		"ringed": view.meadow(data); view.close_trail((data as PackedVector2Array).size())
+		"loop": sound.play("loop", g, -3.0, 1.0); _buzz_all(0.5, 0.12); if int(data) >= 2: say("حلقة ×٣ • %s نجوم", 1.8, [int(data)])
 		"jump": sound.play("jump", g, -6.0); view.burst(p, Color(0.95, 0.98, 1), 9, 50, 2.0, 2.0)
 		"land": sound.play("land", g, -5.0); view.burst(p, Color(0.95, 0.98, 1), 12, 60, 2.2, 2.0); _buzz_all(0.3, 0.05)
 		"bump": sound.play("land", g, -12.0, 1.3)
-		"half": say("نصف القرية أضاء!", 2.0)
+		"half": say("نصف القرية أضاء", 2.0)
 		"count":
 			if data == 10: say("الشرارة الأخيرة في طريقها إلى ٢٠٢٧", 9.0); SaveData.d.lit = true; SaveData.store()
 			sound.play("count", view.to_global(Vector3(0, 60, 0)), 0.0, 1.0 + 0.045 * (10 - int(data))); _buzz_all(0.3, 0.06)
-		"fire": view.shatter_six(); sound.play("shatter", view.to_global(Vector3(110, 40, -230)), 2.0); sound.play("world", g); _buzz_all(1.0, 0.5)
-		"goal": sound.play("win", g); say("★   حققت هدف ٢٠٢٧   ★", 5.0); _buzz_all(0.9, 0.4)
+		"fire": view.shatter_six(); sound.play("shatter", view.to_global(View.year_spot(3) * Vector3(0, 40, 0)), 2.0); sound.play("world", g); _buzz_all(1.0, 0.5)
+		"goal": sound.play("win", g); say("حققت هدف ٢٠٢٧", 5.0); _buzz_all(0.9, 0.4)
 		"gift": view.gift_hat = true; view.burst(p, Color(1, 0.6, 0.12), 26, 95, 2.8); sound.play("gift", g); say("هديتك: أثر قوس قزح وحماية", 2.5)
 		"crack": sound.play("crack", g, -3.0); if sim.age < 9.0: say("اقفز فوق الشقوق الحمراء", 3.0)
-		"heal": say("استعدت قلبًا ♥", 2.0)
+		"heal": say("استعدت قلبًا", 2.0)
 		"hit": sound.play("hit", g, 1.0); view.burst(p, Color(1, 0.25, 0.12), 20, 80); _buzz_all(0.9, 0.25); if sim.hp > 0 and sim.mode == Sim.Mode.ENDLESS: say("أحط ٣ نجوم بحلقة لاستعادة قلب", 2.5)
 		"world": sound.play("world", g); say(Worlds.LIST[int(data)].name, 3.0)
 		"bloom": sound.play("bloom", g, -3.0, 1.0 + 0.03 * int(data)); view.burst(p, Worlds.lin("#ff9fc0"), 10)
-		"fox": sound.play("fox", g); sound.play("loop", g, -4.0); view.burst(p, Color(1, 0.45, 0.12), 24, 90); say("أمسكته! " + _num(data) + " من " + _num(sim.need), 1.8)
+		"fox": sound.play("fox", g); sound.play("loop", g, -4.0); view.burst(p, Color(1, 0.45, 0.12), 24, 90); say("أمسكته! %s من %s", 1.8, [int(data), sim.need])
 		"lantern": sound.play("lantern", g); view.burst(p, Color(1, 0.6, 0.15), 20, 80)
 		"gate": sound.play("gate", g, -2.0, 1.0 + 0.03 * int(data)); view.burst(p, Color(1, 0.6, 0.2), 12); _buzz_all(0.4, 0.06)
 		"ring": sound.play("gate", g, 0.0, 1.0 + 0.05 * int(data)); view.burst(p, Color(1, 0.9, 0.4), 22, 90, 2.4, 45); _buzz_all(0.5, 0.08)
 		"ball": sound.play("crack", g, -6.0, 0.8); if sim.got == 0: say("كرة ثلج! خلّها تصطدم بالبلّور", 3.0)
 		"smash": sound.play("smash", g); view.burst(p, Color(0.95, 0.98, 1), 22, 90, 3.0)
 		"shatter": sound.play("shatter", g, 2.0); sound.play("smash", g, -4.0); view.burst(p, Color(0.45, 0.95, 0.95), 34, 110, 3.0, 20); _buzz_all(0.7, 0.15)
-		"dark": sound.play("dark", g, 2.0); sound.play("loop", g, -4.0); view.burst(p, Color(0.6, 0.3, 1.0), 34, 110, 3.0); _buzz_all(0.8, 0.2); say("العتمة تضعف! " + _num(data) + " من " + _num(sim.need), 2.0)
+		"dark": sound.play("dark", g, 2.0); sound.play("loop", g, -4.0); view.burst(p, Color(0.6, 0.3, 1.0), 34, 110, 3.0); _buzz_all(0.8, 0.2); say("العتمة تضعف! %s من %s", 2.0, [int(data), sim.need])
 		"eat": if randi() % 4 == 0: sound.play("dark", g, -18.0, 1.7)
 		"tick": sound.play("tick", g, -2.0, 1.0 + (0.3 if int(data) <= 3 else 0.0))
 		"win":
@@ -405,8 +402,8 @@ func _hands(dt: float) -> void:
 				beams[h].global_transform = Transform3D(Basis(x, d, x.cross(y)), from + d * 0.5)
 			dots[h].global_position = end
 	if hover != board.hover:
-		board.hover = hover
 		if hover != "": _buzz(_hand, 0.12, 0.02)
+		board.point(hover)
 	if at == At.PLAY: _steer()
 	_carry(dt)
 
@@ -486,11 +483,11 @@ func _boards(dt: float) -> void:
 	title.visible = at == At.HOME and placed and board.items.size() > 0 and board.items[0].id == "adventure"
 	var top := size * 62.0 + 0.10
 	if board.visible:
-		board.global_position = hill.to_global(Vector3(0, top + 0.20, -70.0 * size)); _face(board, eye)
+		board.global_position = hill.to_global(Vector3(0, top + 0.22, -40.0 * size)); _face(board, eye)
 	if title.visible:
-		title.global_position = board.global_position + Vector3.UP * (0.19 + 0.006 * sin(clock * 1.4)); _face(title, eye)
+		title.global_position = board.global_position + Vector3.UP * (0.150 + 0.005 * sin(clock * 1.4)); _face(title, eye)
 	if hud.visible:
-		hud.global_position = hill.to_global(Vector3(0, top + size * 95.0 + 0.03, -(View.EDGE - 20.0) * size)); _face(hud, eye)
+		hud.global_position = hill.to_global(Vector3(0, top + size * (118.0 if sim.region == -1 else 95.0) + 0.03, -(View.EDGE - 20.0) * size)); _face(hud, eye); hud.scale = Vector3.ONE * 1.2
 		_hud_text()
 	if greet.visible:
 		greet.modulate.a = clampf(minf(sim.phase_t - 1.0, 14.0 - sim.phase_t) * 1.5, 0.0, 1.0); greet.outline_modulate.a = greet.modulate.a
@@ -498,13 +495,16 @@ func _boards(dt: float) -> void:
 	board.update(dt); hud.update(dt)
 
 func _hud_text() -> void:
-	var hearts := "♥".repeat(maxi(sim.hp, 0)) + "♡".repeat(3 - maxi(sim.hp, 0))
 	var mid := toast if clock < toast_end else ""
+	var need := "%s / %s"
 	match sim.mode:
-		Sim.Mode.NIGHT: hud.set_hud("★ " + _num(sim.got) + " / " + _num(26), "٢٠٢٦", mid if mid else "أنر القرية", sim.got / 26.0)
-		Sim.Mode.COUNT, Sim.Mode.FIRE: hud.set_hud("٢٠٢٧", "", mid, 0.0)
-		Sim.Mode.ENDLESS: hud.set_hud("★ " + _num(sim.score), hearts, mid if mid else ((("×" + _num(sim.combo) + " متتالية") if sim.combo > 1 else Worlds.LIST[sim.region].name + (" • ✓ ٢٠٢٧" if sim.goal_met else " • باقي " + _num(maxi(0, 2027 - sim.score))))), sim.charge / 18.0)
-		Sim.Mode.FREE: hud.set_hud("★ " + _num(sim.score), "حر", mid if mid else Worlds.LIST[sim.region].name, 0.0)
+		Sim.Mode.NIGHT: hud.set_hud(Lang.num(need % [sim.got, 26]), "", -1, mid if mid else Lang.t("أنر القرية"), sim.got / 26.0)
+		Sim.Mode.COUNT: hud.set_hud(_num(2027), "", -1, mid, 0.0)
+		Sim.Mode.ENDLESS:
+			var line: String = Lang.t(Worlds.LIST[sim.region].name) + ("" if sim.goal_met else "  •  " + Lang.f("باقي %s", [maxi(0, 2027 - sim.score)]))
+			if sim.combo > 1: line = "×" + _num(sim.combo) + "  " + Lang.f("%s متتالية", [sim.combo])
+			hud.set_hud(_num(sim.score), "", sim.hp, mid if mid else line, sim.charge / 18.0)
+		Sim.Mode.FREE: hud.set_hud(_num(sim.score), "", -1, mid if mid else Lang.t(Worlds.LIST[sim.region].name), 0.0)
 		Sim.Mode.ADVENTURE:
 			var w: Dictionary = Worlds.LIST[sim.region]
-			hud.set_hud(_num(sim.got) + " / " + _num(sim.need), hearts, mid if mid else w.goal + (" • " + _num(ceili(sim.time_left)) + " ث" if w.time > 0.0 else " • " + _num(int(sim.age)) + " ث"), float(sim.got) / sim.need)
+			hud.set_hud(Lang.num(need % [sim.got, sim.need]), _num(ceili(sim.time_left) if w.time > 0.0 else int(sim.age)), sim.hp, mid if mid else Lang.t(w.goal), float(sim.got) / sim.need)

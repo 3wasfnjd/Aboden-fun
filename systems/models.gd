@@ -376,6 +376,25 @@ static func planet(i: int) -> ArrayMesh:     # selectable floating islet, ~36 wi
 			m.ink(th.main); go.call(0).lathe([Vector2(15, 7), Vector2(7, 20), Vector2(13, 20), Vector2(5, 33), Vector2(9, 33), Vector2(0, 48)], 9); m.ink(th.snow); go.call(1.6).lathe([Vector2(8, 34.5), Vector2(0, 49)], 9); go.call(1.6).lathe([Vector2(11.6, 21.6), Vector2(5, 32)], 9)
 	return m.mesh()
 
+static func hat() -> ArrayMesh:          # the skater's bobble hat, tinted per suit
+	var m := Models.new()
+	m.ink("#ffffff", 1.0).at(0, 0, 0).lathe([Vector2(11.5, -6), Vector2(12.2, 0), Vector2(10.6, 6), Vector2(6.4, 10.4), Vector2(0, 12.4)], 20)
+	m.ink("#fff1dc").at(0, -5.5, 0).torus_flat(11.4, 3.5)
+	m.ink("#ffcb4c", 0, 0.08).at(0, 15.2, 0).blob(Vector3(5, 5, 5))
+	return m.mesh()
+
+func torus_flat(R: float, r: float) -> Models:
+	xf = xf * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO); return torus(R, r, 26, 9)
+
+static func skate() -> ArrayMesh:
+	var m := Models.new()
+	m.ink("#f0553a").at(-5, 15, 0).lathe([Vector2(6.6, -9), Vector2(6.2, 0), Vector2(6.9, 9)], 16); m.at(-5, 6.5, 0).blob(Vector3(7.2, 6.4, 6.4)); m.at(4, 4.6, 0).blob(Vector3(10.6, 5.2, 5.9), 16, 10)
+	m.ink("#fff4e4").at(-5, 24, 0).torus_flat(6.3, 2.9); m.ink("#21406e").at(-0.5, -0.4, 0).box(Vector3(24, 2.0, 7.6), 0.6)
+	for x in [-8.0, 6.5]: m.ink("#9fb9d2").at(x, -4, 0).box(Vector3(2.2, 6, 1.6))
+	m.ink("#e6f6ff", 0, 0.05).at(0, 0, 0).slab(PackedVector2Array([Vector2(-15, -7), Vector2(14, -7), Vector2(18, -3.6), Vector2(19.6, -4.4), Vector2(16, -9.6), Vector2(-15, -9.6)]), 1.5)
+	for i in 4: m.ink("#fff4e4").at(1.2 - i * 0.7, 9.6 + i * 3.4, 0, 0, 0, -0.25).box(Vector3(2.0, 1.2, 9.2 - i * 0.2), 0.6)
+	return m.mesh()
+
 static func owl_body() -> ArrayMesh:          # faces +x
 	var m := Models.new()
 	m.ink("#cfe6ff").blob(Vector3(9.5, 6.2, 6.0), 14, 9); m.ink("#fffaf1").at(3.5, -1.6, 0).blob(Vector3(6.2, 4.6, 4.6))
@@ -402,20 +421,20 @@ static func owl_wings() -> ArrayMesh:
 				m.at(p.x, p.y, p.z, -a).blob(Vector3(ln * 0.55, 0.55, 2.5 - layer * 0.2), 8, 5)
 	return m.mesh()
 
-static var _font: FontFile
-static func font(_weight := 700) -> Font:
-	if _font == null:
-		_font = load("res://assets/fonts/Marhey-Bold.ttf")
-		_font.multichannel_signed_distance_field = true; _font.msdf_pixel_range = 16; _font.msdf_size = 64; _font.generate_mipmaps = true
-		var sym: FontFile = load("res://assets/fonts/Symbols.ttf")
-		sym.multichannel_signed_distance_field = true; sym.msdf_pixel_range = 16; sym.msdf_size = 64
-		_font.fallbacks = [sym]
-	return _font
+static var _fonts := {}
+static func _sdf(path: String) -> FontFile:
+	if not _fonts.has(path):
+		var f: FontFile = load(path)
+		f.multichannel_signed_distance_field = true; f.msdf_pixel_range = 16; f.msdf_size = 64; f.generate_mipmaps = true
+		_fonts[path] = f
+	return _fonts[path]
+static func font(weight := 600) -> Font: return _sdf("res://assets/fonts/Alexandria-%d.ttf" % (800 if weight >= 700 else 600))
+static func icons() -> Font: return _sdf("res://assets/fonts/Icons.otf")
 
 ## Solid lettering; same vertex layout as the scenery.
 static func text(s: String, size: float, depth: float, front: String, side: String, weight := 700, t := 0.0, g := 0.0) -> ArrayMesh:
 	var tm := TextMesh.new()
-	tm.font = font(weight); tm.font_size = 64; tm.text = s; tm.pixel_size = size / 64.0; tm.depth = depth; tm.curve_step = 1.2
+	tm.font = load("res://assets/fonts/Alexandria-800.ttf"); tm.font_size = 64; tm.text = s; tm.pixel_size = size / 64.0; tm.depth = depth; tm.curve_step = 1.2
 	tm.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var out := ArrayMesh.new()
 	for k in tm.get_surface_count():

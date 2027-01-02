@@ -5,6 +5,7 @@ extends Node3D
 
 const CURVE := 0.00040
 const EDGE := 285.0
+const YEAR := 104.0             # height of the carved year
 const SKIRT := 49.0            # drop from the hilltop to the surface
 
 var sim: Sim
@@ -12,6 +13,9 @@ var skater: Skater
 var pools := {}
 var ice: MeshInstance3D
 var trail: Pool
+var curtain: Pool
+var _dist := 0.0
+var _dir := Vector2.RIGHT
 var sparks: Pool               # bent over the hill
 var sky: Pool                  # free in the air: fireworks
 var halos: Pool
@@ -59,8 +63,10 @@ func _ready() -> void:
 	var quad := _quad()
 	shades = Pool.make(self, quad, "glow", 180); (shades.material_override as ShaderMaterial).render_priority = 1
 	trail = Pool.make(self, quad, "trail", 760); (trail.material_override as ShaderMaterial).render_priority = 1
+	curtain = Pool.make(self, quad, "curtain", 1); curtain.multimesh = trail.multimesh; (curtain.material_override as ShaderMaterial).render_priority = 3
+	for p in [trail, curtain]: p.param("ice_tex", load("res://assets/tex/ice.png"))
 	halos = Pool.make(self, quad, "glow", 240); (halos.material_override as ShaderMaterial).render_priority = 4
-	sparks = Pool.make(self, quad, "spark", 520); (sparks.material_override as ShaderMaterial).render_priority = 5
+	sparks = Pool.make(self, quad, "spark", 900); (sparks.material_override as ShaderMaterial).render_priority = 5
 	sky = Pool.make(self, quad, "spark", 1700, {"bent": false}); (sky.material_override as ShaderMaterial).render_priority = 5
 	snow = Pool.make(self, quad, "flakes", 200); paper = Pool.make(self, quad, "flakes", 420, {"paper": 1.0, "amount": 0.0, "box": Vector3(420, 430, 420)})
 	var cols := ["#ffca35", "#ff4b68", "#18e5ce", "#ff8cea", "#ffffff", "#b68cff", "#ff8a37", "#4ad2ff"]
@@ -75,8 +81,10 @@ func _ready() -> void:
 	var am := ShaderMaterial.new(); am.shader = load("res://shaders/aurora.gdshader"); am.render_priority = -1
 	aurora.material_override = am; aurora.custom_aabb = AABB(Vector3(-500, 0, -600), Vector3(1000, 500, 700)); add_child(aurora)
 	for i in 4:
-		var d := _mini(Models.text("2026"[i], 120, 20, "#d5f2ff", "#3f93c4", 700, 0.0, 0.05)); digits.append(d)
-	seven = _mini(Models.text("7", 120, 20, "#ffe08a", "#d07f22", 700, 0.0, 0.22))
+		var d := _mini(Models.text("2026"[i], YEAR, 20, "#8fd6fb", "#2f86c0", 700, 0.0, 0.07)); digits.append(d)
+	seven = _mini(Models.text("7", YEAR, 20, "#ffc94f", "#d9791c", 700, 0.0, 0.20))
+	for d in digits + [seven]:
+		var dm := d.material_override as ShaderMaterial; dm.set_shader_parameter("frost", 1.0); dm.set_shader_parameter("tall", d.mesh.get_aabb().size.y)
 	for i in 10: counts.append(Models.text(str(i + 1), 150, 26, "#ffe08a", "#d07f22", 700, 0.0, 0.22))
 	counter = _mini(counts[9]); counter.visible = false
 	for i in 2:
@@ -85,7 +93,7 @@ func _ready() -> void:
 		(b.material_override as ShaderMaterial).set_shader_parameter("lit", 0.8)
 	for i in 6:
 		var l := Label3D.new()
-		l.font = Models.font(700); l.font_size = 64; l.pixel_size = 0.24; l.outline_size = 16; l.outline_modulate = Color("#14304fff"); l.modulate = Color("#fff1b8")
+		l.font = Models.font(800); l.font_size = 64; l.pixel_size = 0.22; l.outline_size = 16; l.outline_modulate = Color("#14304fff"); l.modulate = Color("#fff1b8")
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.visible = false; l.no_depth_test = true; l.render_priority = 9; l.outline_render_priority = 8
 		add_child(l); labels.append(l); label_t.append(-9.0)
 	skater = Skater.new(); add_child(skater)
@@ -105,9 +113,9 @@ func _quad() -> ArrayMesh:
 func _disc() -> ArrayMesh:
 	var vs := PackedVector3Array([Vector3.ZERO]); var ix := PackedInt32Array()
 	var radii := []
-	for i in range(1, 21): radii.append(i * 9.5)
+	for i in range(1, 15): radii.append(i * 13.5)
 	for r in [196, 201, 206, 212, 220, 230, 238, 246, 254, 261, 268, 275, 281, 285]: radii.append(r)
-	var S := 96
+	var S := 160
 	for r in radii:
 		for j in S: vs.append(Vector3(cos(TAU * j / S) * r, 0, sin(TAU * j / S) * r))
 	for j in S: ix.append_array([0, 1 + j, 1 + (j + 1) % S])
@@ -159,7 +167,8 @@ func change(what: Callable) -> void:
 
 func _fresh() -> void:
 	trail.wipe(); pools.flower.wipe(); _trail_ids.clear(); _trail_n = 0; flowers = []; _seen = -1; _theme_i = -2; gift_hat = false; _eaten = []
-	trail.param("closed_at", -9.0); _pending = []; _rocket = 0.0; paper.param("amount", 0.0)
+	for q in [trail, curtain]: q.param("closed_at", -9.0); q.param("loop", Vector3(-99, -98, -99))
+	_pending = []; _rocket = 0.0; paper.param("amount", 0.0)
 
 func update(dt: float) -> void:
 	grow = clampf(grow + dt * growing * (1.1 if growing > 0 else 2.8), 0.0, 1.0)
@@ -200,6 +209,7 @@ func _theme(dt: float) -> void:
 	var m := ice.material_override as ShaderMaterial
 	for p in [["ice_a", _c.a], ["ice_b", _c.b], ["snow", _c.s], ["aurora", _c.g.lerp(Color(0.2, 0.9, 0.7), 0.5)]]:
 		m.set_shader_parameter(p[0], Vector3(p[1].r, p[1].g, p[1].b))
+	m.set_shader_parameter("terrace", 1.0 if sim.region == -1 else 0.0)
 	m.set_shader_parameter("rink", Sim.RINK + 9.0 if sim.bounded() else 0.0)
 	var am := aurora.material_override as ShaderMaterial
 	var g: Color = _c.g.lerp(Color(0.1, 0.85, 0.6), 0.6)
@@ -263,7 +273,7 @@ func _rim() -> void:
 		var a := PI / 2 + TAU * (i + 0.5) / n + r.randf_range(-0.03, 0.03)
 		var near := maxf(0.0, sin(a))             # keep the player's side low and open
 		var back := maxf(0.0, -sin(a))
-		if sim.region == -1 and absf(wrapf(a + PI / 2, -PI, PI)) < 0.86 and i % 2 == 0: continue   # room for 2026
+		if sim.region == -1 and absf(wrapf(a + PI / 2, -PI, PI)) < 0.80: continue   # the year stands here, alone
 		var p := Vector2.from_angle(a) * (224.0 + (i % 3) * 11.0 + r.randf() * 5.0)
 		var s := (0.62 + r.randf() * 0.35 + back * 0.42) * (1.0 - near * 0.42)
 		var face := atan2(-p.x, -p.y)
@@ -354,7 +364,7 @@ func _moving() -> void:
 	shades.count = _static_shades; halos.count = _static_halos
 	var hp := sim.pos
 	_shade(hp, 15.0 - sim.hop * 0.06, 0.5 - sim.hop * 0.003)
-	_shade(Vector2(skater.owl_pos.x, skater.owl_pos.z), 19, 0.2)
+	_shade(Vector2(skater.owl_pos.x, skater.owl_pos.z), 13, 0.2)
 	_halo(Vector3(hp.x, 24 + sim.hop, hp.y), 46, "#ffb348", 0.30 if sim.region in [-1, 6] else 0.14, 0.06)
 	if sim.playing() and sim.age < sim.invincible: _halo(Vector3(hp.x, 24 + sim.hop, hp.y), 44, "#5fe6ff", 0.42, 0.1)
 	var hole := _from("hole"); var warn := _from("warning")
@@ -404,23 +414,51 @@ func _moving() -> void:
 		_blob(shades, Vector3(d.x, 0.55, d.y), 36, Color(0.02, 0.0, 0.07, 0.8), true)
 	shades.finish(); halos.finish()
 
+const LOOKS := [["#ff7a1f", "#ff2e3d", 17.0], ["#3fe6c0", "#bffcff", 14.0], ["#ff8fcb", "#d9a2ff", 17.0], ["#ffc22e", "#ff8f3a", 19.0], ["#22e6d0", "#7a5cff", 30.0], ["#ff4f9a", "#46d4ff", 17.0]]
+
 func _trail() -> void:
 	if not sim.tp.size(): return
+	var show := sim.mode in [Sim.Mode.HOME, Sim.Mode.COUNT, Sim.Mode.FIRE]
+	var st: int = 3 if show else SaveData.d.skin
+	var a := Color(LOOKS[st][0]); var b := Color(LOOKS[st][1])
+	for p in [trail, curtain]:
+		p.param("style", st); p.param("col_a", Vector3(a.r, a.g, a.b)); p.param("col_b", Vector3(b.r, b.g, b.b))
+	curtain.param("tall", LOOKS[st][2])
 	var p := sim.tp[sim.tp.size() - 1]
 	if p == _trail_last: return
 	var was := _trail_last; _trail_last = p
-	if was.distance_to(p) > 30.0 or sim.ta[sim.tp.size() - 1]: return
-	var d := p - was
-	var col := Worlds.lin(Worlds.SUITS[SaveData.d.skin][2])
-	if sim.mode in [Sim.Mode.HOME, Sim.Mode.COUNT, Sim.Mode.FIRE]: col = Worlds.lin("#ffc64a")
-	var hue := fmod(sim.t * 0.42, 1.0) if sim.mode == Sim.Mode.ENDLESS and sim.age < sim.rainbow else -1.0
-	var i := trail.push(Vector3(d.normalized().x, d.normalized().y, d.length() * 0.5), Vector3(sim.t, hue, 0), Vector3.ZERO, Vector3((p.x + was.x) / 2, 0, (p.y + was.y) / 2), col)
+	if was.distance_to(p) > 30.0 or sim.ta[sim.tp.size() - 1]: _dir = Vector2.from_angle(sim.theta); return
+	var d := p - was; var n := d.normalized()
+	var hue := 1.0 if sim.mode == Sim.Mode.ENDLESS and sim.age < sim.rainbow else -1.0
+	_dist += d.length()
+	var i := trail.push(Vector3(n.x, n.y, d.length() * 0.5), Vector3(sim.t, hue, clampf((sim.combo - 1) / 4.0, 0, 1)), Vector3(_dist - d.length() * 0.5, _dir.x, _dir.y), Vector3((p.x + was.x) / 2, 0, (p.y + was.y) / 2), Color.WHITE)
+	_dir = n
 	_trail_ids[i] = p
-	if sim.turn > 0.25 or _rng.randf() < 0.25:
+	# ice shavings thrown outwards in a turn
+	if sim.turn > 0.25 or _rng.randf() < 0.2:
 		var side := Vector2.from_angle(sim.theta + PI / 2 * (1 if _rng.randf() < 0.5 else -1)) * 28.0 * (0.4 + sim.turn)
 		sparks.push(Vector3(side.x, 26.0 * (0.4 + sim.turn), side.y), Vector3(sim.t, 0.5, 1.5), Vector3(0.5, 60, 0), Vector3(p.x, 1, p.y), Color(0.92, 0.98, 1, 0.9))
+	_motes(st, p - n * 6.0, a, b, hue >= 0.0)
 
-func close_trail() -> void: trail.param("closed_at", sim.t)
+## What each trail leaves drifting in the air behind it.
+func _motes(st: int, p: Vector2, a: Color, b: Color, rainbow: bool) -> void:
+	var r := func(x: float) -> float: return _rng.randf_range(-x, x)
+	var c := a.lerp(b, _rng.randf())
+	if rainbow: c = Color.from_hsv(fmod(sim.t * 0.4 + _rng.randf() * 0.15, 1.0), 0.75, 1.0)
+	var o := Vector3(p.x + r.call(4.0), 2.0 + _rng.randf() * 8.0, p.y + r.call(4.0))
+	match st:
+		0: if _rng.randf() < 0.75: sparks.push(Vector3(r.call(12), 22 + _rng.randf() * 26, r.call(12)), Vector3(sim.t, 0.6 + _rng.randf() * 0.7, 1.0 + _rng.randf()), Vector3(0.8, -6, 0.05), o, Color(1, 0.55 + _rng.randf() * 0.3, 0.2))
+		1: if _rng.randf() < 0.5: sparks.push(Vector3(r.call(9), 14 + _rng.randf() * 10, r.call(9)), Vector3(sim.t, 1.1, 2.3), Vector3(1.0, 7, -1), o, Color(0.8, 1, 1))
+		2: if _rng.randf() < 0.8: sparks.push(Vector3(r.call(26), 26 + _rng.randf() * 18, r.call(26)), Vector3(sim.t, 1.6, 3.4), Vector3(1.6, 6, 0.045), o, c.lerp(Color.WHITE, _rng.randf() * 0.5))
+		3: if _rng.randf() < 0.75: sparks.push(Vector3(r.call(8), 10 + _rng.randf() * 18, r.call(8)), Vector3(sim.t, 1.0 + _rng.randf() * 0.7, 2.0 + _rng.randf() * 1.6), Vector3(1.0, 2, -1), o, Color(1, 0.88, 0.5))
+		4: if _rng.randf() < 0.4: sparks.push(Vector3(r.call(6), 20, r.call(6)), Vector3(sim.t, 1.5, 1.5), Vector3(0.6, -3, 0), o, c)
+		5: if _rng.randf() < 0.45: sparks.push(Vector3(r.call(110), 20 + _rng.randf() * 60, r.call(110)), Vector3(sim.t, 0.28, 1.3), Vector3(2.0, 0, 0.05), o, Color(1, 0.8, 1) if _rng.randf() < 0.5 else c)
+
+## The loop that just closed lights up from its first step to its last.
+func close_trail(steps := 0) -> void:
+	for p in [trail, curtain]:
+		p.param("closed_at", sim.t)
+		if steps > 1 and steps <= sim.tt.size(): p.param("loop", Vector3(sim.tt[sim.tt.size() - steps] - 0.01, sim.t + 0.03, sim.t))
 
 func eat(at: Vector2) -> void:
 	for i in _trail_ids:
@@ -471,16 +509,15 @@ func _show(dt: float) -> void:
 	for i in 4:
 		var d := digits[i]
 		d.visible = night and g > 0.01 and not (i == 3 and broke and sim.phase_t > 0.12)
-		var x := (i - 1.5) * 76.0
 		var wob := 0.0
 		if m == Sim.Mode.COUNT and i == 3: wob = sin(sim.t * 40.0) * 0.012 * sim.phase_t
-		d.transform = Transform3D(Basis(Vector3.UP, -x * 0.0022) * Basis(Vector3.BACK, wob) * Basis.from_scale(Vector3.ONE * g), bent(Vector3(x, 0, -236.0 + x * x * 0.0011)))
+		d.transform = year_spot(i) * Transform3D(Basis(Vector3.BACK, wob) * Basis.from_scale(Vector3(1, g, 1)), Vector3.ZERO)
 		(d.material_override as ShaderMaterial).set_shader_parameter("lit", 1.0 + 5.0 * clampf(float(sim.got) / 26.0, 0, 1) * (0.6 + 0.4 * sin(sim.t * 2.0 + i)) if m == Sim.Mode.NIGHT else (6.0 if broke else 1.6))
 	seven.visible = night and broke and sim.phase_t > 0.25
 	if seven.visible:
 		var k := clampf((sim.phase_t - 0.25) * 2.2, 0, 1)
 		k = 1.0 + 2.4 * pow(k - 1.0, 3) + 1.4 * pow(k - 1.0, 2)
-		seven.transform = Transform3D(Basis(Vector3.UP, -114 * 0.0022) * Basis.from_scale(Vector3.ONE * maxf(k, 0.01)), bent(Vector3(114, 0, -236.0 + 114 * 114 * 0.0011)))
+		seven.transform = year_spot(3) * Transform3D(Basis.from_scale(Vector3.ONE * maxf(k, 0.01)), Vector3.ZERO)
 		(seven.material_override as ShaderMaterial).set_shader_parameter("lit", 3.5 + 1.5 * sin(sim.t * 6.0))
 	counter.visible = m == Sim.Mode.COUNT
 	if counter.visible:
@@ -532,7 +569,14 @@ func _shell(s: Dictionary) -> void:
 		sky.push(d * sp, Vector3(sim.t, life * _rng.randf_range(0.8, 1.1), 2.7), Vector3(2.65, grav, 0.11 if s.k != 2 else 0.2), s.p, c2 if (s.k == 3 and i % 2) or s.k == 2 and i % 3 == 0 else s.c)
 	boom.emit(s.p)
 
+## The four numerals stand on a raised snow step, following the shore and
+## facing the ice, with their feet buried in the drift.
+static func year_spot(i: int) -> Transform3D:
+	var a := -PI / 2 + (i - 1.5) * 0.292
+	var p := Vector2.from_angle(a) * 231.0
+	return Transform3D(Basis(Vector3.UP, atan2(-p.x, -p.y)), bent(Vector3(p.x, 9.0, p.y)))
+
 func shatter_six() -> void:
 	for i in 70:
 		sky.push(Vector3(_rng.randf_range(-130, 130), _rng.randf_range(20, 210), _rng.randf_range(-40, 170)), Vector3(sim.t + 0.1, 1.5, _rng.randf_range(2, 6)), Vector3(0.4, 130, 0.0),
-			bent(Vector3(114 + _rng.randf_range(-26, 26), _rng.randf_range(5, 90), -222)), Color(0.85, 0.97, 1.0, 1) if i % 3 else Color(1, 0.75, 0.3, 1))
+			year_spot(3) * Vector3(_rng.randf_range(-26, 26), _rng.randf_range(8, 78), 8), Color(0.85, 0.97, 1.0, 1) if i % 3 else Color(1, 0.75, 0.3, 1))

@@ -105,11 +105,11 @@ func pose(sim: Sim, dt: float, gift_hat := false) -> void:
 		put.call(at.call(hx - 0.4, hip + 19.4, 7.9 * s), Vector3(2.5, 3.1, 1.6), fur, 0.9)
 	body.finish()
 	# owl: glides behind and above, overshooting a little
-	var goal := Vector3(sim.pos.x, 0, sim.pos.y) - fw * (34.0 + 5.0 * sin(sim.t * 0.8)) + b.z.normalized() * 15.0 * sin(sim.t * 0.9) + Vector3.UP * (62.0 + sim.hop * 0.5 + 5.0 * sin(sim.t * 2.1))
+	var goal := Vector3(sim.pos.x, 0, sim.pos.y) - fw * (30.0 + 5.0 * sin(sim.t * 0.8)) + b.z.normalized() * 15.0 * sin(sim.t * 0.9) + Vector3.UP * (58.0 + sim.hop * 0.5 + 5.0 * sin(sim.t * 2.1))
 	if goal.distance_to(owl_pos) > 300.0: owl_pos = goal
 	owl_pos = owl_pos.lerp(goal, 1.0 - exp(-dt * 4.5))
 	owl_yaw = lerp_angle(owl_yaw, yaw, 1.0 - exp(-dt * 4.0))
-	var ob := Transform3D(Basis(Vector3.UP, owl_yaw) * Basis(Vector3.RIGHT, -wrapf(yaw - owl_yaw, -PI, PI) * 0.6) * Basis.from_scale(Vector3.ONE * 0.95), owl_pos)
+	var ob := Transform3D(Basis(Vector3.UP, owl_yaw) * Basis(Vector3.RIGHT, -wrapf(yaw - owl_yaw, -PI, PI) * 0.6) * Basis.from_scale(Vector3.ONE * 0.66), owl_pos)
 	owl_body.begin(); owl_body.part(ob, Color.WHITE, 0.75, 0, 0.10); owl_body.finish()
 	wings.begin(); wings.part(ob, Color.WHITE, 0.8, 0, 0.10); wings.finish()
 	var beat := sin(sim.t * 7.5)

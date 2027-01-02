@@ -10,26 +10,36 @@ uniform vec3 snow;
 uniform vec3 aurora;
 uniform float rink = 205.0;       // ice radius for a closed rink; 0 = endless ice
 uniform float edge = 285.0;
+uniform float terrace = 0.0;      // raised snow step that carries the year
 varying vec2 v_p;                 // disc position, hill centre = 0
 varying vec3 v_w;
 varying vec3 v_n;
 
-void vertex() {
-	vec2 p = VERTEX.xz * mix(0.05, 1.0, smoothstep(0.0, 0.55, g_grow));
+float land(vec2 p) {
 	float r = length(p);
+	float a = atan(p.y, p.x);
 	float y = -CURVE * r * r;
-	// beyond the rim the snow rolls down onto the surface
-	float k = smoothstep(edge - 50.0, edge, r);
-	float lumps = sin(atan(p.y, p.x) * 7.0) * 3.0 + sin(atan(p.y, p.x) * 13.0 + 1.3) * 2.0;
+	float k = smoothstep(edge - 50.0, edge, r);       // beyond the rim the snow rolls down onto the surface
+	float lumps = sin(a * 7.0) * 3.0 + sin(a * 13.0 + 1.3) * 2.0;
 	y -= k * k * (14.0 + lumps * 0.5);
 	float bank = rink > 0.0 ? smoothstep(rink - 2.0, rink + 16.0, r) * (1.0 - k) : smoothstep(edge - 44.0, edge - 24.0, r) * (1.0 - k);
 	y += bank * (5.0 + lumps * 0.5);
-	vec3 u = vec3(p.x, y, p.y);
+	if (terrace > 0.0) {
+		float da = abs(a + 1.5707963);
+		float side = 1.0 - smoothstep(0.58, 0.84, da);
+		float step_ = smoothstep(207.0, 222.0, r) * (1.0 - smoothstep(244.0, 278.0, r));
+		float drift = 2.6 * sin(a * 31.0) * sin(r * 0.21) + 1.6 * sin(a * 19.0 + 2.0);
+		y += terrace * side * step_ * (10.0 + drift);
+	}
+	return y;
+}
+void vertex() {
+	vec2 p = VERTEX.xz * mix(0.05, 1.0, smoothstep(0.0, 0.55, g_grow));
+	float y = land(p);
 	v_p = p;
-	v_w = to_world(u);
-	vec3 n = vec3(2.0 * CURVE * p.x, 1.0, 2.0 * CURVE * p.y);
-	n.xz += normalize(p + vec2(0.001)) * (k * 1.1 - bank * (1.0 - bank) * 1.6);
-	v_n = normalize(n);
+	v_w = to_world(vec3(p.x, y, p.y));
+	float e = 2.5;
+	v_n = normalize(vec3(land(p - vec2(e, 0.0)) - land(p + vec2(e, 0.0)), 2.0 * e, land(p - vec2(0.0, e)) - land(p + vec2(0.0, e))));
 	VERTEX = (VIEW_MATRIX * vec4(v_w, 1.0)).xyz;
 	NORMAL = (VIEW_MATRIX * vec4(normalize(mat3(g_dome) * v_n), 0.0)).xyz;
 }

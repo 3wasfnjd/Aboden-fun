@@ -23,18 +23,11 @@ const LIST := [
 const NIGHT := {"name": "ليلة ٢٠٢٧", "ice": ["#4f9cc4", "#123a5e"], "dark": "#155650", "main": "#2f8a78", "accent": "#ffd365", "bloom": "#ffc559", "snow": "#eaf6ff"}
 
 const SUITS := [
-	["المرجان", "#f54e2a", "#ffbf49", 0], ["النعناع", "#008376", "#52ffcd", 12], ["التوت", "#8935bb", "#ed87ed", 35],
-	["العسل", "#f29318", "#fff157", 70], ["الشفق", "#275cec", "#00ecff", 120], ["الليل", "#34506e", "#f36c86", 190]]
+	["المرجان", "#f54e2a", "#ffbf49", 0, "أثر الجمر"], ["النعناع", "#008376", "#52ffcd", 12, "أثر الصقيع"], ["التوت", "#8935bb", "#ed87ed", 35, "أثر الزهور"],
+	["العسل", "#f29318", "#fff157", 70, "أثر النجوم"], ["الشفق", "#275cec", "#00ecff", 120, "أثر الشفق"], ["الليل", "#34506e", "#f36c86", 190, "أثر البرق"]]
 
 static func theme(i: int) -> Dictionary:
 	return NIGHT if i < 0 else LIST[i]
 
 static func lin(hex: String) -> Color:
 	return Color.html(hex).srgb_to_linear()
-
-## Digits shown to the player use Arabic-Indic numerals.
-static func num(v) -> String:
-	var out := ""
-	for ch in str(v):
-		out += String.chr(0x0660 + ch.to_int()) if ch >= "0" and ch <= "9" else ch
-	return out

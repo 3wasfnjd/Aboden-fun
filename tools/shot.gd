@@ -15,19 +15,33 @@ func _initialize() -> void:
 	view.transform = Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(0, 0.72 + View.SKIRT * s, 0))
 	var cam := Camera3D.new(); root_.add_child(cam); cam.fov = 48
 	sim.event.connect(func(k, at, d):
-		if k == "ringed": view.meadow(d); view.close_trail()
+		if k == "ringed": view.meadow(d); view.close_trail(d.size())
 		if k == "fire": view.shatter_six()
 		if k == "star": view.burst(at, Color(1, 0.7, 0.15)))
 	if what.has("orbit"):
-		var b := Board.new(); root_.add_child(b); SaveData.d.unlocked = 5; SaveData.d.medals = [3, 2, 3, 1, 0, 0, 0]; b.orbit(); b.position = Vector3(0, 1.3, 0.2); b.hover = "stage2"
-		for i in 60: b.update(1.0 / 60)
-		view.visible = false; cam.look_at_from_position(Vector3(0, 1.33, 1.05), Vector3(0, 1.3, 0))
-		for i in 4: await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("/tmp/shots/orbit.png"); quit(); return
+		var b := Board.new(); root_.add_child(b); SaveData.d.unlocked = 5; SaveData.d.medals = [3, 2, 3, 1, 0, 0, 0]; b.orbit(); b.position = Vector3(0, 1.3, 0.2); b.point("stage2")
+		view.visible = false; cam.look_at_from_position(Vector3(0, 1.28, 1.02), Vector3(0, 1.28, 0))
+		for l in ["ar", "en"]:
+			SaveData.d.lang = l
+			for m in ["home", "orbit", "look", "settings", "controls", "win", "hud", "guide"]:
+				match m:
+					"home": b.home(true, 1480); b.point("night")
+					"orbit": b.orbit(); b.point("stage2")
+					"look": b.look(); b.point("suit1")
+					"settings": b.settings()
+					"controls": b.controls()
+					"win": b.dialog(Lang.f("أضأت %s", [Lang.t("قرية الفوانيس")]), Lang.f("%s ثانية", [41]), ["next", "العالم التالي", "play"], [["again", "أعدها", "replay"], ["adventure", "العوالم", "world"], ["home", "الرئيسية", "home"]], 2)
+					"hud": b.hud(); b.set_hud(Lang.num("12 / 18"), Lang.num(34), 2, Lang.t("استدرج كرة الثلج نحو البلّور • اقفز فوقها"), 0.62)
+					"guide": b.guide("scan")
+				for i in 110: b.update(1.0 / 60)
+				for i in 4: await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("/tmp/shots/ui_%s_%s.png" % [m, l])
+			b.guide("busy")
+		quit(); return
 	for w in what:
 		var eye := Vector3(0, 1.5, 1.05); var look := Vector3(0, 0.84, -0.03)
-		sim.start_home(); view._fresh(); view.grow = 1.0
+		SaveData.d.skin = 0; sim.start_home(); view._fresh(); view.grow = 1.0
 		var secs := 3.0
 		var steer := func(i): return
 		if w.begins_with("stage"):
@@ -37,6 +51,9 @@ func _initialize() -> void:
 		elif w == "count": sim.start_night(); sim.got = 26; sim.start_count(); secs = 6.3
 		elif w == "fire": sim.start_fire(); secs = 4.1; eye = Vector3(0, 1.45, 1.75); look = Vector3(0, 1.25, 0)
 		elif w.begins_with("endless"): sim.start_endless(); sim.region = int(w.substr(7)); secs = 7.0; steer = func(i): sim.wish = -0.9 + sin(i * 0.006) * 2.4
+		elif w.begins_with("trail"):
+			SaveData.d.skin = int(w.substr(5)); sim.start_free([1, 4, 0, 2, 3, 6][SaveData.d.skin]); sim.stars = []; sim.rocks = []; secs = 5.2; steer = func(i): sim.combo = 3; sim.wish = -0.4 + i * 0.022 if i < 285 else -0.4 + 285 * 0.022 + (i - 285) * 0.004
+			eye = Vector3(0.12, 1.22, 0.62); look = Vector3(0, 0.84, 0.02)
 		elif w == "close": sim.start_night(); secs = 1.6; steer = func(i): sim.wish = -0.5 + i * 0.03
 		for i in int(secs * 60):
 			steer.call(i); sim.tick(1.0 / 60); view.update(1.0 / 60)

@@ -85,10 +85,10 @@ settings.write_text('[gd_resource type="EditorSettings" format=3]\n[resource]\n'
     f'export/android/debug_keystore = "{pathlib.Path.home()}/.android/debug.keystore"\n'+
     'export/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n')
 preset=ROOT/'export_presets.cfg'
-preset.write_text(preset.read_text().replace('version/code=1', 'version/code='+os.environ.get('GITHUB_RUN_NUMBER','1')))
+preset.write_text(preset.read_text().replace('version/code=2', 'version/code='+os.environ.get('GITHUB_RUN_NUMBER','1')))
 with open(os.environ['GITHUB_PATH'],'a') as f:f.write(str(CACHE)+'\n')
 shutil.copy2(engine,CACHE/'godot')
 (ROOT/'build').mkdir(exist_ok=True)
 (ROOT/'build/.gdignore').write_text('')
-(ROOT/'build/versions.txt').write_text('MADAR v0.1.0\nGodot 4.7.2-stable\nOpenXR Vendors 5.1.0-stable\nJDK 17\nSDK compile 36 / target 34 / min 29\nNDK 29.0.14206865\nMobile Vulkan\nDevelopment signature; not tested on Quest 3\n')
+(ROOT/'build/versions.txt').write_text('MADAR v0.2.0\nGodot 4.7.2-stable\nOpenXR Vendors 5.1.0-stable\nJDK 17\nSDK compile 36 / target 34 / min 29\nNDK 29.0.14206865\nMobile Vulkan\nDevelopment signature; not tested on Quest 3\n')
 print('Pinned Godot SHA-512 and official vendor SHA-256 verified')

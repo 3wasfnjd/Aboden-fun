@@ -94,6 +94,7 @@ func _initialize() -> void:
 	await click("next"); await play_until(func(): return s.stage == 1 and s.playing(), func(): pass, 20); check(s.stage == 1, "next world follows")
 	await frames(90); await tap(0, "menu_button"); check(app.at == app.At.PAUSE, "menu button pauses"); var a0 := s.age; await frames(30); check(s.age == a0, "nothing moves while paused"); await snap("pause")
 	await click("settings"); await frames(40); await snap("settings"); await click("sfx"); check(not SaveData.d.sfx, "sound effects switch"); await click("sfx"); await click("back"); check(app.at == app.At.PAUSE, "settings return to the pause menu")
+	await click("settings"); await click("lang"); check(not Lang.ar() and Lang.t("العالم التالي") == "Next world" and app.at == app.At.PAUSE, "language switches in place"); await click("lang"); check(Lang.ar(), "and back to Arabic"); await click("back")
 	await click("resume"); check(app.at == app.At.PLAY, "resume"); app._away(); check(app.at == app.At.PAUSE, "leaving the headset pauses")
 	# carry with one grip to the floor, then resize with both
 	pose(1, Vector3(0.2, 1.1, 0.7), Vector3(1.9, 0, 0.5)); hands[1].set_input("grip", 1.0); await frames(60); hands[1].set_input("grip", 0.0); await frames(4)
