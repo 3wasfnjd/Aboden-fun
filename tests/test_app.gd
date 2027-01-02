@@ -62,6 +62,8 @@ func _initialize() -> void:
 	await tap(1, "trigger")
 	check(app.at == app.At.HOME and absf(app.hill.global_position.y - 0.7) < 0.01, "trigger pins the world on the table"); check(app.size < 0.0021 and app.size > 0.0012, "world is sized to the table")
 	await frames(150); await snap("home")
+	check(await click("hero_boy") and SaveData.d.hero == "boy" and app.board.items[0].id == "adventure", "first choice of hero leads home"); await frames(30); await snap("boyhome")
+	check(app.view.skater.who == "boy" and app.view.skater.bird.has("fan"), "the boy skates with his falcon")
 	check(await click("adventure") and app.board.items.size() == 8, "pointing and trigger opens the seven worlds")
 	await frames(40); pose(1, Vector3(0.2, 1.05, 0.75), item("stage0")); await frames(30); await snap("orbit")
 	check(app.board.hit(app.aims[1].global_position, (item("stage3") - app.aims[1].global_position).normalized()).get("id", "x") == "", "locked world cannot be chosen")
@@ -104,7 +106,12 @@ func _initialize() -> void:
 	pose(0, Vector3(-0.16, 1, 0.5), Vector3(0, 1, 0)); pose(1, Vector3(0.16, 1, 0.5), Vector3(0, 1, 0)); await frames(4); hands[0].set_input("grip", 0.0); hands[1].set_input("grip", 0.0); await frames(4)
 	check(absf(app.size / z0 - 1.6) < 0.05, "two grips resize the world"); app.size = z0; app.settle(Vector3(0, 0.7, -0.1), z0)
 	pose(0, Vector3(-0.25, 1.0, 0.8), Vector3(-0.25, 1.0, 2)); app.go_home(); await frames(60)
-	for id in ["help", "back", "style", "back", "free", "free_2"]: check(await click(id), "button " + id); if id in ["help", "style"]: await frames(40); await snap(id)
+	for id in ["help", "back", "style", "back", "free", "free_2"]:
+		check(await click(id), "button " + id)
+		if id in ["help", "style"]: await frames(40); await snap(id)
+		if id == "style":
+			await click("hero_girl"); await frames(40)
+			check(SaveData.d.hero == "girl" and app.view.skater.who == "girl" and app.view.skater.hero.has("braidL1"), "switching to the girl and her owl")
 	await frames(200); check(s.mode == Sim.Mode.FREE and s.region == 2, "free skate in the lantern village"); app.pause(); await click("home"); await frames(90)
 	await click("night"); await frames(200); await snap("night"); s.got = 25; for o in s.stars: o.ready = INF
 	s.stars[0].ready = 0.0; s.stars[0].p = s.pos + Vector2.from_angle(s.theta) * 20.0

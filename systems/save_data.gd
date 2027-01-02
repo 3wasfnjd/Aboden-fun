@@ -6,7 +6,7 @@ static var d := {}
 static var path := PATH
 
 static func ensure() -> void:
-	d = {"best": 0, "stars": 0, "skin": 0, "lit": false, "music": true, "sfx": true, "haptics": true, "unlocked": 1, "medals": [0, 0, 0, 0, 0, 0, 0], "scale": 0.0, "anchor": "", "right": true, "lang": "ar"}
+	d = {"best": 0, "stars": 0, "skin": 0, "lit": false, "music": true, "sfx": true, "haptics": true, "unlocked": 1, "medals": [0, 0, 0, 0, 0, 0, 0], "scale": 0.0, "anchor": "", "right": true, "lang": "ar", "hero": ""}
 	if FileAccess.file_exists(path):
 		var p = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if p is Dictionary:

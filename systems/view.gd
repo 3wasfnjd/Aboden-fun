@@ -456,6 +456,7 @@ func _motes(st: int, p: Vector2, a: Color, b: Color, rainbow: bool) -> void:
 
 ## The loop that just closed lights up from its first step to its last.
 func close_trail(steps := 0) -> void:
+	skater.swoop(sim.t)
 	for p in [trail, curtain]:
 		p.param("closed_at", sim.t)
 		if steps > 1 and steps <= sim.tt.size(): p.param("loop", Vector3(sim.tt[sim.tt.size() - steps] - 0.01, sim.t + 0.03, sim.t))

@@ -49,7 +49,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
           mkdir -p /tmp/shots build/previews
-          timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --xr-mode off --audio-driver Dummy --rendering-method mobile --resolution 1100x800 --script tools/shot.gd -- night close fire stage6 trail0 trail1 trail2 trail3 trail4 trail5 2>&1 | tee build/render.log
+          timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --xr-mode off --audio-driver Dummy --rendering-method mobile --resolution 1100x800 --script tools/shot.gd -- night fire stage6 trail0 trail4 heroG_run heroB_run heroG_turn heroB_turn heroG_jump heroB_win heroG_back 2>&1 | tee build/render.log
           timeout 300 xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --xr-mode off --audio-driver Dummy --rendering-method mobile --resolution 1100x800 --script tools/shot.gd -- orbit 2>&1 | tee -a build/render.log
           cp /tmp/shots/*.png build/previews/
           ! grep -qiE "shader.*(error|failed)|SCRIPT ERROR" build/render.log
@@ -65,17 +65,17 @@ jobs:
           for i in range(0,len(t),4000): print('SHEET:'+t[i:i+4000])
           PY
       - name: Export ARM64 APK
-        run: godot --headless --xr-mode off --path . --install-android-build-template --export-debug Quest build/MADAR-Quest-v0.2.0.apk
+        run: godot --headless --xr-mode off --path . --install-android-build-template --export-debug Quest build/MADAR-Quest-v0.3.0.apk
       - name: Verify manifest, permissions, ABI, splash and certificate
         run: python3 tools/verify_apk.py
       - name: Publish as a GitHub pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=madar-quest-v0.2.0
+          TAG=madar-quest-v0.3.0
           NOTES="بناء آلي. تم البناء وفحص الحزمة ونجحت الاختبارات الآلية فقط؛ لم يُثبّت ولم يُجرّب على Quest. توقيع تطويري."
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "مدار — Quest v0.2.0" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber build/MADAR-Quest-v0.2.0.apk build/MADAR-Quest-v0.2.0.apk.sha256
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "مدار — Quest v0.3.0" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber build/MADAR-Quest-v0.3.0.apk build/MADAR-Quest-v0.3.0.apk.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: madar-quest, path: build/, retention-days: 14}

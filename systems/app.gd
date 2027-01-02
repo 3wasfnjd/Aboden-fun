@@ -212,7 +212,8 @@ func go_home() -> void:
 
 func _home_menu() -> void:
 	back_to = "home"
-	board.home(SaveData.d.lit, SaveData.d.best)
+	if SaveData.d.hero == "": board.pick()
+	else: board.home(SaveData.d.lit, SaveData.d.best)
 
 func begin(what: Callable) -> void:
 	at = At.PLAY; board.clear(); hud.hud(); toast_end = 0.0; view.change(what)
@@ -233,6 +234,12 @@ func _pause_menu() -> void:
 func act(id: String) -> void:
 	sound.click()
 	if id.begins_with("stage"): play_stage(int(id.substr(5))); return
+	if id.begins_with("hero_"):
+		var first: bool = SaveData.d.hero == ""
+		SaveData.d.hero = id.substr(5); SaveData.store()
+		if first: _home_menu()
+		else: _style()
+		return
 	if id.begins_with("suit"):
 		SaveData.d.skin = int(id.substr(4)); SaveData.store(); _style(); return
 	if id.begins_with("free_"): var r := int(id.substr(5)); begin(func(): sim.start_free(r); say("تجوّل بلا خسارة • ارسم حلقات لتزهر", 5.0)); return

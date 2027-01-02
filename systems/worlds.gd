@@ -31,3 +31,11 @@ static func theme(i: int) -> Dictionary:
 
 static func lin(hex: String) -> Color:
 	return Color.html(hex).srgb_to_linear()
+
+## The boy starts in blue, so his aurora suit leans violet instead.
+const BOY := {0: ["الأزرق", "#2468e0", "#27d3e6"], 4: ["الشفق", "#6a3fdc", "#2ce8bd"]}
+static func suit(i: int, who := "") -> Array:
+	if who == "": who = SaveData.d.hero
+	var s: Array = SUITS[i].duplicate()
+	if who == "boy" and BOY.has(i): for k in 3: s[k] = BOY[i][k]
+	return s

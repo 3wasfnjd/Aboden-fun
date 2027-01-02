@@ -23,8 +23,9 @@ func _initialize() -> void:
 		view.visible = false; cam.look_at_from_position(Vector3(0, 1.28, 1.02), Vector3(0, 1.28, 0))
 		for l in ["ar", "en"]:
 			SaveData.d.lang = l
-			for m in ["home", "orbit", "look", "settings", "controls", "win", "hud", "guide"]:
+			for m in ["pick", "home", "orbit", "look", "settings", "controls", "win", "hud", "guide"]:
 				match m:
+					"pick": b.pick(); b.point("hero_boy")
 					"home": b.home(true, 1480); b.point("night")
 					"orbit": b.orbit(); b.point("stage2")
 					"look": b.look(); b.point("suit1")
@@ -54,6 +55,11 @@ func _initialize() -> void:
 		elif w.begins_with("trail"):
 			SaveData.d.skin = int(w.substr(5)); sim.start_free([1, 4, 0, 2, 3, 6][SaveData.d.skin]); sim.stars = []; sim.rocks = []; secs = 5.2; steer = func(i): sim.combo = 3; sim.wish = -0.4 + i * 0.022 if i < 285 else -0.4 + 285 * 0.022 + (i - 285) * 0.004
 			eye = Vector3(0.12, 1.22, 0.62); look = Vector3(0, 0.84, 0.02)
+		elif w.begins_with("hero"):      # heroG_run, heroB_jump ...
+			SaveData.d.hero = "girl" if w[4] == "G" else "boy"; SaveData.d.skin = 0
+			sim.start_night(); sim.stars = []; secs = 2.05; steer = func(i): sim.wish = -0.3 + i * (0.030 if w.ends_with("turn") else 0.004)
+			if w.ends_with("jump"): steer = func(i): sim.wish = -0.3 + i * 0.004; if i == 103: sim.jump()
+			if w.ends_with("win"): steer = func(i): sim.wish = -0.3; if i == 20: sim.won = true; sim.mode = Sim.Mode.OVER
 		elif w == "close": sim.start_night(); secs = 1.6; steer = func(i): sim.wish = -0.5 + i * 0.03
 		for i in int(secs * 60):
 			steer.call(i); sim.tick(1.0 / 60); view.update(1.0 / 60)
@@ -62,6 +68,10 @@ func _initialize() -> void:
 			env.environment.background_color = Color("#0d2a52"); table.visible = false
 			for d in view.digits: d.visible = false
 			var c2 := view.transform * View.bent(Vector3(sim.pos.x, 27, sim.pos.y)); look = c2; eye = c2 + Vector3(0.10, 0.075, 0.24).rotated(Vector3.UP, view.skater.yaw + PI / 2 - 0.5)
+		if w.begins_with("hero"):
+			var c3 := view.transform * View.bent(Vector3(sim.pos.x, 34 + sim.hop, sim.pos.y)); look = c3
+			var ang: float = view.skater.yaw + {"run": 0.75, "turn": 1.0, "jump": 0.6, "win": 0.35, "back": 2.5}[w.get_slice("_", 1)]
+			eye = c3 + Vector3(cos(ang), 0.30, -sin(ang)) * 0.26
 		if w == "close":
 			var c := view.transform * View.bent(Vector3(sim.pos.x, 24, sim.pos.y)); look = c; eye = c + Vector3(0.16, 0.10, 0.22)
 		cam.look_at_from_position(eye, look)

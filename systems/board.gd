@@ -187,18 +187,51 @@ func _key_row(parent: Node, key: String, text: String, at: Vector3, w: float) ->
 	else: write(parent, Lang.t(key), at + Vector3(x, 0, 0.004), 0.0195, WHITE, 0, 0.0, true)
 	write(parent, Lang.t(text), at + Vector3(-d * (w * 0.5 - 0.168), 0, 0.004), fit(Lang.t(text), 0.0195, w - 0.195), NAVY, -1)
 
+## A hero with the bird that flies along, standing in front of a tile.
+func _duo(it: Item, who: String, at: Vector3, k: float) -> void:
+	var st: Array = Worlds.suit(SaveData.d.skin, who)
+	var hold := Node3D.new(); hold.position = at; it.node.add_child(hold); it.model = hold; it.spin = 0.35
+	for e in [[who, Vector3.ZERO, 1.0, 0.0], [Skater.CAST[who], Vector3(-Lang.dir() * 15.0, 34.0, 6.0), 0.50, 0.25]]:
+		var m := MeshInstance3D.new(); m.mesh = _mesh("still_" + e[0], Puppet.still.bind(e[0]))
+		m.transform = Transform3D(Basis(Vector3.UP, -PI / 2 + e[3]) * Basis.from_scale(Vector3.ONE * k * e[2]), e[1] * k)
+		var s := ShaderMaterial.new(); s.shader = load("res://shaders/hero_still.gdshader")
+		var a := Worlds.lin(st[1]); var b := Worlds.lin(st[2]); s.set_shader_parameter("coat", Vector3(a.r, a.g, a.b)); s.set_shader_parameter("scarf", Vector3(b.r, b.g, b.b))
+		m.material_override = s; hold.add_child(m)
+
+## First meeting: who carries the spark?
+func pick() -> void:
+	clear()
+	var d := Lang.dir()
+	pane(content, Vector2(0.56, 0.400), Vector3.ZERO, 0, 0.036, true)
+	write(content, Lang.t("اختر بطلك"), Vector3(0, 0.160, 0.006), 0.036, NAVY, 0, 0.0, true)
+	for i in 2:
+		var who: String = ["girl", "boy"][i]
+		var it := _item("hero_" + who, Vector3(-d * 0.131 + d * i * 0.262, -0.010, 0.010), Vector2(0.248, 0.272))
+		it.mat = pane(it.node, it.size, Vector3.ZERO, 1, 0.026, false, 12); pane(it.node, Vector2(0.232, 0.208), Vector3(0, 0.024, 0.002), 5 if i else 2, 0.020, false, 13)
+		_duo(it, who, Vector3(0, -0.068, 0.045), 0.0036)
+		write(it.node, Lang.t(["البنت والبومة", "الولد والصقر"][i]), Vector3(0, -0.109, 0.004), 0.0225, NAVY, 0, 0.0, true)
+	write(content, Lang.t("تقدر تغيّره من مظهري"), Vector3(0, -0.172, 0.006), 0.0175, SOFT)
+
 func look() -> void:
 	clear()
-	var d := Lang.dir(); var w := 0.50; var h := 0.455
+	var d := Lang.dir(); var w := 0.70; var h := 0.455
 	pane(content, Vector2(w, h), Vector3.ZERO, 0, 0.036, true)
 	write(content, Lang.t("لون المتزلج وأثره"), Vector3(0, h * 0.5 - 0.038, 0.006), 0.031, NAVY, 0, 0.0, true)
 	write(content, Lang.f("جمعت %s نجمة", [SaveData.d.stars]), Vector3(0, h * 0.5 - 0.071, 0.006), 0.0185, SOFT)
+	for i in 2:
+		var who: String = ["girl", "boy"][i]
+		var mine: bool = SaveData.d.hero == who
+		var it := _item("hero_" + who, Vector3(-d * 0.244, 0.066 - i * 0.145, 0.008), Vector2(0.184, 0.136))
+		it.mat = pane(it.node, it.size, Vector3.ZERO, 2 if mine else 1, 0.022, false, 12)
+		_duo(it, who, Vector3(d * 0.042, -0.060, 0.034), 0.00245)
+		write(it.node, Lang.t(["البنت", "الولد"][i]), Vector3(-d * 0.047, -0.020, 0.004), 0.0235, WHITE if mine else NAVY, 0, 0.0, true)
+		write(it.node, Lang.t(["مع البومة", "مع الصقر"][i]), Vector3(-d * 0.047, -0.044, 0.004), fit(Lang.t(["مع البومة", "مع الصقر"][i]), 0.0145, 0.078), WHITE if mine else SOFT)
 	for i in 6:
-		var s: Array = Worlds.SUITS[i]
+		var s: Array = Worlds.suit(i)
 		var open: bool = SaveData.d.stars >= s[3]
 		var mine: bool = SaveData.d.skin == i
 		var size := Vector2(0.144, 0.136)
-		var it := _item("suit%d" % i, Vector3(-d * 0.153 + d * (i % 3) * 0.153, 0.066 - (i / 3) * 0.145, 0.008), size, open)
+		var it := _item("suit%d" % i, Vector3(-d * 0.062 + d * (i % 3) * 0.153, 0.066 - (i / 3) * 0.145, 0.008), size, open)
 		it.mat = pane(it.node, size, Vector3.ZERO, 2 if mine else (1 if open else 3), 0.022, false, 12)
 		it.model = model(it.node, _mesh("hat", Models.hat), Vector3(0, 0.010, 0.030), 0.0022, 0.0 if open else 0.75, Worlds.lin(s[1])); it.spin = 0.7
 		write(it.node, Lang.t(s[0]) if open else Lang.f("%s نجمة", [s[3]]), Vector3(0, -0.033, 0.004), 0.0185, WHITE if mine else (NAVY if open else SOFT), 0, 0.0, true)
