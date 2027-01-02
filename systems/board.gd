@@ -235,6 +235,7 @@ func _describe(id: String) -> void:
 		var w: Dictionary = Worlds.LIST[int(id.substr(5))]
 		a = Lang.t(w.name) + ("" if free else " • " + Lang.t(w.goal))
 		if not free: b = Lang.t(w.tip)
+	p.get_node("N").pixel_size = fit(a, 0.031, 0.51, true) / 64.0
 	p.get_node("N").text = a; p.get_node("T").text = b
 
 ## Shown while the player chooses a surface.

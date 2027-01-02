@@ -26,7 +26,8 @@ void vertex() {
 	float inloop = step(loop.x, m[1].x) * step(m[1].x, loop.y);
 	float lt = g_now - loop.z;
 	float u = (m[1].x - loop.x) / max(loop.y - loop.x, 0.01);
-	float flash = inloop * (exp(-pow((u - lt * 1.5) * 7.0, 2.0)) + 0.7 * exp(-lt * 2.4) * step(u, lt * 1.5)) * step(0.0, lt);
+	float ahead = (u - lt * 1.5) * 7.0;      // squared by hand: pow() of a negative is undefined on the headset
+	float flash = inloop * (exp(-ahead * ahead) + 0.7 * exp(-lt * 2.4) * step(u, lt * 1.5)) * step(0.0, lt);
 	float wide = (8.5 + 3.5 * m[1].z) * (1.0 + 0.7 * flash) * (0.55 + 0.45 * k);
 	vec2 p = o.xz + d * VERTEX.x * m[0].z + vec2(-dir.y, dir.x) * VERTEX.z * wide;
 	v_q = VERTEX.xz;
