@@ -48,3 +48,10 @@ vec3 toy_light(vec3 base, vec3 n, vec3 v, vec3 p_units, vec3 n_units, float roug
 	c += base * emit;
 	return aces(c);
 }
+
+// Colours here are composed display-referred. The desktop (GL) path writes them
+// as they are; the headset renderer encodes to sRGB itself, so undo that first.
+vec3 to_target(vec3 c, bool srgb_out) {
+	c = clamp(c, 0.0, 1.0);
+	return srgb_out ? c : mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}

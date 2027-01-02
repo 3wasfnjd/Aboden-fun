@@ -18,4 +18,5 @@ void fragment() {
 	float ends = smoothstep(0.0, 0.2, v_q.x) * smoothstep(1.0, 0.8, v_q.x);
 	ALBEDO = mix(tint, vec3(0.55, 0.42, 1.0), v_q.y);
 	ALPHA = body * ends * (0.35 + 0.65 * ray) * 0.5 * power * clamp(g_grow * 2.0 - 1.0, 0.0, 1.0);
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

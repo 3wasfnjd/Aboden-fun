@@ -30,4 +30,5 @@ void fragment() {
 	float glow = pow(max(0.0, 1.0 - x), 2.0);
 	ALBEDO = clamp(mix(v_c.rgb, vec3(1.0), blade * 0.45), 0.0, 1.0);
 	ALPHA = clamp(blade * 0.95 + glow * 0.42, 0.0, 1.0) * v_c.a;
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

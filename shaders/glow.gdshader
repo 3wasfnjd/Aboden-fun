@@ -23,4 +23,5 @@ void fragment() {
 	float a = pow(max(0.0, 1.0 - r), 2.2);
 	ALBEDO = v_c.rgb;
 	ALPHA = a * v_c.a;
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

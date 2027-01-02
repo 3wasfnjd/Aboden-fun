@@ -41,4 +41,5 @@ void fragment() {
 	float core = smoothstep(0.62, 0.25, r);
 	ALBEDO = mix(v_c.rgb, vec3(1.0), core * 0.45 * smoothstep(-0.2, 1.0, v_q.x));
 	ALPHA = clamp(core + pow(max(0.0, 1.0 - r), 2.0) * 0.5, 0.0, 1.0) * v_c.a;
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

@@ -37,4 +37,5 @@ void vertex() {
 void fragment() {
 	ALBEDO = v_c.rgb;
 	ALPHA = paper > 0.5 ? 1.0 : smoothstep(1.0, 0.35, length(v_q)) * v_c.a;
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

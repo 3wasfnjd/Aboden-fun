@@ -20,4 +20,5 @@ void fragment() {
 	vec3 b = v_c.rgb;
 	b = mix(b, vec3(dot(b, vec3(0.3, 0.5, 0.2))) * vec3(0.30, 0.38, 0.55), dim);
 	ALBEDO = toy_light(b, normalize(v_n), normalize(v_v), vec3(0.0, 9999.0, 0.0), vec3(0.0, 1.0, 0.0), 0.55, v_c.a * lit * 4.0 * (1.0 - dim));
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

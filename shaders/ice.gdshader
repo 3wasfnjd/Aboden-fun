@@ -71,4 +71,5 @@ void fragment() {
 	sc += vec3(0.8) * step(0.994, sp) * pow(0.5 + 0.5 * sin(sp * 900.0 + dot(vu, vec3(37.0, 51.0, 23.0)) + g_now), 6.0);
 	c = mix(c, sc, sn);
 	ALBEDO = clamp(c, 0.0, 1.0);
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

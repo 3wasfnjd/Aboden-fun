@@ -52,4 +52,5 @@ void vertex() {
 void fragment() {
 	vec3 c = toy_light(v_col, normalize(v_n), normalize(v_v), v_units, normalize(v_nunits), v_mat.x, v_mat.z * 3.0);
 	ALBEDO = mix(c, c * vec3(0.75, 1.0, 1.15), v_mat.y * 0.4);
+	ALBEDO = to_target(ALBEDO, OUTPUT_IS_SRGB);
 }

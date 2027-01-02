@@ -48,6 +48,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
           mkdir -p /tmp/shots build/previews
           timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --xr-mode off --audio-driver Dummy --rendering-method mobile --resolution 1100x800 --script tools/shot.gd -- night close stage0 stage4 stage6 fire endless1 2>&1 | tee build/render.log
+          timeout 300 xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --xr-mode off --audio-driver Dummy --rendering-method mobile --resolution 1100x800 --script tools/shot.gd -- orbit 2>&1 | tee -a build/render.log
           cp /tmp/shots/*.png build/previews/
           ! grep -qiE "shader.*(error|failed)|SCRIPT ERROR" build/render.log
       - name: Contact sheet in the log
